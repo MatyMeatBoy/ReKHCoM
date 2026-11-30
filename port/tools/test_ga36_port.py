@@ -100,7 +100,7 @@ exit 17
                                  posix_temp, str(launcher), '--region', 'jp'], env=env, capture_output=True, text=True)
         self.assertEqual(result.returncode, 17, result.stderr)
         self.assertEqual((game / 'result').read_text().splitlines(), [
-            '', 'offscreen', 'alsa', '0', '1', '1', 'fullscreen=1;view_mode=4;aspect=5;zoom=4;battle_zoom=4;filter=0;zoom=6',
+            '', 'offscreen', 'alsa', '0', '1', '1', 'fullscreen=1;view_mode=4;aspect=5;zoom=4;battle_zoom=4;filter=0;graphics_mode=2;hd_text=1;experimental_frame_skip=0;zoom=6',
             '--force32', '--region', 'jp',
         ])
         env['KHCOM_FBDEV'] = posix_temp + '/missing-fb'

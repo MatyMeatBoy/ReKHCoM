@@ -68,7 +68,7 @@ def symbols(src, dst):
         dst.write_text(text)
 
 
-def configure(version, arch, base, out, *, armhf_ppu_workers=False, armhf_ppu_a7=False):
+def configure(version, arch, base, out, *, armhf_ppu_a7=False):
     a = ARCHES[arch]
     sysroot = base / 'sysroot'
     sdl = base / 'sdl'
@@ -136,7 +136,9 @@ def configure(version, arch, base, out, *, armhf_ppu_workers=False, armhf_ppu_a7
                          ROOT / 'port/portable/hdtext_freetype.c', glue / 'rom_relocs.c']
         for src in port_sources:
             obj = f'$builddir/port/{src.stem}.o'
-            if armhf_ppu_workers and src.stem in ('port_main', 'port_ppu'):
+            if src.stem in ('port_main', 'port_ppu'):
+                # The PPU workers on every Linux build: the rows on all the cores (desktop, Steam Deck, Anbernic,
+                # GA36). Without them a quad-core handheld drew on one core.
                 flags = port_cflags + ' -DPORT_PPU_THREADS'
                 if armhf_ppu_a7 and src.stem == 'port_ppu':
                     flags = flags.replace(' -O2 ', ' -O3 -mtune=cortex-a7 ', 1)
@@ -394,14 +396,12 @@ def main():
     ap.add_argument('--package', metavar='VERSION', help='build i386 and armhf, all regions, and write '
                     'build/releases/ReKHCoM-VERSION-{linux-x86-x64-desktop-steamdeck.tar.gz,anbernic-beta.zip}')
     ap.add_argument('--armhf-ppu-workers', action='store_true',
-                    help='include optional PPU workers for ARMv7 testing')
+                    help='no effect: every Linux build has the PPU workers now (kept for old scripts)')
     ap.add_argument('--armhf-ppu-a7', action='store_true',
-                    help='optimize the threaded ARMv7 renderer for Cortex-A7')
+                    help='optimize the ARMv7 renderer for Cortex-A7 (GA36)')
     args = ap.parse_args()
-    if args.armhf_ppu_a7 and not args.armhf_ppu_workers:
-        ap.error('--armhf-ppu-a7 requires --armhf-ppu-workers')
-    if args.armhf_ppu_workers and (args.arch != 'armhf' or args.package):
-        ap.error('--armhf-ppu-workers requires --arch armhf and an individual build')
+    if args.armhf_ppu_a7 and (args.arch != 'armhf' or args.package):
+        ap.error('--armhf-ppu-a7 requires --arch armhf and an individual build')
     if args.package:
         subprocess.check_call([sys.executable, str(ROOT / 'port/linux64/build_linux64.py'), '--jobs', str(args.jobs)],
                               cwd=ROOT)
@@ -416,8 +416,7 @@ def main():
     base = args.base or (WORK_DIR / 'linux') / args.arch
     for version in args.versions:
         out = ROOT / 'build' / f'linux-{args.arch}-{version}'
-        configure(version, args.arch, base, out, armhf_ppu_workers=args.armhf_ppu_workers,
-                  armhf_ppu_a7=args.armhf_ppu_a7)
+        configure(version, args.arch, base, out, armhf_ppu_a7=args.armhf_ppu_a7)
         subprocess.check_call(['ninja', '-f', str(out / 'build.ninja'), '-j', str(args.jobs)], cwd=ROOT)
         print('built', rel(out / f'khcom_{version}'))
     if args.bundle:
