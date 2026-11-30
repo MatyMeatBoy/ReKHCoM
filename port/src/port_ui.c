@@ -753,6 +753,8 @@ static const char* const sDifficulty[3][LANG_COUNT] = {
     { "Beginner", "Débutant", "Anfänger", "Principiante", "Principiante", "ビギナー" },
     { "Proud", "Fier", "Stolz", "Orgoglioso", "Experto", "プラウド" },
 };
+static const char* const sTouchWithPad[LANG_COUNT] = { /* Hide touch controls: while a controller is used (#710) */
+    "With controller", "Avec manette", "Mit Controller", "Con controller", "Con mando", "コントローラー使用時" };
 static const char* const sOnOff[2][LANG_COUNT] = {
     { "Off", "Non", "Aus", "No", "No", "オフ" },
     { "On", "Oui", "An", "Sì", "Sí", "オン" },
@@ -1379,7 +1381,7 @@ static int ItemEnabled(int item) {
             return gPortConfig.ps2Mode != 0;
         case ITEM_TOUCH_THEME: /* greyed while the touch buttons are hidden */
         case ITEM_TOUCH_EDIT:
-            return !gPortConfig.hideTouchControls;
+            return gPortConfig.hideTouchControls != 1;
         default:
             return 1;
     }
@@ -1595,7 +1597,7 @@ static void ValueText(int item, char* out, size_t size) {
             SDL_strlcpy(out, sOnOff[gPortConfig.savePointSlotSelect != 0][l], size);
             break;
         case ITEM_HIDE_TOUCH:
-            SDL_strlcpy(out, sOnOff[gPortConfig.hideTouchControls != 0][l], size);
+            SDL_strlcpy(out, gPortConfig.hideTouchControls == 2 ? sTouchWithPad[l] : sOnOff[gPortConfig.hideTouchControls != 0][l], size);
             break;
         case ITEM_TOUCH_THEME: {
             static const char* const names[3] = { "Clear", "Dark", "Color" };
@@ -1949,7 +1951,7 @@ static void Change(int item, int dir) {
             gPortConfig.savePointSlotSelect = !gPortConfig.savePointSlotSelect;
             break;
         case ITEM_HIDE_TOUCH:
-            gPortConfig.hideTouchControls = !gPortConfig.hideTouchControls;
+            gPortConfig.hideTouchControls = Wrap(gPortConfig.hideTouchControls + dir, 3);
 #if defined(__ANDROID__) || defined(__EMSCRIPTEN__) || defined(PORT_ANDROID64) || defined(PORT_TOUCH)
             PortAndroidTouchSettingsChanged();
 #endif
@@ -1997,7 +1999,7 @@ static void Change(int item, int dir) {
             return;
         case ITEM_TOUCH_EDIT:
 #if defined(__ANDROID__) || defined(__EMSCRIPTEN__) || defined(PORT_ANDROID64) || defined(PORT_TOUCH)
-            if (dir > 0 && !gPortConfig.hideTouchControls) {
+            if (dir > 0 && gPortConfig.hideTouchControls != 1) {
                 Close();
                 sTouchEdit = 1; /* the game stays held until the editor's tick (PortUiTouchEdit(0)) */
                 PortAndroidTouchEditStart();

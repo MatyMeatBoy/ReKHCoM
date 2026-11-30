@@ -14,6 +14,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / 'port/tools'))
 from build_linux import install_common_assets, install_runtime_version, make_zip
+from handheld_hd import handheld_title_art
 
 
 HOST = 'binarm64/rekhcom-arm64'
@@ -79,6 +80,7 @@ def create_package(runtime, archive, sdl_license, readelf):
             target.write_bytes(source.read_bytes().replace(b'\r\n', b'\n'))
         install_runtime_version(game)
         install_common_assets(game)
+        print(f'{handheld_title_art(game)} HD title pictures at the 640x480 panel size')
         shutil.copyfile(HERE / 'README.md', game / 'R36S.md')
         (game / 'licenses').mkdir()
         shutil.copyfile(sdl_license, game / 'licenses/SDL3-LICENSE.txt')

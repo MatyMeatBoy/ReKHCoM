@@ -74,6 +74,32 @@ int main(void) {
     finger(SDL_EVENT_FINGER_DOWN,34,DX,DY+.10f);assert(received[count-1]==SDLK_DOWN);
     gPortConfig.hideTouchControls=0;PortAndroidTouchSettingsChanged();ui=0;
     finger(SDL_EVENT_FINGER_DOWN,35,AX,AY);assert(PortAndroidTouchKeys()==1);
+    /* Issue #710, "with controller" (2): a connected controller's button hides them; the next touch only brings
+       them back, the one after presses; without a controller they always show. */
+    finger(SDL_EVENT_FINGER_UP,35,0,0);ui=0;PortAndroidTouchClear();
+    gPortConfig.hideTouchControls=2;PortAndroidTouchSettingsChanged();
+    finger(SDL_EVENT_FINGER_DOWN,36,AX,AY);assert(PortAndroidTouchKeys()==1);finger(SDL_EVENT_FINGER_UP,36,0,0);
+    {
+        SDL_VirtualJoystickDesc desc;SDL_JoystickID id;SDL_Joystick* pad;SDL_Event b={0};
+        assert(SDL_Init(SDL_INIT_GAMEPAD));
+        SDL_INIT_INTERFACE(&desc);desc.type=SDL_JOYSTICK_TYPE_GAMEPAD;
+        desc.naxes=SDL_GAMEPAD_AXIS_COUNT;desc.nbuttons=SDL_GAMEPAD_BUTTON_COUNT;desc.name="test pad";
+        id=SDL_AttachVirtualJoystick(&desc);assert(id);pad=SDL_OpenJoystick(id);assert(pad);
+        assert(GamepadCount()==1);
+        finger(SDL_EVENT_FINGER_DOWN,37,AX,AY);assert(PortAndroidTouchKeys()==1); /* not used yet: they show */
+        finger(SDL_EVENT_FINGER_UP,37,0,0);
+        b.type=SDL_EVENT_GAMEPAD_BUTTON_DOWN;PortAndroidTouchEvent(&b);
+        assert(AllHidden() && !PortAndroidTouchKeys());
+        finger(SDL_EVENT_FINGER_DOWN,38,AX,AY);assert(!AllHidden() && !PortAndroidTouchKeys()); /* brings them back */
+        finger(SDL_EVENT_FINGER_UP,38,0,0);
+        finger(SDL_EVENT_FINGER_DOWN,39,AX,AY);assert(PortAndroidTouchKeys()==1);finger(SDL_EVENT_FINGER_UP,39,0,0);
+        b.type=SDL_EVENT_GAMEPAD_BUTTON_DOWN;PortAndroidTouchEvent(&b);assert(AllHidden());
+        SDL_CloseJoystick(pad);SDL_DetachVirtualJoystick(id);
+        assert(!AllHidden()); /* unplugged: back */
+        padInUse=0;
+    }
+    gPortConfig.hideTouchControls=0;PortAndroidTouchSettingsChanged();ui=0;
+    finger(SDL_EVENT_FINGER_DOWN,35,AX,AY);assert(PortAndroidTouchKeys()==1);
     /* The layout editor: the d-pad and the face buttons dragged elsewhere, saved with the tick; the old places are
        empty, the new ones answer; the round arrow puts them back. */
     finger(SDL_EVENT_FINGER_UP,35,0,0);ui=0;PortAndroidTouchClear();

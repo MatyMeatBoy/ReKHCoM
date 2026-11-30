@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.16
+
+- Android (#710): Options → "Hide touch controls" has a third value, "With controller": the touch buttons hide while a connected controller is used and come back with the next touch on the screen (that touch presses nothing). New installs start with it; an existing setting is kept.
+- GA36 v0.14 and R36S: the HD title's art ships at the 640x480 panel's size (Lanczos, once, when packaging), as on the test console since RC0.9.5; the published packages had carried the PC's 1080p art since v0.10, which the console decoded and shrank again. Measured on the GA36's static title: presentation 14.3 ms against 16.3 ms a frame.
+- `port/tools/handheld_hd.py`: converts the HD folder imported from your own copy for the 640x480 handhelds. Sprites go at the sizes measured on the GA36 (a third otherwise): 32.7 to 4.7 million pixels to decode, 18 to 4.4 MB. Layouts and music are copied; movies are left out (not played by the Linux handheld builds).
+
 ## v2.15
 
 - Every port draws on all its cores by default. ARMv7 builds used one core unless a variable asked for more, so the published GA36 package rendered on one of the A33's four cores (the test console only used four through a hand-copied launcher). Desktop Linux/Steam Deck, Anbernic and Android 32 now include the renderer's worker threads, and every build with them also splits the GBA picture's rows. The log shows `ppu: N cores for the rows beyond the picture`; `KHCOM_PPU_THREADS=1` and `KHCOM_PPU_INNER=0` remain for comparisons.
