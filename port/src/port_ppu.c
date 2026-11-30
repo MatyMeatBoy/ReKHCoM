@@ -5828,18 +5828,18 @@ static void PpuStart(void) {
         if (requested >= 1 && requested <= 16)
             sPpuEdgeChunk = requested;
     }
-#if defined(PORT_LINUX) && defined(__arm__) && !defined(PORT_LINUX64_GUEST)
-    int n = env ? SDL_atoi(env) : 1;
-#else
+    /* Every core by default, on every build with the workers: the GA36 ran on one core of four for weeks because
+       ARMv7 defaulted to 1 here. KHCOM_PPU_THREADS=1 is for comparisons only. */
     int n = env ? SDL_atoi(env) : SDL_GetNumLogicalCPUCores();
-#endif
     int i;
     if (n > PPU_MAX_THREADS)
         n = PPU_MAX_THREADS;
     sPpuWorkers = 0;
     sPpuVerify = PortTunedEnv("KHCOM_PPU_VERIFY") != NULL;
-    if (n < 2 || !(sPpuDone = SDL_CreateSemaphore(0)))
+    if (n < 2 || !(sPpuDone = SDL_CreateSemaphore(0))) {
+        PortLog("ppu: 1 core (KHCOM_PPU_THREADS=%s)", env ? env : "unset");
         return;
+    }
     for (i = 0; i < n - 1; i++) {
         /* Each slot consumes exactly one wakeup per batch. A shared semaphore
            let a fast worker run twice and erase its first glyph count while
@@ -6056,9 +6056,8 @@ static void PpuRunBatch(const OuterRows* job, int y0, int y1) {
  * The result is the line-by-line one, pixel for pixel: KHCOM_PPU_VERIFY=1 also draws each frame line by line and
  * logs any difference. Frames with state carried from row to row stay line by line (PpuRowsIndependent, the title's
  * faded art); a vertical mosaic switched on halfway draws the rows kept so far and goes on line by line.
- * On by default on Switch and Windows/native or desktop x32 (at1280x720 the
- * picture is160 of the canvas's180 rows). KHCOM_PPU_INNER=0 turns it off;
- * other threaded targets may opt in with KHCOM_PPU_INNER=1. */
+ * On by default on every build with the workers (at1280x720 the picture is160 of the canvas's180 rows).
+ * KHCOM_PPU_INNER=0 turns it off for comparisons. */
 typedef struct PpuLineState {
     uint8_t io[PPU_IO_KEPT];
     int32_t affX[2], affY[2];
@@ -6134,11 +6133,7 @@ static int PpuInnerBegin(void) {
         const char* env = PortTunedEnv("KHCOM_PPU_INNER");
         sFusePictureBottom = PortTunedEnv("KHCOM_PPU_FUSE_PICTURE_BOTTOM") != NULL;
         sFuseAllRows = PortTunedEnv("KHCOM_PPU_FUSE_ALL_ROWS") != NULL;
-#if defined(PORT_SWITCH) || defined(PORT_LINUX64_GUEST) || defined(_WIN32)
-        sPpuInnerOn = !env || SDL_atoi(env) != 0;
-#else
-        sPpuInnerOn = env && SDL_atoi(env) != 0;
-#endif
+        sPpuInnerOn = !env || SDL_atoi(env) != 0; /* on wherever the workers exist; KHCOM_PPU_INNER=0 compares */
         if (sPpuInnerOn)
             PortLog("ppu: the picture's rows on several cores too");
     }
@@ -6329,6 +6324,16 @@ static void RenderOuterRows(int y0, int y1, int below) {
 #if defined(PORT_LINUX) && defined(__arm__) && !defined(PORT_LINUX64_GUEST)
     /* A handheld's 320x240 field has 40 extension rows above and below. */
     const size_t minBatchPixels = 8 * 1024;
+#elif defined(PORT_LINUX64_GUEST)
+    /* The same 320x240 handheld field on the R36S (its launcher sets KHCOM_FIXED_480P):
+       with the desktop batch its 12800-pixel bands were drawn on one core.
+       KHCOM_PPU_HANDHELD_BATCH=0 keeps the desktop batch for A/B timing. */
+    static int handheld = -1;
+    if (handheld < 0) {
+        const char* batch = SDL_getenv("KHCOM_PPU_HANDHELD_BATCH");
+        handheld = PortFixed480p() && !(batch && batch[0] == '0' && !batch[1]);
+    }
+    const size_t minBatchPixels = handheld ? 8 * 1024 : 64 * 1024;
 #else
     const size_t minBatchPixels = 64 * 1024;
 #endif
