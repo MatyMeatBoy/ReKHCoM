@@ -2214,7 +2214,9 @@ static void DrawTextBg(int bg, int gy, uint16_t dispcnt, LibraryScanline* librar
     int tmBoard = sBgLatch[bg].valid && PortTrickmasterBackdropMatches((const void* const*)sBgLatch[bg].map) &&
         PortArenasApproved();
     /* Ursula's cave (1) goes on below its floor; her own layer (2) shows one Ursula */
-    int ursLayer = PortArenasApproved() && sBgLatch[bg].valid ? PortUrsulaLayer((const void* const*)sBgLatch[bg].map) : 0;
+    int ursBx = 0, ursBy = 0;
+    int ursLayer = PortArenasApproved() && sBgLatch[bg].valid ?
+        PortUrsulaLayer((const void* const*)sBgLatch[bg].map, sBgLatch[bg].width, sBgLatch[bg].height, &ursBx, &ursBy) : 0;
     /* Jafar's room (1) goes on by its periods; the genie's layer (2) shows one genie */
     int jfLayer = PortJafarWide() && sBgLatch[bg].valid ? PortJafarLayer((const void* const*)sBgLatch[bg].map) : 0;
     /* Marluxia's last fight: the field (BG0) wraps beyond the picture as on the hardware, the body (BG1) once */
@@ -2362,12 +2364,12 @@ static void DrawTextBg(int bg, int gy, uint16_t dispcnt, LibraryScanline* librar
         if (ursLayer && (outside || gx < 0 || gx >= GBA_SCREEN_W)) {
             const BgLatch* l = &sBgLatch[bg];
             int wx = l->x + gx + (hofs - l->hofs), wy = l->y + gy + (vofs - l->vofs);
-            int cx = l->x + GBA_SCREEN_W / 2 + (hofs - l->hofs), cy = l->y + GBA_SCREEN_H / 2 + (vofs - l->vofs);
+            int cy = l->y + GBA_SCREEN_H / 2 + (vofs - l->vofs);
             if (ursLayer == 1 && gy >= GBA_SCREEN_H && PortUrsulaFloorPixel(wx, wy, cy, &out[x])) {
                 dtInWorld[x] = 1;
                 continue;
             }
-            if (ursLayer == 2 && !PortMaleficentDragonVisible(wx, wy, cx, cy)) { /* the nearest copy only */
+            if (ursLayer == 2 && !PortUrsulaBodyVisible(wx, wy, ursBx, ursBy)) { /* her block, not the map's wrap */
                 out[x] = TRANSPARENT;
                 continue;
             }
