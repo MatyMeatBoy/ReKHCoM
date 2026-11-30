@@ -66,6 +66,28 @@ int PortUrsulaBodyVisible(int x, int y, int bx, int by) {
     return FloorDiv(x, 256) == bx && FloorDiv(y, 256) == by;
 }
 
+/* The floor's spiky front edge is drawn in her own layer, in front of her, and only across her 256-pixel block: beside
+   it the wide view had no edge, so a flat backdrop showed there and what the edge hides on the cartridge (her lower
+   body, the tentacles in some attacks) showed below it (user, 30/11). Its rows are the block's tile rows filled from
+   side to side; beside her block, those rows repeat her block's (her body never reaches across them). Returns the
+   world x to read, or the same x when (x, y) is not on the edge. */
+static int LedgeRow(const uint16_t* block, int ty) {
+    int i;
+    for (i = 0; i < 32; i++)
+        if (!(block[ty * 32 + i] & 1023))
+            return 0;
+    return 1;
+}
+int PortUrsulaLedgeX(const void* const* maps, int w, int bx, int by, int x, int y) {
+    const uint16_t* block;
+    if (FloorDiv(y, 256) != by || FloorDiv(x, 256) == bx)
+        return x;
+    block = (const uint16_t*)maps[by * w + bx];
+    if (!LedgeRow(block, (y & 255) >> 3))
+        return x;
+    return bx * 256 + (x & 255);
+}
+
 /* below the picture: what the map keeps under its floor; x, y the layer's world position, cy the picture's middle */
 int PortUrsulaFloorPixel(int x, int y, int cy, uint16_t* color) {
     int my = y - FloorDiv(cy, 512) * 512, sy, index;
