@@ -12,6 +12,18 @@ El juego busca `/dev/fb0` con acceso de lectura y escritura. Las opciones de ini
 
 El paquete usa su propio loader ARM y SDL3. Las notas de glibc declaran ABI de kernel Linux 3.2.0. El firmware de fábrica documentado usa sunxi 3.4.39. Arranque en emulación y auditoría de ABI verifican la compilación, mientras que acceso a framebuffer, orientación, mandos, audio y rendimiento quedan sujetos a la consola y su firmware. La instalación sólo introduce archivos del juego en `ports`.
 
+## Arte HD a la medida de la pantalla
+
+La pantalla de 640x480 dibuja el juego a 8/3 píxeles por píxel de GBA. El paquete trae el arte del título HD ya reducido a ese tamaño, una sola vez y con Lanczos, al empaquetar. Así la consola no decodifica ni reduce el arte de 1080p en cada carga.
+
+Para usar el HD importado de tu copia, primero impórtalo en el PC con el lanzador o con `khhd_import.py`. Después conviértelo:
+
+```sh
+python port/tools/handheld_hd.py <carpeta de datos importada> <carpeta nueva>
+```
+
+La herramienta deja en `<carpeta nueva>/hd` los sprites con los tamaños medidos en la GA36 (`port/data/hd_handheld_sizes.tsv`). Los demás sprites quedan a un tercio de su tamaño. Los `.lad` y la música se copian sin cambios. Las películas no se incluyen, porque estas builds de Linux no reproducen las películas HD. Copia esa carpeta `hd` en la carpeta del juego de la consola.
+
 ## Compilación
 
 Prepara `linux/armhf` con el sysroot, SDL3 y FreeType de Linux del proyecto y pon tus volcados verificados en el checkout para generar los ejecutables regionales. Ejecuta desde la raíz del repositorio.

@@ -12,6 +12,18 @@ Las partidas, preferencias y `ReKHCoM.log` quedan en `rekhcomr36s/`. Para un fal
 
 En una pantalla de 640×480, el perfil de juego usa un lienzo de 320×240 a 2× con filtro de vecino más próximo. La imagen de GBA ocupa 480×320 y el compositor amplía las escenas compatibles con los mismos fondos del modo 4:3. Los menús y las cinemáticas conservan su encuadre propio.
 
+## Arte HD a la medida de la pantalla
+
+La pantalla de 640x480 dibuja el juego a 8/3 píxeles por píxel de GBA. El paquete trae el arte del título HD ya reducido a ese tamaño, una sola vez y con Lanczos, al empaquetar. Así la consola no decodifica ni reduce el arte de 1080p en cada carga.
+
+Para usar el HD importado de tu copia, primero impórtalo en el PC con el lanzador o con `khhd_import.py`. Después conviértelo:
+
+```sh
+python port/tools/handheld_hd.py <carpeta de datos importada> <carpeta nueva>
+```
+
+La herramienta deja en `<carpeta nueva>/hd` los sprites con los tamaños medidos en la GA36 (`port/data/hd_handheld_sizes.tsv`). Los demás sprites quedan a un tercio de su tamaño. Los `.lad` y la música se copian sin cambios. Las películas no se incluyen, porque estas builds de Linux no reproducen las películas HD. Copia esa carpeta `hd` en la carpeta del juego de la consola.
+
 ## Compilación
 
 Prepara un sysroot AArch64 Ubuntu 20.04 Focal con GCC 10, los paquetes de desarrollo de DRM, GBM, EGL/GLES y ALSA, y los archivos de `pkg-config` asociados. Usa la misma versión de SDL3 que el resto del proyecto y limita `pkg-config` al sysroot para que CMake detecte las bibliotecas de destino. La configuración de SDL debe indicar que KMSDRM, EGL/GLES y ALSA están habilitados. Las bibliotecas de esos backends deben resolverse durante la ejecución en el firmware.

@@ -57,8 +57,20 @@ static int editing, dragGroup=-1;
 static SDL_FingerID dragFinger;
 static float grabX,grabY;
 static const float kTool[2][2]={{.44f,.09f},{.56f,.09f}}; /* tick, reset */
-/* Android: with the touch controls hidden and a gamepad connected, nothing is drawn, not even the options button or
-   the pad in the menus (issue #38); with no gamepad the options button stays, the only way into the menu. */
+/* Hide touch controls: 0 never, 1 always, 2 while a controller is in use (issue #710: a button or stick on a connected
+   controller hides them, the next touch on the screen brings them back and is not taken as a press).
+   Android: with them hidden and a gamepad connected, nothing is drawn, not even the options button or the pad in the
+   menus (issue #38); with no gamepad the options button stays, the only way into the menu. */
+static int padInUse;
+static int GamepadCount(void) {
+    int count=0;
+    SDL_JoystickID* ids=SDL_GetGamepads(&count);
+    SDL_free(ids);
+    return count;
+}
+static int Hidden(void) {
+    return gPortConfig.hideTouchControls==1 || (gPortConfig.hideTouchControls==2 && padInUse && GamepadCount()>0);
+}
 static int AllHidden(void) {
 #if defined(PORT_SWITCH)
     /* Switch: the Joy-Cons are always there and Minus + Plus held opens the options (issue #36) */
@@ -66,12 +78,7 @@ static int AllHidden(void) {
 #elif defined(__EMSCRIPTEN__)
     return 0;
 #else
-    int count=0;
-    SDL_JoystickID* ids;
-    if(!gPortConfig.hideTouchControls) return 0;
-    ids=SDL_GetGamepads(&count);
-    SDL_free(ids);
-    return count>0;
+    return Hidden() && GamepadCount()>0;
 #endif
 }
 void PortAndroidTouchClear(void) { SDL_memset(fingers,0,sizeof(fingers)); uiHeld=0; dragGroup=-1; }
@@ -176,9 +183,20 @@ void PortAndroidTouchEvent(const void* event) {
     if(e->type==SDL_EVENT_WINDOW_FOCUS_LOST || e->type==SDL_EVENT_WILL_ENTER_BACKGROUND) {
         PortAndroidTouchClear(); return;
     }
+    if(e->type==SDL_EVENT_GAMEPAD_ADDED || e->type==SDL_EVENT_GAMEPAD_BUTTON_DOWN ||
+       (e->type==SDL_EVENT_GAMEPAD_AXIS_MOTION && (e->gaxis.value>16000 || e->gaxis.value<-16000))) {
+        if(!padInUse && gPortConfig.hideTouchControls==2) PortAndroidTouchClear();
+        padInUse=1;
+        return;
+    }
     if(e->type!=SDL_EVENT_FINGER_DOWN && e->type!=SDL_EVENT_FINGER_MOTION &&
        e->type!=SDL_EVENT_FINGER_UP && e->type!=SDL_EVENT_FINGER_CANCELED) return;
     if(editing) { EditTouch(e); return; }
+    if(e->type==SDL_EVENT_FINGER_DOWN && padInUse) {
+        int wasHidden=Hidden();
+        padInUse=0;
+        if(wasHidden) return; /* this touch only brings the controls back */
+    }
     for(i=0;i<10;i++) {
         if(!fingers[i].active) { if(freeSlot<0) freeSlot=i; continue; }
         if(fingers[i].id!=e->tfinger.fingerID) continue;
@@ -201,7 +219,7 @@ static uint16_t TouchKeys(int menu) {
     int i,b;
     float px,py;
     if(AllHidden() || editing) return 0;
-    int panels = !gPortConfig.hideTouchControls || PortUiActive();
+    int panels = !Hidden() || PortUiActive();
     for(i=0;i<10;i++) if(fingers[i].active) {
         float fx=fingers[i].x,fy=fingers[i].y,dx,dy;
         ToLayout(&fx,&fy);
@@ -621,12 +639,12 @@ void PortAndroidTouchDraw(SDL_Renderer* r) {
     for(b=0;b<(int)SDL_arraysize(buttons);b++) {
         int on=editing ? kButtonGroup[b]==dragGroup : (keys&buttons[b].bits)==buttons[b].bits; /* the dragged group lit */
         float gx,gy;
-        if(gPortConfig.hideTouchControls && !PortUiActive() && b!=(int)SDL_arraysize(buttons)-1) continue;
+        if(Hidden() && !PortUiActive() && b!=(int)SDL_arraysize(buttons)-1) continue;
         GroupAt(kButtonGroup[b],&gx,&gy);
         Place(gx+buttons[b].ox/aspect,gy+buttons[b].oy,w,h,&px,&py);
         Blit(r,skins[b].tex[on],skins[b].w,skins[b].h,px,py,w,h);
     }
-    if(gPortConfig.hideTouchControls && !PortUiActive()) return;
+    if(Hidden() && !PortUiActive()) return;
     if(editing)
         for(b=0;b<2;b++) {
             Place(kTool[b][0],kTool[b][1],w,h,&px,&py);
