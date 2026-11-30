@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.15
+
+- Every port draws on all its cores by default. ARMv7 builds used one core unless a variable asked for more, so the published GA36 package rendered on one of the A33's four cores (the test console only used four through a hand-copied launcher). Desktop Linux/Steam Deck, Anbernic and Android 32 now include the renderer's worker threads, and every build with them also splits the GBA picture's rows. The log shows `ppu: N cores for the rows beyond the picture`; `KHCOM_PPU_THREADS=1` and `KHCOM_PPU_INNER=0` remain for comparisons.
+- GA36 v0.13: the published launcher carries the settings measured on the test console, which only that console's hand-copied launcher had until now: battle audio refill, parallel framebuffer present, asynchronous saving, the 2x world map and hidden console cursor, among others.
+- R36S: the renderer's workers take the rows in larger batches at 640x480, and the menus use the GA36's faster art and header paths.
+
 ## v2.14
 
 - GA36 v0.12, world map: the selected room, the hand cursor, the "A" and the room name stay clear of the header and the footer. The camera keeps the selected room between them; rooms that scroll past the header or footer are hidden there cleanly instead of drawing over the bars. The map stays at a whole 2x scale, with even lines.

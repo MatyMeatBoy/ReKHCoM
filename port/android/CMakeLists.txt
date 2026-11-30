@@ -80,6 +80,9 @@ foreach(dir ${INCLUDE_DIRS})
         list(APPEND GAME_INCLUDES "${dir}")
     endif()
 endforeach()
+# The PPU workers: the picture's rows on every core of the phone, as on the other ports.
+set_source_files_properties("${ROOT}/port/src/port_ppu.c" "${ROOT}/port/src/port_main.c"
+    PROPERTIES COMPILE_DEFINITIONS PORT_PPU_THREADS)
 foreach(region IN LISTS REGIONS)
     string(TOUPPER "${region}" upper)
     set(gen "${ROOT}/build/${region}/gen")
