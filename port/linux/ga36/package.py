@@ -14,6 +14,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / 'port/tools'))
 from build_linux import WORK_DIR, bundle, install_armhf_layout, make_zip
+from handheld_hd import handheld_title_art
 
 
 REGIONS = ('eu', 'us', 'jp')
@@ -48,6 +49,7 @@ def create_package(base, archive, readelf):
         game = stage / 'rekhcomga36'
         bundle('armhf', base, REGIONS, game)
         install_armhf_layout(game)
+        print(f'{handheld_title_art(game)} HD title pictures at the 640x480 panel size')
         for region in REGIONS:
             audit_elf(game / f'binarmhf/khcom_{region}', readelf, interpreter=True)
         audit_elf(game / 'libarmhf/rekhcom', readelf)
