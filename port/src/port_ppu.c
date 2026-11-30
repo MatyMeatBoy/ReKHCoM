@@ -6329,6 +6329,16 @@ static void RenderOuterRows(int y0, int y1, int below) {
 #if defined(PORT_LINUX) && defined(__arm__) && !defined(PORT_LINUX64_GUEST)
     /* A handheld's 320x240 field has 40 extension rows above and below. */
     const size_t minBatchPixels = 8 * 1024;
+#elif defined(PORT_LINUX64_GUEST)
+    /* The same 320x240 handheld field on the R36S (its launcher sets KHCOM_FIXED_480P):
+       with the desktop batch its 12800-pixel bands were drawn on one core.
+       KHCOM_PPU_HANDHELD_BATCH=0 keeps the desktop batch for A/B timing. */
+    static int handheld = -1;
+    if (handheld < 0) {
+        const char* batch = SDL_getenv("KHCOM_PPU_HANDHELD_BATCH");
+        handheld = PortFixed480p() && !(batch && batch[0] == '0' && !batch[1]);
+    }
+    const size_t minBatchPixels = handheld ? 8 * 1024 : 64 * 1024;
 #else
     const size_t minBatchPixels = 64 * 1024;
 #endif

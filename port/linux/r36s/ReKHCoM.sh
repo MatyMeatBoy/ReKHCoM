@@ -27,6 +27,9 @@ export SDL_AUDIO_DRIVER="${SDL_AUDIO_DRIVER:-alsa}"
 export REKHCOM_FULLSCREEN=1
 export KHCOM_FIXED_FULLSCREEN=1 KHCOM_FIXED_480P=1
 export KHCOM_TALL_FIT="${KHCOM_TALL_FIT:-0}"
+# Menu shortcuts proven on the GA36 with identical output (title art, menu header pick).
+# The GA36's KHCOM_FBDEV_* switches only act on its framebuffer output, not on SDL.
+export KHCOM_UI_FAST_ART=1 KHCOM_FAST_MENU_HEADER_PICK=1
 export KHCOM_CONFIG="fullscreen=1;view_mode=4;aspect=5;zoom=4;battle_zoom=4;filter=0${KHCOM_CONFIG:+;$KHCOM_CONFIG}"
 
 if command -v pm_platform_helper >/dev/null 2>&1; then
