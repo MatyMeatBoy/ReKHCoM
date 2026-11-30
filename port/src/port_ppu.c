@@ -2361,6 +2361,27 @@ static void DrawTextBg(int bg, int gy, uint16_t dispcnt, LibraryScanline* librar
                 continue;
             }
         }
+        if (ursLayer == 2) {
+            /* her floor edge beyond her block, also inside the picture (the wide view's camera goes further than
+               the cartridge's): read from her block's edge rows (port_ursula.c) */
+            const BgLatch* l = &sBgLatch[bg];
+            int wx = l->x + gx + (hofs - l->hofs), wy = l->y + gy + (vofs - l->vofs);
+            int lx = PortUrsulaLedgeX((const void* const*)l->map, l->width, ursBx, ursBy, wx, wy);
+            if (lx != wx) {
+                int we = WorldEntry(l, lx, wy);
+                if (we >= 0) {
+                    dtInWorld[x] = 1;
+                    entry = we;
+                    px = lx & 7;
+                    fy = wy & 7;
+                    tile = entry & 0x3FF;
+                    fx = (entry & 0x400) ? 7 - px : px;
+                    fyy = (entry & 0x800) ? 7 - fy : fy;
+                    fy = py & 7;
+                    goto pixel;
+                }
+            }
+        }
         if (ursLayer && (outside || gx < 0 || gx >= GBA_SCREEN_W)) {
             const BgLatch* l = &sBgLatch[bg];
             int wx = l->x + gx + (hofs - l->hofs), wy = l->y + gy + (vofs - l->vofs);
@@ -2369,7 +2390,8 @@ static void DrawTextBg(int bg, int gy, uint16_t dispcnt, LibraryScanline* librar
                 dtInWorld[x] = 1;
                 continue;
             }
-            if (ursLayer == 2 && !PortUrsulaBodyVisible(wx, wy, ursBx, ursBy)) { /* her block, not the map's wrap */
+            if (ursLayer == 2 && !PortUrsulaBodyVisible(wx, wy, ursBx, ursBy) && /* her block, not the map's wrap */
+                PortUrsulaLedgeX((const void* const*)l->map, l->width, ursBx, ursBy, wx, wy) == wx) { /* or its edge */
                 out[x] = TRANSPARENT;
                 continue;
             }
@@ -5628,6 +5650,16 @@ void PortPpuBeginFrame(void) {
                        !(sSpotlight && !(sScreenBgMask & 2u))
                        && (gPortScreen.width > GBA_SCREEN_W || gPortScreen.height > GBA_SCREEN_H)
                        && !(dispcnt & 0x80);
+    }
+    if (FrameEnv("KHCOM_URSLOG")) { /* TEMP */
+        int b; for (b = 0; b < 2; b++) { int bx = -1, by = -1, r, i;
+            int u = sBgLatch[b].valid ? PortUrsulaLayer((const void* const*)sBgLatch[b].map, sBgLatch[b].width, sBgLatch[b].height, &bx, &by) : -1;
+            PortLog("urs: bg%d layer %d block %d,%d x %d y %d hofs %d vofs %d", b, u, bx, by, sBgLatch[b].x, sBgLatch[b].y, IO16(0x10+b*4), IO16(0x12+b*4));
+            if (u == 2) { const uint16_t* blk = (const uint16_t*)sBgLatch[b].map[by * sBgLatch[b].width + bx]; char line[200]; int n = 0;
+                for (r = 0; r < 32; r++) { int c = 0; for (i = 0; i < 32; i++) c += (blk[r*32+i] & 1023) != 0; n += SDL_snprintf(line + n, sizeof(line) - n, "%d ", c); }
+                PortLog("urs: rows %s", line); } }
+        if (FrameEnv("KHCOM_URSDUMP")) { int b2; for (b2 = 0; b2 < 2; b2++) if (sBgLatch[b2].valid) { char nm[64]; FILE* f; SDL_snprintf(nm, sizeof nm, "urs_bg%d.bin", b2); f = fopen(nm, "wb");
+            if (f) { int k; for (k = 0; k < sBgLatch[b2].width * sBgLatch[b2].height; k++) { const uint16_t* blk = (const uint16_t*)sBgLatch[b2].map[k]; uint16_t z[1024] = {0}; fwrite(PORT_GBA_MAP_MEMORY(blk) ? blk : z, 2, 1024, f); } fclose(f); } } }
     }
     if (FrameEnv("KHCOM_PPULOG"))
         PortLog("ppu: dispcnt %04x latch %d%d%d%d world %d%d%d%d bgcnt %04x %04x %04x %04x wide %d narrow %d", dispcnt,

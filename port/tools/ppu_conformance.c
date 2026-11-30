@@ -77,6 +77,7 @@ int PortMaleficentHallPixel(int x, int y, int cx, int cy, uint16_t* color){retur
 int PortMaleficentDragonVisible(int x, int y, int cx, int cy){return 0;}
 int PortUrsulaLayer(const void* const* maps,int w,int h,int* bx,int* by){(void)maps;(void)w;(void)h;(void)bx;(void)by;return 0;}
 int PortUrsulaBodyVisible(int x,int y,int bx,int by){(void)x;(void)y;(void)bx;(void)by;return 1;}
+int PortUrsulaLedgeX(const void* const* m,int w,int bx,int by,int x,int y){(void)m;(void)w;(void)bx;(void)by;(void)y;return x;}
 int PortUrsulaFloorPixel(int x, int y, int cy, uint16_t* color){return 0;}
 int PortOogieLayer(const void* const* maps){return 0;}
 void PortOogieSetPreview(const char* value){(void)value;}
