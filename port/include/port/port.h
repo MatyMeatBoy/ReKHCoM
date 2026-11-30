@@ -168,7 +168,7 @@ typedef struct PortConfig {
     int cheatUnlockRiku;         /* opt-in title access; never marks Sora cleared */
     int undub;                  /* Japanese voices; applied when loading the ROM */
     int savePointSlotSelect;    /* experimental: choose the save slot at save points */
-    int hideTouchControls;      /* hide gameplay panels; keep access to options */
+    int hideTouchControls;      /* hide gameplay panels (1), or while a controller is used (2); keep access to options */
     int cheatOneHit;            /* cheat: enemies fall to one hit */
     int cheatInfiniteHp;        /* cheat: the player loses no HP */
     int cheatSaveStates;        /* cheat: quick states (F5 save, F8 load, F6/F7 slot); off by default, no achievements while on */

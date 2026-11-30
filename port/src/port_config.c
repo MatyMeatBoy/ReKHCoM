@@ -110,7 +110,7 @@ static const Key sKeys[] = {
     { "cheat_infinite_hp", &gPortConfig.cheatInfiniteHp, 0, 1 },
     { "cheat_savestates", &gPortConfig.cheatSaveStates, 0, 1 },
     { "experimental_save_point_slot_select", &gPortConfig.savePointSlotSelect, 0, 1 },
-    { "experimental_hide_touch_controls", &gPortConfig.hideTouchControls, 0, 1 },
+    { "experimental_hide_touch_controls", &gPortConfig.hideTouchControls, 0, 2 },
     { "touch_theme", &gPortConfig.touchTheme, 0, 2 },
     { "touch_dpad_x", &gPortConfig.touchPos[0][0], -900, 900 },
     { "touch_dpad_y", &gPortConfig.touchPos[0][1], -900, 900 },
@@ -480,6 +480,9 @@ static void PortConfigLoadFile(void) {
     gPortConfig.netStats = 1;        /* the online alpha: the network line shows unless turned off */
 #ifdef PORT_SWITCH
     gPortConfig.hideTouchControls = 1; /* the console has buttons; Minus + Plus held opens the options (issue #36) */
+#endif
+#if defined(__ANDROID__) || defined(PORT_ANDROID64)
+    gPortConfig.hideTouchControls = 2; /* a new install hides them while a controller is used (issue #710) */
 #endif
     gPortConfig.hdSubtitles = 1;
     gPortConfig.hdMovies = 1;        /* the HD mod is used once imported (HD_MOD.md); the full scenes mod is opt-in */
