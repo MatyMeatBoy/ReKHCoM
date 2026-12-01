@@ -2174,6 +2174,51 @@ static void KmsPresent(SDL_Renderer* renderer) {
 }
 #endif
 
+/* The HD title's still layers (port_main.c TitleStillBegin): the whole frame as drawn up to the logo's parts, kept
+   and copied back on the next frames while what made it is unchanged. Rows split over the PPU workers (memory bound). */
+#define STILL_SLOTS 4 /* port_main.c keeps as many */
+static uint32_t* sStillLayers[STILL_SLOTS];
+typedef struct { uint32_t* to; const uint32_t* from; int toPitch, fromPitch; } StillCopy;
+static void StillCopyBand(void* ctx, int begin, int end) {
+    const StillCopy* c = (const StillCopy*)ctx;
+    for (int y = begin; y < end; y++)
+        memcpy(c->to + (size_t)y * c->toPitch, c->from + (size_t)y * c->fromPitch, 640 * 4);
+}
+static bool StillCopyRows(SDL_Renderer* renderer, int slot, int save) {
+    if (slot < 0 || slot >= STILL_SLOTS || !PortFbBeginGlyphBatch(renderer) ||
+        sRenderSurface->format != SDL_PIXELFORMAT_XRGB8888)
+        return false;
+    uint32_t** layer = &sStillLayers[slot];
+    if (!*layer && !(save && (*layer = (uint32_t*)SDL_malloc((size_t)640 * 480 * 4)) != NULL))
+        return false;
+    uint32_t* const sStillLayer = *layer;
+    uint32_t* surface = (uint32_t*)sRenderSurface->pixels;
+    const int pitch = sRenderSurface->pitch / 4;
+    StillCopy c = { save ? sStillLayer : surface, save ? surface : sStillLayer, save ? 640 : pitch, save ? pitch : 640 };
+    if (!ParallelPresent() || !PortPpuParallelRows(StillCopyBand, &c, 480, 32))
+        StillCopyBand(&c, 0, 480);
+    return true;
+}
+bool PortFbStillSave(SDL_Renderer* renderer, int slot) { return StillCopyRows(renderer, slot, 1); }
+bool PortFbStillRestore(SDL_Renderer* renderer, int slot) { return StillCopyRows(renderer, slot, 0); }
+/* KHCOM_GA36_TITLE_STILL_CHECK: pixels of the frame as drawn that differ from the kept layer (-1: no layer), outside
+   skip (x0, y0, x1, y1: the press-start bar, drawn over the layer each frame) */
+int PortFbStillCompare(SDL_Renderer* renderer, int slot, const int* skip) {
+    const uint32_t* sStillLayer = slot >= 0 && slot < STILL_SLOTS ? sStillLayers[slot] : NULL;
+    if (!sStillLayer || !PortFbBeginGlyphBatch(renderer) || sRenderSurface->format != SDL_PIXELFORMAT_XRGB8888)
+        return -1;
+    int differ = 0;
+    for (int y = 0; y < 480; y++) {
+        const uint32_t* a = (const uint32_t*)((const uint8_t*)sRenderSurface->pixels + (size_t)y * sRenderSurface->pitch);
+        const uint32_t* b = sStillLayer + (size_t)y * 640;
+        if (memcmp(a, b, 640 * 4))
+            for (int x = 0; x < 640; x++)
+                differ += (a[x] & 0xFFFFFFu) != (b[x] & 0xFFFFFFu) &&
+                          !(x >= skip[0] && x < skip[2] && y >= skip[1] && y < skip[3]);
+    }
+    return differ;
+}
+
 /* Copies the renderer's frame to the framebuffer (call before presenting). */
 void PortFbPresent(SDL_Renderer* renderer) {
     sDrawTicks = sCopyTicks = 0;
