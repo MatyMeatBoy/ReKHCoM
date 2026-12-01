@@ -35,19 +35,35 @@ static int SourceIndex(int x, int y) {
     return px ? (int)(entry >> 12) * 16 + px : 0;
 }
 
-/* 1 the cave, 2 Ursula's own layer, 0 neither */
-int PortUrsulaLayer(const void* const* maps) {
+/* 1 the cave, 2 Ursula's own layer, 0 neither. Her layer is a grid of w x h blocks of 256 pixels (4 x 3 in battle)
+   with her body in one block and empty ones around it; *bx, *by get that block. Only the first four blocks were
+   looked at, so her layer was never recognised: outside the picture the map's 512-pixel wrap then drew a second
+   piece of her body over the floor (the user's report on the GA36, 30/11). */
+int PortUrsulaLayer(const void* const* maps, int w, int h, int* bx, int* by) {
     int i;
     if (!maps)
         return 0;
+    if (w >= 2 && h >= 2 && maps[0] == gBosUrsulaBgMap0 && maps[1] == gBosUrsulaBgMap1 &&
+        maps[w] == gBosUrsulaBgMap2 && maps[w + 1] == gBosUrsulaBgMap3)
+        return 1;
     if (maps[0] == gBosUrsulaBgMap0 && maps[1] == gBosUrsulaBgMap1 && maps[2] == gBosUrsulaBgMap2 &&
         maps[3] == gBosUrsulaBgMap3)
         return 1;
-    for (i = 0; i < 4; i++)
+    if (w <= 0 || h <= 0 || w * h > 64)
+        return 0;
+    for (i = 0; i < w * h; i++)
         if (maps[i] == gBosUrsulaLeftMap || maps[i] == gBosUrsulaRightMap || maps[i] == gBosUrsulaHurtLeftMap ||
-            maps[i] == gBosUrsulaHurtRightMap)
+            maps[i] == gBosUrsulaHurtRightMap) {
+            if (bx) *bx = i % w;
+            if (by) *by = i / w;
             return 2;
+        }
     return 0;
+}
+
+/* her own layer outside the picture: only her block, where the world has it (x, y the layer's world position) */
+int PortUrsulaBodyVisible(int x, int y, int bx, int by) {
+    return FloorDiv(x, 256) == bx && FloorDiv(y, 256) == by;
 }
 
 /* below the picture: what the map keeps under its floor; x, y the layer's world position, cy the picture's middle */

@@ -865,17 +865,23 @@ void task_bos_ursula_border_2(UrsulaBorderWork* work) {
     DrawSprite(rightX, rightY, gUnk_0979D8B8, work->tiles, work->palette, NULL, SPRITE_PRIORITY(2), 0xFB00);
 #ifdef PLATFORM_PC
     {
-        /* the wide view (Preliminar V2 of the boss arenas, waits for approval): the rocky ridge goes on beside the
-           picture, the same two halves one cave (512 world pixels) to each side, as the cave behind them repeats */
-        extern int PortArenasV2(void);
+        /* the wide view: the rocky ridge (the floor's front edge, these sprites) goes on beside the picture, the same
+           two halves one cave (512 world pixels) to each side, as the cave behind them repeats. It is part of her
+           approved arena: left behind KHCOM_ARENAS_V2=1 when the arena was approved, the extension showed the cave's
+           own flat band and its lower edge beside the ridge (user, GA36, 30/11). Queued apart from her sprites
+           (engine.c), so the cartridge's own sprites keep their order */
+        extern int PortArenasApproved(void);
+        extern void PortDrawSpriteBeside(s16 x, s16 y, void* sprite, void* obj, void* palette, u16 flags,
+                                         u16 priority);
         int side;
-        if (PortArenasV2())
+        if (PortArenasApproved())
             for (side = -1; side <= 1; side += 2) {
                 WorldToScreen(&leftX, &leftY, 0x8000 + side * 0x20000, 0x19800, -0x800);
                 WorldToScreen(&rightX, &rightY, 0x18000 + side * 0x20000, 0x19800, -0x800);
-                DrawSprite(leftX, leftY, gBosUrsulaBorderFrame0, work->tiles, work->palette, NULL, SPRITE_PRIORITY(2),
-                           0xFB00);
-                DrawSprite(rightX, rightY, gUnk_0979D8B8, work->tiles, work->palette, NULL, SPRITE_PRIORITY(2), 0xFB00);
+                PortDrawSpriteBeside(leftX, leftY, gBosUrsulaBorderFrame0, work->tiles, work->palette,
+                                     SPRITE_PRIORITY(2), 0xFB00);
+                PortDrawSpriteBeside(rightX, rightY, gUnk_0979D8B8, work->tiles, work->palette, SPRITE_PRIORITY(2),
+                                     0xFB00);
             }
     }
 #endif

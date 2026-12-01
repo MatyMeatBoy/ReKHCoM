@@ -2214,7 +2214,9 @@ static void DrawTextBg(int bg, int gy, uint16_t dispcnt, LibraryScanline* librar
     int tmBoard = sBgLatch[bg].valid && PortTrickmasterBackdropMatches((const void* const*)sBgLatch[bg].map) &&
         PortArenasApproved();
     /* Ursula's cave (1) goes on below its floor; her own layer (2) shows one Ursula */
-    int ursLayer = PortArenasApproved() && sBgLatch[bg].valid ? PortUrsulaLayer((const void* const*)sBgLatch[bg].map) : 0;
+    int ursBx = 0, ursBy = 0;
+    int ursLayer = PortArenasApproved() && sBgLatch[bg].valid ?
+        PortUrsulaLayer((const void* const*)sBgLatch[bg].map, sBgLatch[bg].width, sBgLatch[bg].height, &ursBx, &ursBy) : 0;
     /* Jafar's room (1) goes on by its periods; the genie's layer (2) shows one genie */
     int jfLayer = PortJafarWide() && sBgLatch[bg].valid ? PortJafarLayer((const void* const*)sBgLatch[bg].map) : 0;
     /* Marluxia's last fight: the field (BG0) wraps beyond the picture as on the hardware, the body (BG1) once */
@@ -2362,12 +2364,12 @@ static void DrawTextBg(int bg, int gy, uint16_t dispcnt, LibraryScanline* librar
         if (ursLayer && (outside || gx < 0 || gx >= GBA_SCREEN_W)) {
             const BgLatch* l = &sBgLatch[bg];
             int wx = l->x + gx + (hofs - l->hofs), wy = l->y + gy + (vofs - l->vofs);
-            int cx = l->x + GBA_SCREEN_W / 2 + (hofs - l->hofs), cy = l->y + GBA_SCREEN_H / 2 + (vofs - l->vofs);
+            int cy = l->y + GBA_SCREEN_H / 2 + (vofs - l->vofs);
             if (ursLayer == 1 && gy >= GBA_SCREEN_H && PortUrsulaFloorPixel(wx, wy, cy, &out[x])) {
                 dtInWorld[x] = 1;
                 continue;
             }
-            if (ursLayer == 2 && !PortMaleficentDragonVisible(wx, wy, cx, cy)) { /* the nearest copy only */
+            if (ursLayer == 2 && !PortUrsulaBodyVisible(wx, wy, ursBx, ursBy)) { /* her block, not the map's wrap */
                 out[x] = TRANSPARENT;
                 continue;
             }
@@ -3788,6 +3790,21 @@ static int InWin(int v, int a, int b, int wrapped, int limit, int lo, int hi) {
     return v >= a && v < b;
 }
 
+/* In a battle, a window that crosses the whole picture from side to side and reaches its top or bottom edge is a band
+   that goes on past that edge: Ursula's window 0 (bos_ursula.c, rows from her floor's front edge to the bottom) keeps
+   her own layer behind the floor, and beside or under the picture it must still do so, or her lower body and
+   tentacles, which the cartridge cuts at that edge, showed in the margins (user report on the GA36, 30/11). Outside
+   battles the windows keep the picture's edges. hreg the window's horizontal register, ya/yb its vertical span. */
+static void BandWinSpan(uint16_t hreg, int* ya, int* yb, int wrapped) {
+    int s = hreg >> 8, e = hreg & 0xFF;
+    if (!sBattleView || wrapped || s != 0 || e < GBA_SCREEN_W || s > e)
+        return;
+    if (*ya <= 0)
+        *ya = PPU_MIN(*ya, sTop);
+    if (*yb >= GBA_SCREEN_H)
+        *yb = PPU_MAX(*yb, sBottom);
+}
+
 static void BuildWindows(int gy, uint16_t dispcnt) {
     int w = gPortScreen.width;
     int x;
@@ -3803,12 +3820,14 @@ static void BuildWindows(int gy, uint16_t dispcnt) {
     if (win0) {
         int ya, yb, yw;
         WinSpan(IO16(0x44), GBA_SCREEN_H, sTop, sBottom, &ya, &yb, &yw);
+        BandWinSpan(IO16(0x40), &ya, &yb, yw);
         in0 = InWin(gy, ya, yb, yw, GBA_SCREEN_H, sTop, sBottom);
         WinSpan(IO16(0x40), GBA_SCREEN_W, sLeft, sRight, &a0, &b0, &w0);
     }
     if (win1) {
         int ya, yb, yw;
         WinSpan(IO16(0x46), GBA_SCREEN_H, sTop, sBottom, &ya, &yb, &yw);
+        BandWinSpan(IO16(0x42), &ya, &yb, yw);
         in1 = InWin(gy, ya, yb, yw, GBA_SCREEN_H, sTop, sBottom);
         WinSpan(IO16(0x42), GBA_SCREEN_W, sLeft, sRight, &a1, &b1, &w1);
     }
