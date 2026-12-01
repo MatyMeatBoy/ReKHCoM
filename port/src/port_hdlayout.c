@@ -2012,6 +2012,12 @@ int PortHdEnemyGauge(int visible, int hp, int maxHp, const void* who) {
     return 1;
 }
 
+/* Sora's or the enemy's HD gauge would be drawn this frame (PortHdGaugeDraw, PortHdEnemyGaugeDraw) */
+int PortHdGaugesDrawn(void) {
+    return (sGauge.active && (unsigned)((int)PortFrameCount() - sGauge.frame) <= HD_GAUGE_HOLD_FRAMES) ||
+           (sEnemy.active && (unsigned)((int)PortFrameCount() - sEnemy.frame) <= HD_GAUGE_HOLD_FRAMES);
+}
+
 /* Stock sums use a 16px GBA sprite with ink beginning at local y5.
  * With an imported HP bar active, anchor9 puts the full plate below its
  * y12 lower edge; otherwise preserve the cartridge's authored anchor4. */

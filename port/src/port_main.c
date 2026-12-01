@@ -2557,6 +2557,7 @@ static int FlatGroupDrawn(const uint32_t* overlay, int width, int row, int g) {
 }
 
 uint64_t gPortPiece[24];
+static unsigned sStillStat[3]; /* the HD title's still layers: frames copied back, drawn and kept, drawn */
 static uint64_t sPieceCk;
 static int sPieceFlush = -1;
 #if __STDC_HOSTED__
@@ -2585,6 +2586,9 @@ static void PieceLog(void) {
         SDL_memset(gPortQuadCount, 0, sizeof(gPortQuadCount));
         SDL_memset(gPortQuadTicks, 0, sizeof(gPortQuadTicks));
     }
+    if (sStillStat[0] | sStillStat[1] | sStillStat[2])
+        PortLog("probe still copied %u drawn and kept %u drawn %u", sStillStat[0], sStillStat[1], sStillStat[2]);
+    SDL_memset(sStillStat, 0, sizeof(sStillStat));
     SDL_memset(gPortPiece, 0, sizeof(gPortPiece));
 }
 
@@ -2800,6 +2804,140 @@ static bool PortGa36FitGeometry(const SDL_FRect* dst) {
 }
 #endif
 
+#if defined(PORT_LINUX) && __STDC_HOSTED__
+/* GA36 HD title: its still layers. On the title nothing but the press-start bar, the shimmering words, the logo's
+   small twinkle and what is drawn over them changes from frame to frame, yet the base picture (the GBA picture fitted
+   to the panel, its bands), the HD illustration and the logo's parts were drawn again every frame (about 9 ms on
+   GA36). The frame as drawn up to them is kept (fbdev_linux.c PortFbStillSave, port_hdsprites.c StillKey) and copied
+   back while everything that made it is the same: the presented picture (compared whole), the settings, the screen's
+   geometry and the presenter's choices here, and on the HD side the illustration, the bar's rows, the logo parts, the
+   fade and the picture's place. A few are kept, so the twinkle's frames each find theirs. Anything else (another
+   mode, a menu canvas, the journal, a world light...) drops them. KHCOM_GA36_TITLE_STILL_OFF=1 draws every frame;
+   KHCOM_GA36_TITLE_STILL_CHECK=1 draws every frame and logs where it would differ from the kept layer. */
+#define STILL_SLOTS 4 /* port_hdsprites.c and fbdev_linux.c keep as many */
+typedef struct TitleStillState {
+    PortConfig config;
+    PortScreen screen;
+    SDL_Rect area, outer;
+    const void* mode;
+    float fitScale, overlayScale, allmapScale;
+    int outW, outH, borderOn, menuFit, deferBase, allmapDirect, deferMenuUpload, sideStyle, cover, coverIntro,
+        cameraAdjusted, dispcnt, overlay, overlayW, darken, brighten;
+} TitleStillState;
+typedef struct TitleStillSlot {
+    int valid;
+    uint32_t used; /* the frame it was last copied back or taken */
+    TitleStillState state;
+    uint32_t *picture, *overlay;
+    /* what the pre-pass leaves for the rest of the frame */
+    float worldX, worldY, worldScale, lcdW, lcdH;
+    SDL_FRect dst;
+    Uint8 color[4];
+    SDL_BlendMode blend;
+} TitleStillSlot;
+static struct {
+    TitleStillSlot slot[STILL_SLOTS], pending; /* pending: this frame's, kept if its layer is taken */
+    int pendingValid, slotNow, misses;
+    size_t pictureCap;
+} sStill;
+extern Mode gModeTitle;
+static int CoverActive(void);
+static int Ga36CoverIntro(void);
+static float AllmapScale(void);
+
+static void TitleStillDropAll(void) {
+    void PortHdTitleStillDrop(void);
+    for (int i = 0; i < STILL_SLOTS; i++) sStill.slot[i].valid = 0;
+    sStill.pendingValid = 0;
+    PortHdTitleStillDrop();
+}
+
+/* The mode for this frame (port_hdsprites.c PortHdTitleStillMode): 0 off, 1 draw and keep in sStill.slotNow,
+   2 slotNow copied back, 3 check against slotNow, 4 draw */
+static int TitleStillBegin(const TitleStillState* now, int eligible) {
+    static int off = -1, check = -1, anyKept;
+    uint32_t PortHdTitleStillKey(float, float, float, int, int);
+    uint32_t PortHdTitleStillKept(int slot);
+    bool PortFbStillRestore(SDL_Renderer*, int slot);
+    if (off < 0) {
+        off = SDL_getenv("KHCOM_GA36_TITLE_STILL_OFF") != NULL;
+        check = SDL_getenv("KHCOM_GA36_TITLE_STILL_CHECK") != NULL;
+    }
+    if (off || !eligible) {
+        if (anyKept) TitleStillDropAll();
+        anyKept = 0;
+        return 0;
+    }
+    const size_t pixels = (size_t)gPortScreen.width * gPortScreen.height;
+    if (pixels > sStill.pictureCap) {
+        int ok = 1;
+        TitleStillDropAll();
+        sStill.pictureCap = 0;
+        for (int i = 0; i <= STILL_SLOTS; i++) {
+            TitleStillSlot* s = i < STILL_SLOTS ? &sStill.slot[i] : &sStill.pending;
+            SDL_free(s->picture); SDL_free(s->overlay);
+            s->picture = (uint32_t*)SDL_malloc(pixels * 4);
+            s->overlay = (uint32_t*)SDL_malloc(sizeof(uint32_t) * PORT_MAX_W * GBA_SCREEN_H);
+            ok = ok && s->picture && s->overlay;
+        }
+        if (!ok) return 0;
+        sStill.pictureCap = pixels;
+    }
+    anyKept = 1;
+    const size_t overlayPixels = now->overlay ? (size_t)now->overlayW * GBA_SCREEN_H : 0;
+    int victim = 0;
+    for (int i = 0; i < STILL_SLOTS; i++) {
+        TitleStillSlot* s = &sStill.slot[i];
+        if (!s->valid) { victim = i; continue; }
+        if (sStill.slot[victim].valid && (int)(s->used - sStill.slot[victim].used) < 0) victim = i; /* the oldest */
+        if (memcmp(now, &s->state, sizeof(*now)) || memcmp(sComposite, s->picture, pixels * 4) ||
+            (overlayPixels && memcmp(gPortOverlay, s->overlay, overlayPixels * 4)) || !PortHdTitleStillKept(i) ||
+            PortHdTitleStillKey(s->worldX, s->worldY, s->worldScale, now->darken, now->brighten) !=
+                PortHdTitleStillKept(i))
+            continue;
+        sStill.slotNow = i;
+        if (check) return sStillStat[0]++, 3;
+        if (PortFbStillRestore(sRenderer, i)) {
+            s->used = PortFrameCount();
+            sStill.misses = 0;
+            return sStillStat[0]++, 2;
+        }
+    }
+    /* drawn. Kept (TitleStillEnd: if the HD side takes its layer) unless two frames before it were drawn too and it
+       does not repeat the last one: a picture that changes every frame (a fade) is not copied every frame for nothing */
+    sStill.slotNow = victim;
+    const int repeat = sStill.pendingValid && !memcmp(now, &sStill.pending.state, sizeof(*now)) &&
+        !memcmp(sComposite, sStill.pending.picture, pixels * 4) &&
+        (!overlayPixels || !memcmp(gPortOverlay, sStill.pending.overlay, overlayPixels * 4));
+    if (!repeat) {
+        sStill.pending.state = *now;
+        memcpy(sStill.pending.picture, sComposite, pixels * 4);
+        if (overlayPixels) memcpy(sStill.pending.overlay, gPortOverlay, overlayPixels * 4);
+        sStill.pendingValid = 1;
+    }
+    if (!repeat && ++sStill.misses > 2)
+        return sStillStat[2]++, 4;
+    return sStillStat[1]++, 1;
+}
+
+/* After layer 0's HD parts: a layer taken (mode 1) keeps this frame's inputs and the pre-pass' results */
+static void TitleStillEnd(int mode) {
+    int PortHdTitleStillTaken(void);
+    if (mode != 1) return;
+    TitleStillSlot* s = &sStill.slot[sStill.slotNow];
+    s->valid = PortHdTitleStillTaken() == 1;
+    if (!s->valid) return;
+    uint32_t* picture = s->picture;
+    uint32_t* overlay = s->overlay;
+    *s = sStill.pending;
+    sStill.pending.picture = picture;
+    sStill.pending.overlay = overlay;
+    sStill.pendingValid = 0;
+    s->valid = 1;
+    s->used = PortFrameCount();
+}
+#endif
+
 static void Present(int paced) {
 #ifdef PORT_LINUX
     PortFbWaitCopy();
@@ -2971,6 +3109,44 @@ static void Present(int paced) {
         PORT_ENV_ONCE(lazyUpload, SDL_getenv, "KHCOM_GA36_MENU_FIT_LAZY_UPLOAD");
         /* The scene pause's panel is the one later reader of the texture. */
         deferMenuUpload = lazyUpload && !PortUiScenePauseRect(pauseRect);
+    }
+#endif
+    int titleStill = 0;
+#if defined(PORT_LINUX) && __STDC_HOSTED__
+    {
+        void PortHdTitleStillMode(int mode, int slot);
+        TitleStillState now;
+        const uint16_t dispcnt = *(volatile uint16_t*)(uintptr_t)GBA_IO;
+        const uint16_t bld = *(volatile uint16_t*)(uintptr_t)(GBA_IO + 0x50);
+        const int effect = (bld >> 6) & 3, amount = SDL_min(*(volatile uint16_t*)(uintptr_t)(GBA_IO + 0x54) & 31, 16);
+        SDL_memset(&now, 0, sizeof(now)); /* compared whole, padding too */
+        const bool eligible = PortFbActive() && PortFixed480p() && gPortConfig.hdTitle && gCurrentMode == &gModeTitle &&
+            !menuCanvas && !mainWorldLight && !nativeMainWorld && !journalActive && !journalLight && !moviePrompt &&
+            !PortHd2dActive() && outW == 640 && outH == 480 && (dispcnt & 0x0F00) && !(dispcnt & 0x80);
+        if (eligible) {
+            now.config = gPortConfig;
+            now.screen = gPortScreen;
+            now.area = contentArea; now.outer = borderOuter;
+            now.mode = gCurrentMode;
+            now.fitScale = sFitScale; now.overlayScale = sOverlayScale; now.allmapScale = AllmapScale();
+            now.outW = outW; now.outH = outH; now.borderOn = borderOn; now.menuFit = menuFit; now.deferBase = deferBase;
+            now.allmapDirect = allmapDirect; now.deferMenuUpload = deferMenuUpload; now.sideStyle = sSideStyle;
+            now.cover = CoverActive(); now.coverIntro = Ga36CoverIntro(); now.cameraAdjusted = gPortSceneCameraAdjusted;
+            now.dispcnt = dispcnt; now.overlay = PortPpuOverlayActive(); now.overlayW = gPortOverlayW;
+            now.darken = (bld & 0x10) && effect == 3 ? amount : 0;
+            now.brighten = (bld & 0x10) && effect == 2 ? amount : 0;
+        }
+        titleStill = TitleStillBegin(&now, eligible);
+        PortHdTitleStillMode(titleStill, sStill.slotNow);
+        if (titleStill == 2) {
+            FillEnhancedVerticalColorMargins(); /* the picture's margin rows, as the pre-pass leaves them */
+            const TitleStillSlot* kept = &sStill.slot[sStill.slotNow];
+            worldX = kept->worldX; worldY = kept->worldY; worldScale = kept->worldScale;
+            lcdSourceW = kept->lcdW; lcdSourceH = kept->lcdH; dst = kept->dst;
+            SDL_SetRenderDrawColor(sRenderer, kept->color[0], kept->color[1], kept->color[2], kept->color[3]);
+            SDL_SetRenderDrawBlendMode(sRenderer, kept->blend);
+            goto titleStillDrawn;
+        }
     }
 #endif
     if (deferMenuUpload || journalLight)
@@ -3447,6 +3623,16 @@ static void Present(int paced) {
             }
         }
     }
+#if defined(PORT_LINUX) && __STDC_HOSTED__
+    if (titleStill == 1) {
+        TitleStillSlot* p = &sStill.pending;
+        p->worldX = worldX; p->worldY = worldY; p->worldScale = worldScale;
+        p->lcdW = lcdSourceW; p->lcdH = lcdSourceH; p->dst = dst;
+        SDL_GetRenderDrawColor(sRenderer, &p->color[0], &p->color[1], &p->color[2], &p->color[3]);
+        SDL_GetRenderDrawBlendMode(sRenderer, &p->blend);
+    }
+titleStillDrawn:
+#endif
     if (!menuCanvas) {
         PIECE_CK(11);
         /* HD sprites of the game's picture (the title's logo), with the game's fade */
@@ -3455,6 +3641,13 @@ static void Present(int paced) {
 { uint64_t _pt = SDL_GetPerformanceCounter();
         PortHdSpritesDraw(sRenderer, 0, worldX, worldY, worldScale, (bld & 0x10) && effect == 3 ? amount : 0,
                           (bld & 0x10) && effect == 2 ? amount : 0);
+#if defined(PORT_LINUX) && __STDC_HOSTED__
+        {
+            void PortHdTitleStillMode(int mode, int slot);
+            TitleStillEnd(titleStill);
+            PortHdTitleStillMode(0, 0);
+        }
+#endif
  gPortPiece[0] += SDL_GetPerformanceCounter() - _pt; }
         PIECE_CK(20);
         if (mainWorldLight && !nativeMainWorld) {
