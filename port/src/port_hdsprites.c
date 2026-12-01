@@ -1269,6 +1269,7 @@ static void PieceOrigin(const HdSpriteDraw* q, float ox, float oy, float scale, 
 uint32_t gPortQuadCount[8];
 uint64_t gPortQuadTicks[8];
 static int QuadPath(SDL_Texture* t, const HdSpriteDraw* q, float ox, float oy, float scale, SDL_FColor c, int* path);
+static int sQuadLastPath; /* how the last part was drawn (as gPortQuadCount's slots): the title's still layer */
 static int Quad(SDL_Texture* t, const HdSpriteDraw* q, float ox, float oy, float scale, SDL_FColor c) {
     int path = 5;
     static int logOn = -1;
@@ -1282,6 +1283,7 @@ static int Quad(SDL_Texture* t, const HdSpriteDraw* q, float ox, float oy, float
     }
     const uint64_t t0 = SDL_GetPerformanceCounter();
     const int r = QuadPath(t, q, ox, oy, scale, c, &path);
+    sQuadLastPath = r ? path : -1;
     gPortQuadCount[path]++;
     gPortQuadTicks[path] += SDL_GetPerformanceCounter() - t0;
     return r;
@@ -1804,9 +1806,10 @@ static int sPartX, sPartY, sPartW, sPartH, sPartCap;
 static uint32_t sPartKey;
 static unsigned sPartStat[8]; /* calls, hits, rebuilds, no: fade, kind, quad, size, few */
 static uint64_t sPartTicks, sPartOther;
+/* probe: only which parts it would hold (covered), its key and its box (x0, y0, x1, y1); nothing drawn or counted */
 static int PartCacheDraw(SDL_Renderer* renderer, int layer, float ox, float oy, float scale, int darken, int brighten,
-                         uint8_t* covered) {
-    sPartStat[0]++;
+                         uint8_t* covered, int probe, uint32_t* keyOut, int* box) {
+    if (!probe) sPartStat[0]++;
     typedef struct { const unsigned char* px; int pw, sx, sy, x0, y0, x1, y1; } Part;
     static Part part[PART_CACHE_MAX];
     static int off = -1;
@@ -1816,7 +1819,7 @@ static int PartCacheDraw(SDL_Renderer* renderer, int layer, float ox, float oy, 
     /* the game's darkening (the SELECT menu over the title, fades) is applied when copying: refusing it drew every part
        again each frame and the title's menu ran slow (user, 27/11); a whitening still draws as usual */
     if (off || brighten > 0 || darken >= 16 || sDrawCount[layer] < 1 || sDrawCount[layer] > PART_CACHE_MAX)
-        return sPartStat[3]++, 0;
+        return probe ? 0 : (sPartStat[3]++, 0);
     for (i = 0; i < sDrawCount[layer]; i++) {
         const HdSpriteDraw* q = &sDraws[layer][i];
         const HdSpriteDef* d = &kHdSprites[q->id];
@@ -1825,16 +1828,16 @@ static int PartCacheDraw(SDL_Renderer* renderer, int layer, float ox, float oy, 
         if (d->group == 7)
             continue; /* the title's words animate (their frames change): drawn as usual, over the layer */
         if (d->group != 2 || q->hudOwner || q->alpha != 255 || q->dark || q->white || !st->cpu)
-            return sPartStat[4]++, 0;
+            return probe ? 0 : (sPartStat[4]++, 0);
         if (q->y[0] != q->y[1] || q->x[0] != q->x[3] || q->x[1] != q->x[2] || q->y[2] != q->y[3] ||
             q->x[1] <= q->x[0] || q->y[3] <= q->y[0] || q->u1 <= q->u0 || q->v1 <= q->v0)
-            return sPartStat[5]++, 0;
+            return probe ? 0 : (sPartStat[5]++, 0);
         const float ew = scale * (q->x[1] - q->x[0]), eh = scale * (q->y[3] - q->y[0]);
         const int fw = (int)(ew / (q->u1 - q->u0) + 0.5f), fh = (int)(eh / (q->v1 - q->v0) + 0.5f);
         const unsigned char* px = NULL;
         if (st->cpuW == fw && st->cpuH == fh) px = st->cpu;
         else if (st->fit && st->fitW == fw && st->fitH == fh) px = st->fit;
-        if (!px) return sPartStat[6]++, 0; /* not yet at its size: the usual drawing makes the copy */
+        if (!px) return probe ? 0 : (sPartStat[6]++, 0); /* not yet at its size: the usual drawing makes the copy */
         Part* t = &part[n];
         int orgX, orgY;
         t->px = px; t->pw = fw;
@@ -1857,8 +1860,13 @@ static int PartCacheDraw(SDL_Renderer* renderer, int layer, float ox, float oy, 
         n++;
     }
     if (n < 1 || bx1 <= bx0 || by1 <= by0)
-        return sPartStat[7]++, 0;
+        return probe ? 0 : (sPartStat[7]++, 0);
     key ^= (uint32_t)(bx0 | bx1 << 10 | by0 << 20); key *= 16777619u;
+    if (probe) {
+        *keyOut = key;
+        box[0] = bx0; box[1] = by0; box[2] = bx1; box[3] = by1;
+        return 1;
+    }
     if (sPartLayer && key == sPartKey) sPartStat[1]++; else sPartStat[2]++;
     if (!sPartLayer || key != sPartKey) {
         /* compose: premultiplied "over", the parts in their drawing order */
@@ -1917,6 +1925,96 @@ static int PartCacheDraw(SDL_Renderer* renderer, int layer, float ox, float oy, 
     return PortFbBlendPremulRuns(renderer, sPartLayer, sPartRuns, sPartRowStart, sPartW, sPartH, sPartX, sPartY,
                                  darken > 0 ? 256u - (unsigned)darken * 16u : 256u);
 }
+
+/* The HD title's still layer (port_main.c TitleStill): the frame as drawn up to the press-start bar, or up to the
+   logo's cached parts when the bar is clear of them, kept whole and copied back while nothing that made it changes.
+   This is the HD side of what made it: the illustration's draws and the copy they came from (only 1:1 from its
+   exact copy, none being made), the bar's rows (drawn again each frame over the same pixels: opaque), the logo
+   parts the cache holds, the fade, and where the picture is. 0: not kept. *parts: the layer holds the logo. */
+static int sStillMode;   /* this frame: 0 or 4 none, 1 take the layer, 2 the layer is in the framebuffer, 3 check it */
+#define STILL_SLOTS 4    /* port_main.c keeps as many */
+static int sStillSlot;   /* this frame's layer */
+static int sStillParts[STILL_SLOTS]; /* the kept layer holds the logo's parts */
+static int sStillTaken;  /* taken (1) this frame; checked (2) */
+static uint32_t sStillKey[STILL_SLOTS];
+static int sArtExact;    /* the illustration's last drawing: 1:1 from an exact copy, no copy being made */
+static int sStillBar[4]; /* the bar's box at the last key */
+static uint32_t StillKey(float ox, float oy, float scale, int darken, int brighten, int* parts) {
+    extern int PortHdGaugesDrawn(void);
+    uint32_t key = 2166136261u;
+#define STILL_MIX(v) do { key ^= (uint32_t)(v); key *= 16777619u; } while (0)
+    union { float f; uint32_t u; } bits;
+    int i, bar[4] = { 640, 480, 0, 0 };
+    *parts = 0;
+    if (!sArt || sArtCount < 1 || !sArtExact || sArtCpu.job || !gPortConfig.hdTitle)
+        return 0;
+    if (!gPortHudScale && HD_HUD_ON && PortHdGaugesDrawn())
+        return 0; /* the shared HUD's gauges are drawn under the illustration */
+    for (i = 0; i < sArtCount; i++) {
+        const HdSpriteDraw* q = &sArtDraws[i];
+        for (int k = 0; k < 4; k++) { bits.f = q->x[k]; STILL_MIX(bits.u); bits.f = q->y[k]; STILL_MIX(bits.u); }
+        bits.f = q->u0; STILL_MIX(bits.u); bits.f = q->v0; STILL_MIX(bits.u);
+        bits.f = q->u1; STILL_MIX(bits.u); bits.f = q->v1; STILL_MIX(bits.u);
+        STILL_MIX(q->alpha | q->dark << 8 | q->white << 16);
+    }
+    STILL_MIX(sArtCount);
+    STILL_MIX((uintptr_t)sArtCpu.cpu); STILL_MIX((uintptr_t)sArtCpu.fit); STILL_MIX(sArtCpu.fitW); STILL_MIX(sArtCpu.fitH);
+    STILL_MIX((uintptr_t)sArtCpu.packed); STILL_MIX((uintptr_t)sArtCpu.packOf); STILL_MIX(sArtCpu.askW); STILL_MIX(sArtCpu.askH);
+    bits.f = ox; STILL_MIX(bits.u); bits.f = oy; STILL_MIX(bits.u); bits.f = scale; STILL_MIX(bits.u);
+    STILL_MIX(darken); STILL_MIX(brighten); STILL_MIX(sBarCount);
+    for (i = 0; sBarCount && i < BAR_RUNS; i++) {
+        if (!BAR_SLOT_USED(i)) continue;
+        const BarRun* r = &sBar[i];
+        const int y0 = (int)SDL_ceilf(oy + r->y * scale - 0.5f), y1 = (int)SDL_ceilf(oy + (r->y + 1) * scale - 0.5f);
+        const int x0 = (int)SDL_floorf(ox + r->x0 * scale + 0.5f), x1 = (int)SDL_floorf(ox + (r->x0 + r->n) * scale + 0.5f);
+        STILL_MIX(i); STILL_MIX(r->y); STILL_MIX(r->x0); STILL_MIX(r->n);
+        if (x1 <= x0 || y1 <= y0) continue;
+        bar[0] = SDL_min(bar[0], x0); bar[1] = SDL_min(bar[1], y0); bar[2] = SDL_max(bar[2], x1); bar[3] = SDL_max(bar[3], y1);
+    }
+    if (sDrawCount[0] <= PART_CACHE_MAX) {
+        uint8_t covered[MAX_DRAWS];
+        uint32_t partKey = 0;
+        int box[4];
+        /* the parts go in the layer only clear of the bar, which is drawn under them */
+        if (PartCacheDraw(NULL, 0, ox, oy, scale, darken, brighten, covered, 1, &partKey, box) &&
+            (bar[2] <= bar[0] || box[2] <= bar[0] || bar[2] <= box[0] || box[3] <= bar[1] || bar[3] <= box[1])) {
+            *parts = 1;
+            STILL_MIX(partKey);
+        }
+    }
+    STILL_MIX(*parts);
+    memcpy(sStillBar, bar, sizeof(sStillBar));
+#undef STILL_MIX
+    return key | 1u;
+}
+
+/* port_main.c: the HD side of the still layer's key, for the place and fade the frame would draw it at; equal to
+   PortHdTitleStillKept() only if the kept layer is what the frame would draw */
+uint32_t PortHdTitleStillKey(float ox, float oy, float scale, int darken, int brighten) {
+    int parts;
+    return StillKey(ox, oy, scale, darken, brighten, &parts);
+}
+uint32_t PortHdTitleStillKept(int slot) { return sStillKey[slot]; }
+void PortHdTitleStillMode(int mode, int slot) { sStillMode = mode; sStillSlot = slot; sStillTaken = 0; }
+int PortHdTitleStillTaken(void) { return sStillTaken; }
+void PortHdTitleStillDrop(void) { SDL_memset(sStillKey, 0, sizeof(sStillKey)); }
+
+/* At the layer's end in layer 0's drawing: keep it (mode 1) or compare it with the kept one (mode 3) */
+static void StillTake(SDL_Renderer* renderer, uint32_t key, int parts) {
+    extern bool PortFbStillSave(SDL_Renderer*, int);
+    extern int PortFbStillCompare(SDL_Renderer*, int, const int*);
+    if (sStillMode == 1) {
+        sStillKey[sStillSlot] = 0;
+        if (key && PortFbStillSave(renderer, sStillSlot)) {
+            sStillKey[sStillSlot] = key; sStillParts[sStillSlot] = parts; sStillTaken = 1;
+        }
+    } else if (sStillMode == 3 && key && key == sStillKey[sStillSlot]) {
+        const int differ = PortFbStillCompare(renderer, sStillSlot, sStillBar);
+        sStillTaken = 2;
+        if (differ)
+            PortLog("title still check f=%u: %d pixels differ from the kept layer", PortFrameCount(), differ);
+    }
+}
 #endif
 
 void PortHdSpritesDraw(SDL_Renderer* renderer, int layer, float ox, float oy, float scale, int darken, int brighten) {
@@ -1956,15 +2054,32 @@ void PortHdSpritesDraw(SDL_Renderer* renderer, int layer, float ox, float oy, fl
     }
     extern uint64_t gPortPiece[24];
     uint64_t _pt = SDL_GetPerformanceCounter();
-    for (i = 0; layer == 0 && i < sArtCount && sArt; i++) { /* the title's illustration, under everything */
+#if defined(PORT_LINUX) && __STDC_HOSTED__
+    const int still = layer == 0 ? sStillMode : 0; /* the HD title's still layer (StillKey) */
+    int artExact = sArtCount > 0;
+#define ART_EXACT() (artExact &= sQuadLastPath == 0 || sQuadLastPath == 1)
+#else
+    const int still = 0;
+#define ART_EXACT() ((void)0)
+#endif
+    for (i = 0; layer == 0 && still != 2 && i < sArtCount && sArt; i++) { /* the title's illustration, under everything */
         const HdSpriteDraw* q = &sArtDraws[i];
         float shade = 1.0f - SDL_max(darken > 0 ? darken / 16.0f : 0.0f, q->dark / 255.0f);
         float white = SDL_max(brighten > 0 ? brighten / 16.0f : 0.0f, q->white / 255.0f);
-        if (white < 1.0f)
+        if (white < 1.0f) {
             Quad(sArt, q, ox, oy, scale, (SDL_FColor){ shade, shade, shade, q->alpha / 255.0f });
-        if (white > 0)
+            ART_EXACT();
+        }
+        if (white > 0) {
             Quad(sArtWhite, q, ox, oy, scale, (SDL_FColor){ 1, 1, 1, q->alpha / 255.0f * white });
+            ART_EXACT();
+        }
     }
+#undef ART_EXACT
+#if defined(PORT_LINUX) && __STDC_HOSTED__
+    if (layer == 0 && still != 2)
+        sArtExact = artExact && sArt && !sArtCpu.job;
+#endif
     gPortPiece[6] += SDL_GetPerformanceCounter() - _pt; _pt = SDL_GetPerformanceCounter();
     if (layer == 0 && sBarCount)
         BarDraw(renderer, ox, oy, scale, 1.0f - (darken > 0 ? darken / 16.0f : 0.0f));
@@ -1972,9 +2087,21 @@ void PortHdSpritesDraw(SDL_Renderer* renderer, int layer, float ox, float oy, fl
     uint8_t covered[MAX_DRAWS];
     int partCached = 0;
 #if defined(PORT_LINUX) && __STDC_HOSTED__
-    if (layer != 1 && gPortConfig.hdTitle && sDrawCount[layer] <= PART_CACHE_MAX) { /* shared HUD too: only title parts qualify */
+    uint32_t stillKey = 0;
+    int stillParts = 0;
+    if (still == 1 || still == 3) {
+        stillKey = StillKey(ox, oy, scale, darken, brighten, &stillParts);
+        if (!stillParts)
+            StillTake(renderer, stillKey, 0); /* the logo's parts are drawn over it each frame */
+    }
+    if (still == 2 && sStillParts[sStillSlot]) {
+        /* the layer holds the logo's parts: only which they are */
+        uint32_t partKey;
+        int box[4];
+        partCached = PartCacheDraw(renderer, layer, ox, oy, scale, darken, brighten, covered, 1, &partKey, box);
+    } else if (layer != 1 && gPortConfig.hdTitle && sDrawCount[layer] <= PART_CACHE_MAX) { /* shared HUD too: only title parts qualify */
         const uint64_t t0 = SDL_GetPerformanceCounter();
-        partCached = PartCacheDraw(renderer, layer, ox, oy, scale, darken, brighten, covered);
+        partCached = PartCacheDraw(renderer, layer, ox, oy, scale, darken, brighten, covered, 0, NULL, NULL);
         sPartTicks += SDL_GetPerformanceCounter() - t0;
         static int partLog = -1;
         if (partLog < 0) partLog = SDL_getenv("KHCOM_PIECE_LOG") != NULL;
@@ -1985,6 +2112,8 @@ void PortHdSpritesDraw(SDL_Renderer* renderer, int layer, float ox, float oy, fl
             SDL_memset(sPartStat, 0, sizeof(sPartStat)); sPartTicks = sPartOther = 0;
         }
     }
+    if ((still == 1 || still == 3) && stillParts)
+        StillTake(renderer, partCached ? stillKey : 0, 1);
     const uint64_t tOther = SDL_GetPerformanceCounter();
 #endif
     for (i = 0; i < sDrawCount[layer]; i++) {
