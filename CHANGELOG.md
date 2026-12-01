@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.17
+
+- Ursula's fight (#715): the rocky ridge in front of her goes on beside the picture again, one cave to each side, instead of a flat band and a step in the margins (GA36 report). Its copies are added after the game sorts its own sprites, so the cartridge's sprite order is unchanged. Her floor window also hides her lower body below the floor beside and under the picture, as the cartridge does at its edge. The other boss arenas are pixel-identical.
+- GA36 v0.15, HD title (#716): the still picture (base, poster and logo) is kept and copied back while nothing in it changes; the press-start bar, words and HUD are drawn over it as before. On the console's static title: slow frames 580 to 14 of 601, frame interval 20.4 to 18.0 ms, the picture identical. `KHCOM_GA36_TITLE_STILL_OFF=1` draws every frame as before.
+
 ## v2.16
 
 - Android (#710): Options → "Hide touch controls" has a third value, "With controller": the touch buttons hide while a connected controller is used and come back with the next touch on the screen (that touch presses nothing). New installs start with it; an existing setting is kept.
