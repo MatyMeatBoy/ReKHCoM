@@ -25,7 +25,6 @@ int PortArenasApproved(void); /* the approved boss arenas (Oogie, Maleficent, Ur
 /* Ursula's cave (port_ursula.c): 1 the cave (its floor goes on below), 2 her own layer (drawn once) */
 int PortUrsulaLayer(const void* const* maps, int w, int h, int* bx, int* by);
 int PortUrsulaBodyVisible(int x, int y, int bx, int by);
-int PortUrsulaLedgeX(const void* const* maps, int w, int bx, int by, int x, int y);
 int PortUrsulaFloorPixel(int x, int y, int cy, uint16_t* color);
 
 /* Oogie Boogie's hall (port_oogie.c): the room goes on as one bay of a long hall, its path and green field in front */

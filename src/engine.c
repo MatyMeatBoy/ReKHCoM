@@ -769,13 +769,68 @@ ObjAffine* AllocObjAffineMatrix(u16 pa, u16 pb, u16 pc, u16 pd, u8 doubleSize) {
     return affine;
 }
 
+#ifdef PLATFORM_PC
+/* Sprites the wide view adds beside the picture (never drawn on the cartridge), queued by PortDrawSpriteBeside and
+   added after the cartridge's own sprites are sorted: the sort is not stable, so taking part in it reordered the
+   cartridge's sprites of equal key (a HUD card's parts swapped in Ursula's fight), and they never take one of the
+   128 entries before a cartridge sprite does. Each goes where a stable sort would put it: after the sprites of its
+   key (and nearer ones), before the farther ones (Ursula's ridge stays in front of her tentacles). */
+typedef struct {
+    s16 x, y;
+    void* sprite;
+    void* obj;
+    void* palette;
+    u16 flags;
+    u16 priority;
+} PortBesideSprite;
+static PortBesideSprite sPortBeside[8];
+static int sPortBesideCount;
+
+void PortDrawSpriteBeside(s16 x, s16 y, void* sprite, void* obj, void* palette, u16 flags, u16 priority) {
+    if (sPortBesideCount < (int)(sizeof(sPortBeside) / sizeof(sPortBeside[0]))) {
+        PortBesideSprite* s = &sPortBeside[sPortBesideCount++];
+        s->x = x;
+        s->y = y;
+        s->sprite = sprite;
+        s->obj = obj;
+        s->palette = palette;
+        s->flags = flags;
+        s->priority = priority;
+    }
+}
+#endif
+
 void SortSprites() {
+#ifdef PLATFORM_PC
+    s32 sortedFrom = gSpriteWork->sortLo;
+#endif
     if (gSpriteWork->entryCount > 1) {
         SortSpriteEntries(gSpriteWork->sortPtrs, gSpriteWork->sortLo,
                       gSpriteWork->entryCount - 1);
     }
 
     gSpriteWork->sortLo = 0;
+#ifdef PLATFORM_PC
+    {
+        int i;
+        for (i = 0; i < sPortBesideCount; i++) {
+            PortBesideSprite* s = &sPortBeside[i];
+            s32 n = gSpriteWork->entryCount, at;
+            SpriteEntry* added;
+            if (!DrawSprite(s->x, s->y, s->sprite, s->obj, s->palette, NULL, s->flags, s->priority) ||
+                gSpriteWork->entryCount != n + 1)
+                continue;
+            /* after the sorted sprites of its key or a nearer one, before the farther ones */
+            added = gSpriteWork->sortPtrs[n];
+            for (at = sortedFrom; at < n && gSpriteWork->sortPtrs[at]->priority <= s->priority; at++)
+                ;
+            for (; n > at; n--)
+                gSpriteWork->sortPtrs[n] = gSpriteWork->sortPtrs[n - 1];
+            gSpriteWork->sortPtrs[at] = added;
+        }
+        sPortBesideCount = 0;
+    }
+#endif
 }
 
 #define ENGINE_SET_SQUARE_SIZE(w, h, size) \
@@ -1053,6 +1108,9 @@ oam_complete:
     }
 
     gSpriteWork->entryCount = 0;
+#ifdef PLATFORM_PC
+    sPortBesideCount = 0; /* a frame whose sprites were not sorted (a mode change) leaves none for the next */
+#endif
 }
 
 void SetSpriteMosaicEnabled(u8 enabled) {
