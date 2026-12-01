@@ -2361,27 +2361,6 @@ static void DrawTextBg(int bg, int gy, uint16_t dispcnt, LibraryScanline* librar
                 continue;
             }
         }
-        if (ursLayer == 2) {
-            /* her floor edge beyond her block, also inside the picture (the wide view's camera goes further than
-               the cartridge's): read from her block's edge rows (port_ursula.c) */
-            const BgLatch* l = &sBgLatch[bg];
-            int wx = l->x + gx + (hofs - l->hofs), wy = l->y + gy + (vofs - l->vofs);
-            int lx = PortUrsulaLedgeX((const void* const*)l->map, l->width, ursBx, ursBy, wx, wy);
-            if (lx != wx) {
-                int we = WorldEntry(l, lx, wy);
-                if (we >= 0) {
-                    dtInWorld[x] = 1;
-                    entry = we;
-                    px = lx & 7;
-                    fy = wy & 7;
-                    tile = entry & 0x3FF;
-                    fx = (entry & 0x400) ? 7 - px : px;
-                    fyy = (entry & 0x800) ? 7 - fy : fy;
-                    fy = py & 7;
-                    goto pixel;
-                }
-            }
-        }
         if (ursLayer && (outside || gx < 0 || gx >= GBA_SCREEN_W)) {
             const BgLatch* l = &sBgLatch[bg];
             int wx = l->x + gx + (hofs - l->hofs), wy = l->y + gy + (vofs - l->vofs);
@@ -2390,8 +2369,7 @@ static void DrawTextBg(int bg, int gy, uint16_t dispcnt, LibraryScanline* librar
                 dtInWorld[x] = 1;
                 continue;
             }
-            if (ursLayer == 2 && !PortUrsulaBodyVisible(wx, wy, ursBx, ursBy) && /* her block, not the map's wrap */
-                PortUrsulaLedgeX((const void* const*)l->map, l->width, ursBx, ursBy, wx, wy) == wx) { /* or its edge */
+            if (ursLayer == 2 && !PortUrsulaBodyVisible(wx, wy, ursBx, ursBy)) { /* her block, not the map's wrap */
                 out[x] = TRANSPARENT;
                 continue;
             }
@@ -3812,6 +3790,21 @@ static int InWin(int v, int a, int b, int wrapped, int limit, int lo, int hi) {
     return v >= a && v < b;
 }
 
+/* In a battle, a window that crosses the whole picture from side to side and reaches its top or bottom edge is a band
+   that goes on past that edge: Ursula's window 0 (bos_ursula.c, rows from her floor's front edge to the bottom) keeps
+   her own layer behind the floor, and beside or under the picture it must still do so, or her lower body and
+   tentacles, which the cartridge cuts at that edge, showed in the margins (user report on the GA36, 30/11). Outside
+   battles the windows keep the picture's edges. hreg the window's horizontal register, ya/yb its vertical span. */
+static void BandWinSpan(uint16_t hreg, int* ya, int* yb, int wrapped) {
+    int s = hreg >> 8, e = hreg & 0xFF;
+    if (!sBattleView || wrapped || s != 0 || e < GBA_SCREEN_W || s > e)
+        return;
+    if (*ya <= 0)
+        *ya = PPU_MIN(*ya, sTop);
+    if (*yb >= GBA_SCREEN_H)
+        *yb = PPU_MAX(*yb, sBottom);
+}
+
 static void BuildWindows(int gy, uint16_t dispcnt) {
     int w = gPortScreen.width;
     int x;
@@ -3827,12 +3820,14 @@ static void BuildWindows(int gy, uint16_t dispcnt) {
     if (win0) {
         int ya, yb, yw;
         WinSpan(IO16(0x44), GBA_SCREEN_H, sTop, sBottom, &ya, &yb, &yw);
+        BandWinSpan(IO16(0x40), &ya, &yb, yw);
         in0 = InWin(gy, ya, yb, yw, GBA_SCREEN_H, sTop, sBottom);
         WinSpan(IO16(0x40), GBA_SCREEN_W, sLeft, sRight, &a0, &b0, &w0);
     }
     if (win1) {
         int ya, yb, yw;
         WinSpan(IO16(0x46), GBA_SCREEN_H, sTop, sBottom, &ya, &yb, &yw);
+        BandWinSpan(IO16(0x42), &ya, &yb, yw);
         in1 = InWin(gy, ya, yb, yw, GBA_SCREEN_H, sTop, sBottom);
         WinSpan(IO16(0x42), GBA_SCREEN_W, sLeft, sRight, &a1, &b1, &w1);
     }
@@ -5650,16 +5645,6 @@ void PortPpuBeginFrame(void) {
                        !(sSpotlight && !(sScreenBgMask & 2u))
                        && (gPortScreen.width > GBA_SCREEN_W || gPortScreen.height > GBA_SCREEN_H)
                        && !(dispcnt & 0x80);
-    }
-    if (FrameEnv("KHCOM_URSLOG")) { /* TEMP */
-        int b; for (b = 0; b < 2; b++) { int bx = -1, by = -1, r, i;
-            int u = sBgLatch[b].valid ? PortUrsulaLayer((const void* const*)sBgLatch[b].map, sBgLatch[b].width, sBgLatch[b].height, &bx, &by) : -1;
-            PortLog("urs: bg%d layer %d block %d,%d x %d y %d hofs %d vofs %d", b, u, bx, by, sBgLatch[b].x, sBgLatch[b].y, IO16(0x10+b*4), IO16(0x12+b*4));
-            if (u == 2) { const uint16_t* blk = (const uint16_t*)sBgLatch[b].map[by * sBgLatch[b].width + bx]; char line[200]; int n = 0;
-                for (r = 0; r < 32; r++) { int c = 0; for (i = 0; i < 32; i++) c += (blk[r*32+i] & 1023) != 0; n += SDL_snprintf(line + n, sizeof(line) - n, "%d ", c); }
-                PortLog("urs: rows %s", line); } }
-        if (FrameEnv("KHCOM_URSDUMP")) { int b2; for (b2 = 0; b2 < 2; b2++) if (sBgLatch[b2].valid) { char nm[64]; FILE* f; SDL_snprintf(nm, sizeof nm, "urs_bg%d.bin", b2); f = fopen(nm, "wb");
-            if (f) { int k; for (k = 0; k < sBgLatch[b2].width * sBgLatch[b2].height; k++) { const uint16_t* blk = (const uint16_t*)sBgLatch[b2].map[k]; uint16_t z[1024] = {0}; fwrite(PORT_GBA_MAP_MEMORY(blk) ? blk : z, 2, 1024, f); } fclose(f); } } }
     }
     if (FrameEnv("KHCOM_PPULOG"))
         PortLog("ppu: dispcnt %04x latch %d%d%d%d world %d%d%d%d bgcnt %04x %04x %04x %04x wide %d narrow %d", dispcnt,
