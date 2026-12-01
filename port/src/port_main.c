@@ -2845,6 +2845,24 @@ static int CoverActive(void);
 static int Ga36CoverIntro(void);
 static float AllmapScale(void);
 
+/* Two pictures the same (n pixels): glibc's armhf memcmp goes a word at a time, this 64 bytes (the whole picture is
+   compared every title frame: half a million instructions a frame less in QEMU) */
+static int TitleStillSame(const uint32_t* a, const uint32_t* b, size_t n) {
+    size_t i = 0;
+#ifdef __ARM_NEON
+    for (; i + 16 <= n; i += 16) {
+        const uint32x4_t d = vorrq_u32(vorrq_u32(veorq_u32(vld1q_u32(a + i), vld1q_u32(b + i)),
+                                                 veorq_u32(vld1q_u32(a + i + 4), vld1q_u32(b + i + 4))),
+                                       vorrq_u32(veorq_u32(vld1q_u32(a + i + 8), vld1q_u32(b + i + 8)),
+                                                 veorq_u32(vld1q_u32(a + i + 12), vld1q_u32(b + i + 12))));
+        const uint32x2_t h = vorr_u32(vget_low_u32(d), vget_high_u32(d));
+        if (vget_lane_u32(vpmax_u32(h, h), 0))
+            return 0;
+    }
+#endif
+    return !memcmp(a + i, b + i, (n - i) * 4);
+}
+
 static void TitleStillDropAll(void) {
     void PortHdTitleStillDrop(void);
     for (int i = 0; i < STILL_SLOTS; i++) sStill.slot[i].valid = 0;
@@ -2890,8 +2908,8 @@ static int TitleStillBegin(const TitleStillState* now, int eligible) {
         TitleStillSlot* s = &sStill.slot[i];
         if (!s->valid) { victim = i; continue; }
         if (sStill.slot[victim].valid && (int)(s->used - sStill.slot[victim].used) < 0) victim = i; /* the oldest */
-        if (memcmp(now, &s->state, sizeof(*now)) || memcmp(sComposite, s->picture, pixels * 4) ||
-            (overlayPixels && memcmp(gPortOverlay, s->overlay, overlayPixels * 4)) || !PortHdTitleStillKept(i) ||
+        if (memcmp(now, &s->state, sizeof(*now)) || !TitleStillSame(sComposite, s->picture, pixels) ||
+            (overlayPixels && !TitleStillSame(gPortOverlay, s->overlay, overlayPixels)) || !PortHdTitleStillKept(i) ||
             PortHdTitleStillKey(s->worldX, s->worldY, s->worldScale, now->darken, now->brighten) !=
                 PortHdTitleStillKept(i))
             continue;
@@ -2907,8 +2925,8 @@ static int TitleStillBegin(const TitleStillState* now, int eligible) {
        does not repeat the last one: a picture that changes every frame (a fade) is not copied every frame for nothing */
     sStill.slotNow = victim;
     const int repeat = sStill.pendingValid && !memcmp(now, &sStill.pending.state, sizeof(*now)) &&
-        !memcmp(sComposite, sStill.pending.picture, pixels * 4) &&
-        (!overlayPixels || !memcmp(gPortOverlay, sStill.pending.overlay, overlayPixels * 4));
+        TitleStillSame(sComposite, sStill.pending.picture, pixels) &&
+        (!overlayPixels || TitleStillSame(gPortOverlay, sStill.pending.overlay, overlayPixels));
     if (!repeat) {
         sStill.pending.state = *now;
         memcpy(sStill.pending.picture, sComposite, pixels * 4);
