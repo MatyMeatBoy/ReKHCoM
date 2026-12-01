@@ -558,6 +558,6 @@ Tomar una pieza con claim antes de trabajar. Todos los cambios entran por PR.
 | ga36-journal-detail-central-compose-20261124 | GA36 diario detalle composicion central con bordes intactos | pr_abierto | Codex-v22 | https://github.com/MatyMeatBoy/ReKHCoM/pull/703 | — | 2026-11-24T23:05:50.376700+00:00 |
 | ga36-start-alpha-distribution-20261124 | GA36 menu Start optimizar mezcla alpha | pr_abierto | Codex-v22 | https://github.com/MatyMeatBoy/ReKHCoM/pull/704 | — | 2026-11-24T23:17:00.008280+00:00 |
 | ga36-v04-accumulated-20261124 | GA36 v0.4: rendimiento, audio y encuadre 4:3 acumulados | pr_abierto | claude-ga36 | https://github.com/MatyMeatBoy/ReKHCoM/pull/705 | — | 2026-11-25T02:59:46.162229+00:00 |
-| escenas-esquema-flat-wide-20261201 | Esquema por escena: original vs mejorada con cuadros original/plano/extendido; auditoria de todas las escenas | pendiente | — | — | pedido-usuario-20261201 | 2026-12-01T15:04:20.141210+00:00 |
+| escenas-esquema-flat-wide-20261201 | Esquema por escena: original vs mejorada con cuadros original/plano/extendido; auditoria de todas las escenas | en_curso | claude-ga36 | — | pedido-usuario-20261201 | 2026-12-01T15:04:28.709803+00:00 |
 
 Integrador: libre

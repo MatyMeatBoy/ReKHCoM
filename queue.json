@@ -19243,19 +19243,20 @@
     "escenas-esquema-flat-wide-20261201": {
       "id": "escenas-esquema-flat-wide-20261201",
       "piece": "Esquema por escena: original vs mejorada con cuadros original/plano/extendido; auditoria de todas las escenas",
-      "status": "pendiente",
-      "owner": null,
+      "status": "en_curso",
+      "owner": "claude-ga36",
       "created_at": "2026-12-01T15:04:20.141210+00:00",
-      "updated_at": "2026-12-01T15:04:20.141210+00:00",
+      "updated_at": "2026-12-01T15:04:28.709803+00:00",
       "branch": null,
       "pr": null,
       "approval": "pedido-usuario-20261201",
       "reference": "chat 01/12",
-      "evidence": []
+      "evidence": [],
+      "claimed_at": "2026-12-01T15:04:28.709803+00:00"
     }
   },
   "integrator": null,
-  "updated_at": "2026-12-01T15:04:20.141210+00:00",
+  "updated_at": "2026-12-01T15:04:28.709803+00:00",
   "recoveries": [
     {
       "at": "2026-10-24T16:25:04.486968+00:00",
