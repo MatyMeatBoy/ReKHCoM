@@ -19239,10 +19239,23 @@
         }
       ],
       "claimed_at": "2026-11-25T02:59:27.335751+00:00"
+    },
+    "escenas-esquema-flat-wide-20261201": {
+      "id": "escenas-esquema-flat-wide-20261201",
+      "piece": "Esquema por escena: original vs mejorada con cuadros original/plano/extendido; auditoria de todas las escenas",
+      "status": "pendiente",
+      "owner": null,
+      "created_at": "2026-12-01T15:04:20.141210+00:00",
+      "updated_at": "2026-12-01T15:04:20.141210+00:00",
+      "branch": null,
+      "pr": null,
+      "approval": "pedido-usuario-20261201",
+      "reference": "chat 01/12",
+      "evidence": []
     }
   },
   "integrator": null,
-  "updated_at": "2026-12-01T01:51:09.337673+00:00",
+  "updated_at": "2026-12-01T15:04:20.141210+00:00",
   "recoveries": [
     {
       "at": "2026-10-24T16:25:04.486968+00:00",
