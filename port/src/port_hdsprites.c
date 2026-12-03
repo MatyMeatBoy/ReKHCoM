@@ -85,6 +85,7 @@ typedef struct HdSpriteState {
 } HdSpriteState;
 
 static HdSpriteState sState[HD_SPRITE_COUNT];
+static SDL_Texture *sArt, *sArtWhite; /* the HD title's poster (defined with it below) */
 static size_t sBytes;
 static SDL_Renderer* sRenderer;
 
@@ -135,10 +136,13 @@ static int GroupOn(int group) {
     case 6: /* the menus' small cards: Re:CoM's picture in the window, the cartridge's frame; with the handheld's HUD
                pack, the battle's stocked cards only (a deck's menus stay the cartridge's) */
         if (gPortConfig.hdCards) return 1;
+        /* R36H (KHCOM_HD_DECK_CARDS=1): the pack's small cards in the deck menus too, as in battle */
         if (HudPackCards()) {
             extern const char* PortHarnessModeName(void);
+            static int deck = -1;
             const char* mode = PortHarnessModeName();
-            return mode && !SDL_strcmp(mode, "mode_battle");
+            if (deck < 0) deck = SDL_getenv("KHCOM_HD_DECK_CARDS") != NULL;
+            return deck || (mode && !SDL_strcmp(mode, "mode_battle"));
         }
         return 0;
     case 7: return gPortConfig.hdTitle; /* the title's words, ours (embedded: TitleWordAsset) */
@@ -553,7 +557,79 @@ void PortHdSpritesPreloadStep(SDL_Renderer* renderer) {
 #else
 /* freestanding guests (SDL shim): no threads; the HUD pack is a handheld's (software renderer) */
 static void PreloadStop(void) {}
-void PortHdSpritesPreloadStep(SDL_Renderer* renderer) { (void)renderer; }
+static int LoadCounted(int i);
+/* No thread here: the HD title's pictures (logos, words, the reload counter) one a frame from the start, while the
+   language and copyright screens show, then the HUD's. Loaded as first drawn, each cost the 64-bit R36H's title
+   4-10 ms on the frame it appeared (the title's stutter). KHCOM_HD_NO_PRELOAD=1: as drawn. */
+void PortHdSpritesPreloadStep(SDL_Renderer* renderer) {
+    static int next, pass, off = -1;
+    if (off < 0) off = SDL_getenv("KHCOM_HD_NO_PRELOAD") != NULL;
+    /* the title's only: the guest's 12 MB texture budget is LRU, and the HUD's 355 pictures loaded after them
+       pushed the title's out again before it showed them */
+    if (off || !renderer || pass > 0)
+        return;
+    sRenderer = renderer;
+    while (pass <= 0) {
+        for (; next < HD_SPRITE_COUNT; next++) {
+            const int g = kHdSprites[next].group;
+            const int title = ((g == 2 || g == 7) && gPortConfig.hdTitle) ||
+                              (GroupOn(g) && !SDL_strncmp(kHdSprites[next].name, "gReloadCounter", 14));
+            const int hud = g == 3 && HD_HUD_ON;
+            if ((pass == 0 ? !title : !hud) || sState[next].image || sState[next].present == 1)
+                continue;
+            if (g == 7) {
+                /* the title's words in the game's language only (all five filled the budget and pushed the logos
+                   out): known once the language screen has passed (frame 4) */
+#ifdef VERSION_EU
+                extern uint32_t gLanguage;
+                static const char* const kWordLang[5] = { NULL, "French", "German", "Italian", "Spanish" };
+                const char* want = gLanguage < 5 ? kWordLang[gLanguage] : NULL;
+#else
+                const char* want = NULL;
+#endif
+                static const char* const kAll[4] = { "French", "German", "Italian", "Spanish" };
+                int other = 0;
+                if (PortFrameCount() < 8) return; /* not yet: the language is chosen first */
+                for (int k = 0; k < 4; k++)
+                    if (SDL_strstr(kHdSprites[next].name, kAll[k]) && (!want || SDL_strcmp(want, kAll[k])))
+                        other = 1;
+                if (other) continue; /* (no language in the name: shared, or English) */
+            }
+            const int loaded = LoadCounted(next);
+            if (SDL_getenv("KHCOM_HDLOADLOG"))
+                PortLog("hd preload: frame %u %s %s", (unsigned)PortFrameCount(), kHdSprites[next].name,
+                        loaded ? "loaded" : "not loaded");
+            if (loaded) {
+                sState[next].lastUsed = PortFrameCount();
+                /* drawn once now, one pixel and almost transparent: the GPU (Mali, GLES) takes a texture's pixels
+                   at its first draw, 60-80 ms for the title's large ones when the title first showed them */
+                SDL_FRect one = { 0, 0, 1, 1 };
+                SDL_Texture* t[2] = { sState[next].image, sState[next].white };
+                for (int k = 0; k < 2; k++)
+                    if (t[k]) {
+                        SDL_SetTextureAlphaMod(t[k], 1);
+                        SDL_RenderTexture(renderer, t[k], NULL, &one);
+                        SDL_SetTextureAlphaMod(t[k], 255);
+                    }
+            }
+            next++;
+            return; /* one a frame */
+        }
+        pass++;
+        next = 0;
+    }
+    /* and the title's poster (its own texture, 76 ms at its first draw on the R36H when the title lit up) */
+    if (gPortConfig.hdTitle && PortHdTitleArtReady(NULL)) {
+        SDL_FRect one = { 0, 0, 1, 1 };
+        SDL_Texture* t[2] = { sArt, sArtWhite };
+        for (int k = 0; k < 2; k++)
+            if (t[k]) {
+                SDL_SetTextureAlphaMod(t[k], 1);
+                SDL_RenderTexture(renderer, t[k], NULL, &one);
+                SDL_SetTextureAlphaMod(t[k], 255);
+            }
+    }
+}
 #endif
 
 static void CpuFree(HdSpriteState* st) {

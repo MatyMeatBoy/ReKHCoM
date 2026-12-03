@@ -943,6 +943,7 @@ static uint32_t Mix(uint32_t a, uint32_t b, int t) {
    cover/shade text that has already been queued. */
 static struct { int code, x, y, alive, pw, run; uint32_t face, shadow; } sHdUiGlyphs[2048];
 static int sHdUiCount, sHdUiRun, sHdUiInText;
+static __typeof__(sHdUiGlyphs[0]) sCachedGlyphs[2048]; /* DrawMenuCached's copy of the queued HD letters */
 static uint32_t* sHdUiFrame;
 
 /* The panel's picture with the HUD HD: the HD title's illustration (the poster) under the canvas where the cartridge's
@@ -4897,8 +4898,10 @@ static void DrawConfirm(int l, int width, int height) {
     DrawWrapped(ask, x0 + 8, y0 + 4, panelW - 16, MENU_RED_DARK, 1);
     Fill(x0 + 8, y0 + titleH - 5, panelW - 16, 1, MENU_GREY);
     y = y0 + titleH;
-    DrawGlyph('!', x0 + 10, y, MENU_RED_DARK, 0xFFD8D8D8u);
-    DrawWrapped(warn, x0 + 24, y, panelW - 32, MENU_RED_DARK, 1);
+    if (warn && warn[0]) { /* no warning (quitting within the hour): no lone '!' either */
+        DrawGlyph('!', x0 + 10, y, MENU_RED_DARK, 0xFFD8D8D8u);
+        DrawWrapped(warn, x0 + 24, y, panelW - 32, MENU_RED_DARK, 1);
+    }
     y += warnH;
     if (badgeH) {
         /* Finish Claude's infographic: turning quick states on changes the
@@ -5587,6 +5590,57 @@ int PortUiDrawsOnFrame(void) {
     return sScenePause || sOpen || (sSkipPrompt && !sSkipOwnLayer) || sTitleHintFrames > 0;
 }
 
+/* The Options menu's picture, kept while nothing it shows changes: the menu stands still most of the time, and
+   drawing it again every frame (its pixel font, rows, notes, the white page and the picture's samples) cost 10 ms of
+   a frame on the R36H. Its key is everything DrawMenu reads that can change while it is open; the picture and the
+   HD letters it queued come back as they were. Pages with their own animation are drawn every frame.
+   KHCOM_UI_NO_CACHE=1: always drawn. */
+static void DrawMenuCached(int l, int width, int height) {
+    static uint32_t* pixels;
+    static size_t pixelsSize;
+    static int glyphs, art[4], valid;
+    static unsigned char key[64 + sizeof(gPortConfig)];
+    unsigned char now[sizeof(key)];
+    static int off = -1;
+    if (off < 0) off = SDL_getenv("KHCOM_UI_NO_CACHE") != NULL;
+    const int animated = sPage == PAGE_ACHIEVEMENTS || sPage == PAGE_SCENES || sPage == PAGE_LOBBY ||
+                         sPage == PAGE_NEWGAME || sPage == PAGE_CONTROLS || sControlCapture;
+    if (off || animated) {
+        valid = 0;
+        DrawMenu(l, width, height);
+        return;
+    }
+    {
+        int k[16] = { l, width, height, sPage, sCursor, sScroll, sConfirm, sConfirmStep, sConfirmCursor, sConfirmMode,
+                      (int)((SDL_GetTicks() / 100) % 4), sHdUiFrame != NULL, sControlPad, 0, 0, 0 };
+        SDL_memset(now, 0, sizeof(now));
+        SDL_memcpy(now, k, sizeof(k));
+        SDL_memcpy(now + 64, &gPortConfig, sizeof(gPortConfig));
+    }
+    const size_t need = (size_t)width * height * 4;
+    if (valid && pixelsSize == need && !SDL_memcmp(now, key, sizeof(key)) && glyphs <= (int)SDL_arraysize(sCachedGlyphs)) {
+        SDL_memcpy(sFb, pixels, need);
+        SDL_memcpy(sHdUiGlyphs, sCachedGlyphs, (size_t)glyphs * sizeof(sHdUiGlyphs[0]));
+        sHdUiCount = glyphs;
+        if (art[2] > 0) SDL_memcpy(sHdArt, art, sizeof(art));
+        return;
+    }
+    DrawMenu(l, width, height);
+    valid = 0;
+    if (pixelsSize != need) {
+        SDL_free(pixels);
+        pixels = (uint32_t*)SDL_malloc(need);
+        pixelsSize = pixels ? need : 0;
+    }
+    if (!pixels || sHdUiCount > (int)SDL_arraysize(sCachedGlyphs)) return;
+    SDL_memcpy(pixels, sFb, need);
+    SDL_memcpy(sCachedGlyphs, sHdUiGlyphs, (size_t)sHdUiCount * sizeof(sHdUiGlyphs[0]));
+    glyphs = sHdUiCount;
+    SDL_memcpy(art, sHdArt, sizeof(art));
+    SDL_memcpy(key, now, sizeof(key));
+    valid = 1;
+}
+
 void PortUiDraw(uint32_t* frame, int width, int height) {
     extern void PortSceneGalleryPreviewPoll(void);
     PortSceneGalleryPreviewPoll();
@@ -5664,7 +5718,7 @@ void PortUiDraw(uint32_t* frame, int width, int height) {
         harnessShot = sHarnessShotPending;
         sHarnessShotPending = 0;
     }
-    DrawMenu(l, width, height);
+    DrawMenuCached(l, width, height);
     if (harnessShot && !SDL_getenv("KHCOM_OPTIONS_NO_SHOTS"))
         HarnessOptionsShot(frame, width, height);
     {
