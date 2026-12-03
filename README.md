@@ -7,7 +7,7 @@
   <img alt="Display: widescreen and ultrawide" src="https://img.shields.io/badge/display-Widescreen%20%2B%20Ultrawide-52689c">
   <img alt="Cartridges: EU, US, JP" src="https://img.shields.io/badge/cartridges-EU%20%2F%20US%20%2F%20JP-a5b6cc">
   <img alt="Status: active development" src="https://img.shields.io/badge/status-active%20development-253958">
-  <img alt="License: CC0" src="https://img.shields.io/badge/license-CC0-blue">
+  <img alt="License: source-available" src="https://img.shields.io/badge/license-source--available-red">
 </p>
 
 [![ReKHCoM project overview: native Chain of Memories, widescreen, optional HD enhancements and configurable controls.](docs/showcase/overview.png)](docs/showcase/overview.png)
@@ -350,5 +350,5 @@ The original decompilation README is kept in [docs/README.decomp.md](docs/README
 
 This is an independent fan project, unaffiliated with Square Enix, Disney or
 Nintendo. Their game content and trademarks are not covered by the source
-code's [CC0 license](LICENSE.md). SDL3 is distributed under its own license,
+code's source-available licence ([LICENSE.md](LICENSE.md): personal use only, no redistribution or ports without written permission). SDL3 is distributed under its own license,
 included in the Windows package.
