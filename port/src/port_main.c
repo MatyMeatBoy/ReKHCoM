@@ -3080,6 +3080,7 @@ static void Present(int paced) {
     void PortHdHudDrawBar(SDL_Renderer* renderer, int width, int height);
     void PortHdHudDrawSprites(SDL_Renderer* renderer, int width, int height);
     void PortHdTextHudDigits(SDL_Renderer* renderer, float originX, float originY, float scale);
+    extern int PortUiScenePauseRect(int rect[4]);
 
     EnsureTexture();
     GrowPixelBuffer(&sCompositeBuf, &sCompositeCapacity, (size_t)gPortScreen.width * gPortScreen.height);
@@ -3244,9 +3245,14 @@ static void Present(int paced) {
         }
     }
 #endif
-    if (deferMenuUpload || journalLight)
+    int startupPauseRect[4];
+    /* The notice's colour margins come from the composite. Only the Scale2x
+       texture is sampled unless its draw fails or the pause panel needs the base. */
+    const bool deferStartupUpload = hdStartup && !menuCanvas && sSideStyle == 1 &&
+        sFitScale <= 0 && !Menu43Extend() && !AllmapScale() && !PortUiScenePauseRect(startupPauseRect);
+    if (deferMenuUpload || journalLight || deferStartupUpload)
         FillEnhancedVerticalColorMargins();
-    if (!deferBase && !deferMenuUpload && !journalLight) {
+    if (!deferBase && !deferMenuUpload && !journalLight && !deferStartupUpload) {
 #ifdef PORT_LINUX
         const uint64_t uploadStart = measureFb ? SDL_GetPerformanceCounter() : 0;
 #endif
@@ -3367,7 +3373,10 @@ static void Present(int paced) {
 #endif
         if (deferMenuUpload && !drewMenuFit)
             SDL_UpdateTexture(sTexture, NULL, sComposite, gPortScreen.width * 4);
-        if (hdStartup && DrawHdStartupPicture(&src, &dst)) {
+        const bool drewStartup = hdStartup && DrawHdStartupPicture(&src, &dst);
+        if (deferStartupUpload && !drewStartup && !drewMenuFit && !deferMenuUpload)
+            SDL_UpdateTexture(sTexture, NULL, sComposite, gPortScreen.width * 4);
+        if (drewStartup) {
         } else if (drewMenuFit) {
         } else if (journalShown) DrawJournalPicture(&src, &dst);
         else {
@@ -4035,7 +4044,6 @@ titleStillDrawn:
     }
     {
         /* the scene pause's panel above every HD layer (it is drawn on the picture, under them) */
-        extern int PortUiScenePauseRect(int r[4]);
         int r[4];
         if (!menuCanvas && PortUiScenePauseRect(r)) {
             SDL_FRect ps = { (float)r[0], (float)r[1], (float)r[2], (float)r[3] };
