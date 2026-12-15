@@ -1,5 +1,12 @@
 # Changelog
 
+## v3.0.0
+
+- HD startup cards (#720, #726) use pixel-aware scaling and a smoother fade across the whole viewport. The presenter reuses the scaled picture and avoids uploading a second copy during ordinary notice frames.
+- Handheld menus (#724) sample header sprites in draw order once per row. The R36S 640x480 replay now checks accepted Atlas artwork in scenes 057, 061, 074 and 130, including the original centre of each picture (#725).
+- Jiminy's Journal (#721) keeps the right-hand page within the book at 21:9.
+- Android (#722, #723) restores touch controls when the last controller is disconnected, recognises both sticks on ARM64 and keeps the running launcher and game activities across changes to mobile country and network codes.
+
 ## v2.17
 
 - Ursula's fight (#715): the rocky ridge in front of her goes on beside the picture again, one cave to each side, instead of a flat band and a step in the margins (GA36 report). Its copies are added after the game sorts its own sprites, so the cartridge's sprite order is unchanged. Her floor window also hides her lower body below the floor beside and under the picture, as the cartridge does at its edge. The other boss arenas are pixel-identical.
