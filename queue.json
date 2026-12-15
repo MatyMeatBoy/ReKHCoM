@@ -19391,22 +19391,28 @@
     "r36-aarch64-menu-ppu": {
       "id": "r36-aarch64-menu-ppu",
       "piece": "R36S: independent exact PPU fast paths for 4:3 menus",
-      "status": "pr_abierto",
+      "status": "integrado",
       "owner": "codex-r36-menus",
       "created_at": "2026-12-15T12:52:26.130426+00:00",
-      "updated_at": "2026-12-15T12:56:07.110934+00:00",
+      "updated_at": "2026-12-15T12:58:37.833968+00:00",
       "branch": "codex/r36-menu-4x3",
       "pr": "https://github.com/MatyMeatBoy/ReKHCoM/pull/724",
-      "approval": null,
+      "approval": "Usuario: optimizar intro y menús de R36S en 4:3, completar Atlas y publicar la nueva versión multiplataforma",
       "reference": null,
       "evidence": [
         {
           "at": "2026-12-15T12:56:07.110934+00:00",
           "owner": "codex-r36-menus",
           "detail": "11,520,000 exact sample positions; 2,500 identical band picks. Local Windows sampling benchmark: 37-50 ms versus 5-11 ms, four runs. R36S launcher/package fixtures pass. EU guest build and physical runtime recorded separately."
+        },
+        {
+          "at": "2026-12-15T12:58:37.833968+00:00",
+          "owner": "codex-r36-menus",
+          "detail": "Checked merged tree files against tested head 373e67aa6f214d68953f1627b3a2d5bfb3ef45d3. GitHub main includes 2fd03dc775bb3150ad91a8af4da74b63bf42ede6."
         }
       ],
-      "claimed_at": "2026-12-15T12:52:34.427440+00:00"
+      "claimed_at": "2026-12-15T12:52:34.427440+00:00",
+      "completed_at": "2026-12-15T12:58:37.833968+00:00"
     },
     "atlas-accepted-scene-43-coverage": {
       "id": "atlas-accepted-scene-43-coverage",
@@ -19449,7 +19455,7 @@
     "created_at": "2026-12-15T12:58:17.606737+00:00",
     "updated_at": "2026-12-15T12:58:17.606737+00:00"
   },
-  "updated_at": "2026-12-15T12:58:17.606737+00:00",
+  "updated_at": "2026-12-15T12:58:37.834975+00:00",
   "recoveries": [
     {
       "at": "2026-10-24T16:25:04.486968+00:00",
