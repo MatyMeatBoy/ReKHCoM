@@ -19475,15 +19475,21 @@
     "r36-release-v300": {
       "id": "r36-release-v300",
       "piece": "Build and smoke-test the Focal ARM64 R36S archive for ReKHCoM v3.0.0",
-      "status": "en_curso",
+      "status": "en_revision",
       "owner": "codex-r36-menus",
       "created_at": "2026-12-15T13:00:17.490581+00:00",
-      "updated_at": "2026-12-15T13:00:26.867281+00:00",
-      "branch": null,
+      "updated_at": "2026-12-15T13:14:26.313485+00:00",
+      "branch": "4557865c98be89bda7f9d6559cf34356d935c2b8",
       "pr": null,
       "approval": null,
       "reference": null,
-      "evidence": [],
+      "evidence": [
+        {
+          "at": "2026-12-15T13:14:26.313485+00:00",
+          "owner": "codex-r36-menus",
+          "detail": "Canonical 18,956,762-byte R36S Focal ARM64 ZIP SHA256 8e08a11eb840019632e6fd2361a3b1dc889b02657b425c99ff4d66f2ffbd03e9; ARM64 ELF ABI audit and 3 ARM64 ILP32 guest audits pass; SDL 3.4.18 Clang20 + GCC10 Focal, GLIBC <=2.29. ZIP CRC and ROM/save exclusion pass. QEMU EU exact ZIP reaches title f595 and exits 0; seven 640x480 screenshots from packaged host using inner launcher, dummy SDL/software. Real KMS/audio/physical performance unverified."
+        }
+      ],
       "claimed_at": "2026-12-15T13:00:26.867281+00:00"
     },
     "release-v300-surface-metadata": {
@@ -19514,7 +19520,7 @@
     }
   },
   "integrator": null,
-  "updated_at": "2026-12-15T13:03:18.112738+00:00",
+  "updated_at": "2026-12-15T13:14:26.313485+00:00",
   "recoveries": [
     {
       "at": "2026-10-24T16:25:04.486968+00:00",
