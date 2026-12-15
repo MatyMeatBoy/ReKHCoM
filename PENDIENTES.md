@@ -570,4 +570,4 @@ Tomar una pieza con claim antes de trabajar. Todos los cambios entran por PR.
 | r36-release-v300 | Build and smoke-test the Focal ARM64 R36S archive for ReKHCoM v3.0.0 | en_curso | codex-r36-menus | — | — | 2026-12-15T13:00:26.867281+00:00 |
 | release-v300-surface-metadata | Match Windows file metadata and web label to ReKHCoM v3.0.0 | integrado | codex-rekhcom-release | https://github.com/MatyMeatBoy/ReKHCoM/pull/728 | Usuario: optimizar intro y menús de R36S en 4:3, completar Atlas y publicar la nueva versión multiplataforma | 2026-12-15T13:03:09.680587+00:00 |
 
-Integrador: codex-integrador-rekhcom (ocupado; 2026-12-15T13:02:51.008177+00:00)
+Integrador: libre
