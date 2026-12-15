@@ -568,4 +568,4 @@ Tomar una pieza con claim antes de trabajar. Todos los cambios entran por PR.
 | atlas-accepted-scene-43-coverage | Atlas 4:3 coverage for accepted scene profiles and Library 130 | integrado | codex-atlas-43 | https://github.com/MatyMeatBoy/ReKHCoM/pull/725 | Usuario: optimizar intro y menús de R36S en 4:3, completar Atlas y publicar la nueva versión multiplataforma | 2026-12-15T12:59:12.419909+00:00 |
 | release-v300-multiplatform | ReKHCoM v3.0.0 source version, multiplatform packages and publication | en_curso | codex-rekhcom-release | — | — | 2026-12-15T12:58:04.405914+00:00 |
 
-Integrador: codex-integrador-rekhcom (ocupado; 2026-12-15T12:58:56.221891+00:00)
+Integrador: libre
