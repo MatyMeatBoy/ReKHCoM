@@ -19478,7 +19478,7 @@
       "status": "en_revision",
       "owner": "codex-r36-menus",
       "created_at": "2026-12-15T13:00:17.490581+00:00",
-      "updated_at": "2026-12-15T13:14:26.313485+00:00",
+      "updated_at": "2026-12-15T13:15:12.561838+00:00",
       "branch": "4557865c98be89bda7f9d6559cf34356d935c2b8",
       "pr": null,
       "approval": null,
@@ -19488,6 +19488,11 @@
           "at": "2026-12-15T13:14:26.313485+00:00",
           "owner": "codex-r36-menus",
           "detail": "Canonical 18,956,762-byte R36S Focal ARM64 ZIP SHA256 8e08a11eb840019632e6fd2361a3b1dc889b02657b425c99ff4d66f2ffbd03e9; ARM64 ELF ABI audit and 3 ARM64 ILP32 guest audits pass; SDL 3.4.18 Clang20 + GCC10 Focal, GLIBC <=2.29. ZIP CRC and ROM/save exclusion pass. QEMU EU exact ZIP reaches title f595 and exits 0; seven 640x480 screenshots from packaged host using inner launcher, dummy SDL/software. Real KMS/audio/physical performance unverified."
+        },
+        {
+          "at": "2026-12-15T13:15:12.561838+00:00",
+          "owner": "codex-r36-menus",
+          "detail": "Canonical 18,956,762-byte R36S Focal ARM64 ZIP SHA256 8e08a11eb840019632e6fd2361a3b1dc889b02657b425c99ff4d66f2ffbd03e9. ELF audit and three ARM64 ILP32 guests pass. SDL 3.4.18 Clang20 + GCC10 Focal GLIBC <=2.29. ZIP CRC and ROM/save exclusion pass. Exact packaged host and guest in fresh QEMU copies complete both copyright cards (f4,f398), title f595 and exit 0. Public launcher gets seven 1024x768 4:3 BMPs with dummy fullscreen; inner launcher gets seven varying 640x480 BMPs via dummy window. Physical KMSDRM/ALSA and device frame pacing remain unverified."
         }
       ],
       "claimed_at": "2026-12-15T13:00:26.867281+00:00"
@@ -19520,7 +19525,7 @@
     }
   },
   "integrator": null,
-  "updated_at": "2026-12-15T13:14:26.313485+00:00",
+  "updated_at": "2026-12-15T13:15:12.561838+00:00",
   "recoveries": [
     {
       "at": "2026-10-24T16:25:04.486968+00:00",
