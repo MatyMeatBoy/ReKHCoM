@@ -19319,22 +19319,28 @@
     "issue710-android64-controller-touch": {
       "id": "issue710-android64-controller-touch",
       "piece": "Issue #710: Android64 stick motion and controller disconnect must reach touch controls",
-      "status": "pr_abierto",
+      "status": "integrado",
       "owner": "codex-rekhcom-input",
       "created_at": "2026-12-15T12:41:30.826988+00:00",
-      "updated_at": "2026-12-15T12:46:13.435939+00:00",
+      "updated_at": "2026-12-15T12:46:34.700083+00:00",
       "branch": "codex/rekhcom-android-touch-710",
       "pr": "https://github.com/MatyMeatBoy/ReKHCoM/pull/722",
-      "approval": null,
+      "approval": "Usuario: sigue arreglando reportes, issues e integrando PRs",
       "reference": "Follow up on open issue #710 and user request to continue fixing reports",
       "evidence": [
         {
           "at": "2026-12-15T12:46:13.435939+00:00",
           "owner": "codex-rekhcom-input",
           "detail": "Prueba roja de desconexión con estado táctil obsoleto, ahora verde. Virtual joystick, eje Android64, tecla Linux y lifecycle SDL pasan. Invitado EU Android64 compilado; teléfono pendiente."
+        },
+        {
+          "at": "2026-12-15T12:46:34.700083+00:00",
+          "owner": "codex-rekhcom-input",
+          "detail": "PR #722 integrado en 9d62421794eb36116ad74f63e602b9262dc05b31, árbol idéntico al verificado y captura física pendiente."
         }
       ],
-      "claimed_at": "2026-12-15T12:41:39.468410+00:00"
+      "claimed_at": "2026-12-15T12:41:39.468410+00:00",
+      "completed_at": "2026-12-15T12:46:34.700083+00:00"
     }
   },
   "integrator": {
@@ -19343,7 +19349,7 @@
     "created_at": "2026-12-15T12:46:20.775631+00:00",
     "updated_at": "2026-12-15T12:46:20.775631+00:00"
   },
-  "updated_at": "2026-12-15T12:46:20.775631+00:00",
+  "updated_at": "2026-12-15T12:46:34.700083+00:00",
   "recoveries": [
     {
       "at": "2026-10-24T16:25:04.486968+00:00",
