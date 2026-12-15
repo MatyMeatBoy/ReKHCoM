@@ -564,4 +564,4 @@ Tomar una pieza con claim antes de trabajar. Todos los cambios entran por PR.
 | issue710-android64-controller-touch | Issue #710: Android64 stick motion and controller disconnect must reach touch controls | integrado | codex-rekhcom-input | https://github.com/MatyMeatBoy/ReKHCoM/pull/722 | Usuario: sigue arreglando reportes, issues e integrando PRs | 2026-12-15T12:46:34.700083+00:00 |
 | issue647-android-sim-config | Issue #647: retain the Android launcher and native game activity across MCC/MNC changes | pr_abierto | codex-rekhcom-input | https://github.com/MatyMeatBoy/ReKHCoM/pull/723 | — | 2026-12-15T12:49:04.148510+00:00 |
 
-Integrador: libre
+Integrador: codex-integrador-rekhcom (ocupado; 2026-12-15T12:49:11.267628+00:00)
