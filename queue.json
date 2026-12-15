@@ -14357,7 +14357,7 @@
       "status": "pr_abierto",
       "owner": "codex-rekhcom-intro-hd",
       "created_at": "2026-10-29T06:31:32.313804+00:00",
-      "updated_at": "2026-12-15T11:57:30.606263+00:00",
+      "updated_at": "2026-12-15T12:07:17.257923+00:00",
       "branch": "codex/rekhcom-intro-hd",
       "pr": "https://github.com/MatyMeatBoy/ReKHCoM/pull/720",
       "approval": null,
@@ -14372,6 +14372,11 @@
           "at": "2026-12-15T11:57:30.606263+00:00",
           "owner": "codex-rekhcom-intro-hd",
           "detail": "e59e6cd; cambio de render sin arte nuevo. Windows EU 640x480 A/B. Destello 255 a 0 y pasos hasta 3,97; márgenes cotejados. Los 72 cuadros Original son idénticos. Título en ticks 842/329, ruta normal/salto. ARM64 y R36H pendientes."
+        },
+        {
+          "at": "2026-12-15T12:07:17.257923+00:00",
+          "owner": "codex-rekhcom-intro-hd",
+          "detail": "Comparación adicional Windows 1080p: destello 255 a 0. Invitado ARM64 EU en R36H aislada con SDL offscreen: título tick 842, capturas 1280x720, salida limpia y guest instalado intacto. ARMhf EU compilado y QEMU capturó 640x480; título tick 329 con salto. Ports ARM32 v2.14 intacto; validación visual por el lanzador pendiente."
         }
       ],
       "claimed_at": "2026-12-15T11:46:07.973705+00:00"
@@ -19261,7 +19266,7 @@
     }
   },
   "integrator": null,
-  "updated_at": "2026-12-15T11:57:30.606263+00:00",
+  "updated_at": "2026-12-15T12:07:17.257923+00:00",
   "recoveries": [
     {
       "at": "2026-10-24T16:25:04.486968+00:00",
