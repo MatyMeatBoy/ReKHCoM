@@ -569,4 +569,4 @@ Tomar una pieza con claim antes de trabajar. Todos los cambios entran por PR.
 | release-v300-multiplatform | ReKHCoM v3.0.0 source version, multiplatform packages and publication | pr_abierto | codex-rekhcom-release | https://github.com/MatyMeatBoy/ReKHCoM/pull/727 | — | 2026-12-15T13:00:09.564005+00:00 |
 | r36-release-v300 | Build and smoke-test the Focal ARM64 R36S archive for ReKHCoM v3.0.0 | en_curso | codex-r36-menus | — | — | 2026-12-15T13:00:26.867281+00:00 |
 
-Integrador: libre
+Integrador: codex-integrador-rekhcom (ocupado; 2026-12-15T13:00:39.668736+00:00)
