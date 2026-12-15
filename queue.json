@@ -14354,13 +14354,13 @@
     "v23-startup-copyright-hd": {
       "id": "v23-startup-copyright-hd",
       "piece": "Before2.3: copyright/legal startup screens HD only with HD enabled; audit startup-to-title audio stutters including skip transitions",
-      "status": "pr_abierto",
+      "status": "integrado",
       "owner": "codex-rekhcom-intro-hd",
       "created_at": "2026-10-29T06:31:32.313804+00:00",
-      "updated_at": "2026-12-15T12:07:17.257923+00:00",
+      "updated_at": "2026-12-15T12:20:55.866363+00:00",
       "branch": "codex/rekhcom-intro-hd",
       "pr": "https://github.com/MatyMeatBoy/ReKHCoM/pull/720",
-      "approval": null,
+      "approval": "Usuario: integra todos los PRs (15/12/2026)",
       "reference": "User29Oct request; preserve original when HD off; audio continuity part ofP3",
       "evidence": [
         {
@@ -14377,9 +14377,15 @@
           "at": "2026-12-15T12:07:17.257923+00:00",
           "owner": "codex-rekhcom-intro-hd",
           "detail": "Comparación adicional Windows 1080p: destello 255 a 0. Invitado ARM64 EU en R36H aislada con SDL offscreen: título tick 842, capturas 1280x720, salida limpia y guest instalado intacto. ARMhf EU compilado y QEMU capturó 640x480; título tick 329 con salto. Ports ARM32 v2.14 intacto; validación visual por el lanzador pendiente."
+        },
+        {
+          "at": "2026-12-15T12:20:55.866363+00:00",
+          "owner": "codex-rekhcom-intro-hd",
+          "detail": "Integrado mediante PR #720. Main contiene 9f2af37d1fbd37e71a6269e20660a62580fee16c. Windows 640x480 y 1080p, ARMhf QEMU y ARM64 aislado en R36H validados. Ports ARM32 permanece intacto."
         }
       ],
-      "claimed_at": "2026-12-15T11:46:07.973705+00:00"
+      "claimed_at": "2026-12-15T11:46:07.973705+00:00",
+      "completed_at": "2026-12-15T12:20:55.866363+00:00"
     },
     "halloween-arena-floor-perspective": {
       "id": "halloween-arena-floor-perspective",
@@ -19271,7 +19277,7 @@
     "created_at": "2026-12-15T12:20:41.566543+00:00",
     "updated_at": "2026-12-15T12:20:41.566543+00:00"
   },
-  "updated_at": "2026-12-15T12:20:41.566543+00:00",
+  "updated_at": "2026-12-15T12:20:55.867914+00:00",
   "recoveries": [
     {
       "at": "2026-10-24T16:25:04.486968+00:00",
