@@ -565,6 +565,6 @@ Tomar una pieza con claim antes de trabajar. Todos los cambios entran por PR.
 | issue647-android-sim-config | Issue #647: retain the Android launcher and native game activity across MCC/MNC changes | integrado | codex-rekhcom-input | https://github.com/MatyMeatBoy/ReKHCoM/pull/723 | Usuario: sigue arreglando reportes, issues e integrando PRs | 2026-12-15T12:49:25.304857+00:00 |
 | r36s-4x3-startup | R36S 4:3: reduce repeated intro presentation work and verify startup and skip | en_curso | codex-r36s-startup | — | — | 2026-12-15T12:52:07.086331+00:00 |
 | r36-aarch64-menu-ppu | R36S: independent exact PPU fast paths for 4:3 menus | pr_abierto | codex-r36-menus | https://github.com/MatyMeatBoy/ReKHCoM/pull/724 | — | 2026-12-15T12:56:07.110934+00:00 |
-| atlas-accepted-scene-43-coverage | Atlas 4:3 coverage for accepted scene profiles and Library 130 | en_curso | codex-atlas-43 | — | — | 2026-12-15T12:53:04.822066+00:00 |
+| atlas-accepted-scene-43-coverage | Atlas 4:3 coverage for accepted scene profiles and Library 130 | pr_abierto | codex-atlas-43 | https://github.com/MatyMeatBoy/ReKHCoM/pull/725 | — | 2026-12-15T12:56:39.819066+00:00 |
 
 Integrador: libre
