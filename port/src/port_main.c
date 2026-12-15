@@ -3456,8 +3456,11 @@ static void Present(int paced) {
             uint32_t journalRightGround = 0;
             int pageExpanded = 0;
             SDL_FRect left = { 0.0f, dst.y, dst.x, dst.h }, right = { dst.x + dst.w, dst.y, (float)outW - dst.x - dst.w, dst.h };
-            /* the ground: the commonest colour along the picture's two outer edges */
-            for (gy2 = 16; gy2 < GBA_SCREEN_H - 8; gy2++)
+            /* The 21:9 viewport already has room for the complete book. */
+            const bool journalWideGround = journalShown && 9LL * outW + 4 >= 21LL * outH &&
+                DrawJiminyWideGround(&src, &dst, outW, &journalRightGround);
+            /* The ordinary layout extends the paper from its native margin. */
+            for (gy2 = 16; !journalWideGround && gy2 < GBA_SCREEN_H - 8; gy2++)
                 for (gx = 0; gx < 16; gx++) {
                     int col = gx < 8 ? gx : GBA_SCREEN_W - 16 + gx;
                     uint32_t c = sComposite[((int)src.y + gy2) * gPortScreen.width + (int)src.x + col];
@@ -3523,7 +3526,7 @@ static void Present(int paced) {
                 }
             }
             sBandGround = n ? colors[best] : 0;
-            if (journalShown) pageExpanded = RepairJiminyPageMargin(&src,&dst,outW);
+            if (journalShown && !journalWideGround) pageExpanded = RepairJiminyPageMargin(&src,&dst,outW);
             DrawEdgeBands(&src, &dst, outW, 6,
                 journalShown ? 16 : GBA_SCREEN_H,
                 journalShown ? 20 : GBA_SCREEN_H);
