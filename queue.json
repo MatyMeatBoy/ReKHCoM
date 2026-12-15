@@ -19287,22 +19287,28 @@
     "v217-172194-jiminy-margin": {
       "id": "v217-172194-jiminy-margin",
       "piece": "172194: preserve one right Jiminy page in ultrawide",
-      "status": "pr_abierto",
+      "status": "integrado",
       "owner": "codex-rekhcom-visuals",
       "created_at": "2026-12-15T12:29:58.763655+00:00",
-      "updated_at": "2026-12-15T12:30:14.714650+00:00",
+      "updated_at": "2026-12-15T12:30:36.664178+00:00",
       "branch": "codex/rekhcom-217-visuals",
       "pr": "https://github.com/MatyMeatBoy/ReKHCoM/pull/721",
-      "approval": null,
+      "approval": "Usuario: integra todos los PRs y optimiza (15/12/2026)",
       "reference": "Report 172194, user requested integration and optimization",
       "evidence": [
         {
           "at": "2026-12-15T12:30:14.714650+00:00",
           "owner": "codex-rekhcom-visuals",
           "detail": "Windows EU screenshots A/B and identical 16:9. Four ordered software render passes and margin renderer fixture passed."
+        },
+        {
+          "at": "2026-12-15T12:30:36.664178+00:00",
+          "owner": "codex-rekhcom-visuals",
+          "detail": "Integrado mediante PR #721. Main contiene 27df9032a1da37f8033aa1d07ccadf8814e592b6. 16 capturas ultrawide comparadas y 16:9 idéntico. Medianas ms A/B 3,862/3,303 y A/B inverso 4,646/3,499."
         }
       ],
-      "claimed_at": "2026-12-15T12:30:06.701490+00:00"
+      "claimed_at": "2026-12-15T12:30:06.701490+00:00",
+      "completed_at": "2026-12-15T12:30:36.664178+00:00"
     }
   },
   "integrator": {
@@ -19311,7 +19317,7 @@
     "created_at": "2026-12-15T12:30:21.928773+00:00",
     "updated_at": "2026-12-15T12:30:21.928773+00:00"
   },
-  "updated_at": "2026-12-15T12:30:21.928773+00:00",
+  "updated_at": "2026-12-15T12:30:36.664178+00:00",
   "recoveries": [
     {
       "at": "2026-10-24T16:25:04.486968+00:00",
