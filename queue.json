@@ -19381,10 +19381,23 @@
       "reference": null,
       "evidence": [],
       "claimed_at": "2026-12-15T12:52:07.086331+00:00"
+    },
+    "r36-aarch64-menu-ppu": {
+      "id": "r36-aarch64-menu-ppu",
+      "piece": "R36S: independent exact PPU fast paths for 4:3 menus",
+      "status": "pendiente",
+      "owner": null,
+      "created_at": "2026-12-15T12:52:26.130426+00:00",
+      "updated_at": "2026-12-15T12:52:26.130426+00:00",
+      "branch": null,
+      "pr": null,
+      "approval": null,
+      "reference": null,
+      "evidence": []
     }
   },
   "integrator": null,
-  "updated_at": "2026-12-15T12:52:07.086331+00:00",
+  "updated_at": "2026-12-15T12:52:26.130426+00:00",
   "recoveries": [
     {
       "at": "2026-10-24T16:25:04.486968+00:00",
