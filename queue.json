@@ -19369,13 +19369,8 @@
       "completed_at": "2026-12-15T12:49:25.304857+00:00"
     }
   },
-  "integrator": {
-    "owner": "codex-integrador-rekhcom",
-    "token": "a2cc16fbcfe1de66c288cac106c02f90f2fbf23fd17dc699",
-    "created_at": "2026-12-15T12:49:11.267628+00:00",
-    "updated_at": "2026-12-15T12:49:11.267628+00:00"
-  },
-  "updated_at": "2026-12-15T12:49:25.304857+00:00",
+  "integrator": null,
+  "updated_at": "2026-12-15T12:49:33.443927+00:00",
   "recoveries": [
     {
       "at": "2026-10-24T16:25:04.486968+00:00",
