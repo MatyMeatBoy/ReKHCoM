@@ -50,6 +50,8 @@ extern int PortBridgeVideoCaps(void);
 #endif
 #include "port/port_version.h"
 #include "mode.h"
+#include "fade.h"
+#include "port/port_startup_screen.h"
 #include "port/port_aspect.h"
 #include "port/overlay_vertical_bands.h"
 #include "port/gba_border_layout.h"
@@ -113,6 +115,7 @@ void PortWebApplyResize(int w,int h) {
 static SDL_Renderer* sRenderer;
 static int sRendererResetPending;
 static SDL_Texture* sTexture;
+static SDL_Texture* sStartupTexture;
 static int sTexW, sTexH;
 static jmp_buf sResetJmp;
 static void* sDataSnapshot;
@@ -426,6 +429,33 @@ void PortVideoApplyConfig(void) {
 }
 
 static SDL_ScaleMode sPictureScaleMode = SDL_SCALEMODE_NEAREST; /* sTexture's scaling, for the layers over it */
+
+int PortHdStartupScreen(void) {
+    extern Mode gModeCopyright1, gModeCopyright2;
+    return gPortConfig.hdTitle && gPortConfig.viewMode != PORT_VIEW_ORIGINAL &&
+        gPortConfig.viewMode != PORT_VIEW_CRT && (gCurrentMode == &gModeCopyright1 || gCurrentMode == &gModeCopyright2);
+}
+
+static uint8_t sStartupSkipAlpha, sStartupSkipColor;
+
+static uint8_t StartupFadeAlpha(void) {
+    return (FadeGetPresentedAmount() * 255u + (31u << 7)) / (31u << 8);
+}
+
+static uint8_t StartupFadeColor(void) {
+    return FadeGetColor() == 0x7FFF ? 255 : 0;
+}
+
+void PortStartupCaptureSkipFade(void) {
+    if (PortHdStartupScreen()) {
+        sStartupSkipAlpha = StartupFadeAlpha();
+        sStartupSkipColor = StartupFadeColor();
+    }
+}
+
+void PortStartupFadeReset(void) {
+    sStartupSkipAlpha = 0;
+}
 
 /* The "smooth" filter's scaling. SDL's software renderer (no GPU, remote desktop) reads past its source when it
    stretches with LINEAR to a fullscreen window and closes the game (test_text_options.py, 24/10): there the
@@ -1352,7 +1382,8 @@ static void DrawAllmapSides(const SDL_FRect* src, const SDL_FRect* dst, int w) {
 }
 
 static void DrawEnhancedVerticalMargins(const SDL_FRect* src, const SDL_FRect* dst, int w, int h) {
-    if (gPortConfig.aspect != PORT_ASPECT_4_3 || gPortConfig.graphicsMode != PORT_MODE_GBA_ENHANCED ||
+    if ((!PortHdStartupScreen() &&
+         (gPortConfig.aspect != PORT_ASPECT_4_3 || gPortConfig.graphicsMode != PORT_MODE_GBA_ENHANCED)) ||
         sFitScale > 0 || (dst->y <= 0 && dst->y + dst->h >= h))
         return;
     if (sSideStyle != 1 && sSideStyle != 2 && sSideStyle != 4 && sSideStyle != 5 && sSideStyle != 9 &&
@@ -2369,7 +2400,7 @@ static uint64_t sRendererGeneration;
 static int RendererResetService(void) {
 #if __STDC_HOSTED__ && !defined(__EMSCRIPTEN__)
     if (!sRendererResetPending) return 1;
-    SDL_Texture** textures[] = { &sTexture, &sMainOverTexture, &sOverlayTex, &sScreenOverTex, &sWorldLight.texture,
+    SDL_Texture** textures[] = { &sTexture, &sStartupTexture, &sMainOverTexture, &sOverlayTex, &sScreenOverTex, &sWorldLight.texture,
         &sHudTexture, &sHudOverTexture, &sBorderTex, &sBorderMaterialTex, &sBorderAdaptiveTex, &sLcdGridXTex, &sLcdGridYTex, &sBlurTex, &sSkipTexture,
         &sHd2dTex, &sMenuAlpha, &sSampleTex, &sNoticeTex,
         &sMenuSideTex[0], &sMenuSideTex[1], &sFadeSideTex[0], &sFadeSideTex[1] };
@@ -2956,6 +2987,47 @@ static void TitleStillEnd(int mode) {
 }
 #endif
 
+static bool DrawHdStartupPicture(const SDL_FRect* src, const SDL_FRect* dst) {
+    static uint32_t native[GBA_SCREEN_W * GBA_SCREEN_H];
+    static uint32_t scaled[GBA_SCREEN_W * GBA_SCREEN_H * 4];
+    const int stride = gPortScreen.width;
+    const uint32_t* source = sComposite + (int)src->y * stride + (int)src->x;
+    bool upload = !sStartupTexture;
+
+    if (dst->w <= GBA_SCREEN_W || dst->h <= GBA_SCREEN_H)
+        return false;
+    if (!sStartupTexture) {
+        sStartupTexture = SDL_CreateTexture(sRenderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING,
+                                            GBA_SCREEN_W * 2, GBA_SCREEN_H * 2);
+        if (!sStartupTexture)
+            return false;
+        SDL_SetTextureScaleMode(sStartupTexture, SDL_SCALEMODE_PIXELART);
+    }
+    for (int y = 0; !upload && y < GBA_SCREEN_H; y++) {
+        upload = memcmp(native + y * GBA_SCREEN_W, source + y * stride, GBA_SCREEN_W * sizeof(*source)) != 0;
+    }
+    if (upload) {
+        for (int y = 0; y < GBA_SCREEN_H; y++)
+            memcpy(native + y * GBA_SCREEN_W, source + y * stride, GBA_SCREEN_W * sizeof(*source));
+        PortStartupScale2x(native, GBA_SCREEN_W, GBA_SCREEN_H, scaled);
+        if (!SDL_UpdateTexture(sStartupTexture, NULL, scaled, GBA_SCREEN_W * 2 * sizeof(*scaled))) {
+            SDL_DestroyTexture(sStartupTexture);
+            sStartupTexture = NULL;
+            return false;
+        }
+    }
+    return SDL_RenderTexture(sRenderer, sStartupTexture, NULL, dst);
+}
+
+static void DrawStartupFade(uint8_t color, uint8_t alpha) {
+    if (!alpha)
+        return;
+    SDL_SetRenderDrawBlendMode(sRenderer, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(sRenderer, color, color, color, alpha);
+    SDL_RenderFillRect(sRenderer, NULL);
+    SDL_SetRenderDrawBlendMode(sRenderer, SDL_BLENDMODE_NONE);
+}
+
 static void Present(int paced) {
 #ifdef PORT_LINUX
     PortFbWaitCopy();
@@ -2987,6 +3059,11 @@ static void Present(int paced) {
     /* Snapshot the phase before PortUiDraw advances the fade: canvas, game
      * layers and presentation must all use the same phase for this frame. */
     int menuCanvas = PortUiMenuCanvas();
+    const bool hdStartup = PortHdStartupScreen();
+    if (!hdStartup && sStartupTexture) {
+        SDL_DestroyTexture(sStartupTexture);
+        sStartupTexture = NULL;
+    }
     const uint32_t* mainWorldLight = menuCanvas ? NULL : PortPpuMainAdditive();
     if (!mainWorldLight && !PortPpuScreenAdditive()) PortScreenWorldBlendIdle(&sWorldLight);
     int nativeMainWorld = mainWorldLight && !PortScreenWorldBlendPrepareSize(&sWorldLight, sRenderer,
@@ -3180,8 +3257,8 @@ static void Present(int paced) {
             uploadTicks = SDL_GetPerformanceCounter() - uploadStart;
 #endif
     }
-    if ((sFitScale > 0 || (!gPortScreen.wide)) && !menuCanvas && gPortConfig.viewMode != PORT_VIEW_CRT
-        && (gPortScreen.width > GBA_SCREEN_W || gPortScreen.height > GBA_SCREEN_H || Ga36CoverIntro())) {
+    if ((hdStartup || sFitScale > 0 || !gPortScreen.wide) && !menuCanvas && gPortConfig.viewMode != PORT_VIEW_CRT
+        && (hdStartup || gPortScreen.width > GBA_SCREEN_W || gPortScreen.height > GBA_SCREEN_H || Ga36CoverIntro())) {
         const char* bandClear = NULL;
 #ifdef PORT_LINUX
         if (menuFit)
@@ -3290,7 +3367,8 @@ static void Present(int paced) {
 #endif
         if (deferMenuUpload && !drewMenuFit)
             SDL_UpdateTexture(sTexture, NULL, sComposite, gPortScreen.width * 4);
-        if (drewMenuFit) {
+        if (hdStartup && DrawHdStartupPicture(&src, &dst)) {
+        } else if (drewMenuFit) {
         } else if (journalShown) DrawJournalPicture(&src, &dst);
         else {
 #ifdef PORT_LINUX
@@ -3963,6 +4041,12 @@ titleStillDrawn:
         }
     }
     PieceLog();
+    if (hdStartup && !menuCanvas) {
+        /* One fade covers the picture and every margin, including the frame
+         * between modes. A skip starts from the luma already on screen. */
+        DrawStartupFade(sStartupSkipColor, sStartupSkipAlpha);
+        DrawStartupFade(StartupFadeColor(), StartupFadeAlpha());
+    }
     if (gPortConfig.hdTitle) {
         extern void PortUiHdDraw(SDL_Renderer*, float, float, float);
 { uint64_t _pt = SDL_GetPerformanceCounter();

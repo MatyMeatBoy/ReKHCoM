@@ -28,6 +28,7 @@
 #include "port/port.h"
 #include "port/port_battle_backdrop.h"
 #include "port/port_oam.h"
+#include "port/port_startup_screen.h"
 #endif
 
 u16 gLastBackdropColor IWRAM_DATA(4);
@@ -3055,6 +3056,9 @@ void FadeFree() {
 
 void FadeReset() {
     CpuFill32(0, gFadeWork, sizeof(FadeWork));
+#ifdef PLATFORM_PC
+    PortStartupFadeReset();
+#endif
 }
 
 void LoadPalette(const void* src, void* dst, u16 size) {
@@ -3099,6 +3103,10 @@ void FadeUpdate() {
     s16 green;
     s16 blue;
     u16 color;
+#ifdef PLATFORM_PC
+    const int outputFade = PortHdStartupScreen() &&
+        (gFadeWork->mode == FADE_MODE_WHITE || gFadeWork->mode == FADE_MODE_BLACK);
+#endif
 
     if (gFadeWork->target != 0 || gFadeWork->amount != 0) {
         changed = gFadeWork->amount != gFadeWork->lastAmount;
@@ -3122,6 +3130,14 @@ void FadeUpdate() {
                 continue;
             }
 
+#ifdef PLATFORM_PC
+            /* Keep the original palette for the output-resolution fade. The
+             * same timer and fixed-point amount still govern the mode. */
+            if (outputFade) {
+                RequestDma3Copy(slot->src, slot->dst, sizeof(slot->buffer));
+                continue;
+            }
+#endif
             dst = slot->buffer;
 
             for (j = 0; j < 16; j++) {
@@ -3408,6 +3424,12 @@ u16 FadeGetColor() {
 u16 FadeGetAmount() {
     return gFadeWork->amount >> 8;
 }
+
+#ifdef PLATFORM_PC
+u16 FadeGetPresentedAmount(void) {
+    return gFadeWork->lastAmount;
+}
+#endif
 
 void FadeLock() {
     u16 flags = gFadeWork->flags | FADE_FLAG_LOCKED;
