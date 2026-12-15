@@ -14354,10 +14354,10 @@
     "v23-startup-copyright-hd": {
       "id": "v23-startup-copyright-hd",
       "piece": "Before2.3: copyright/legal startup screens HD only with HD enabled; audit startup-to-title audio stutters including skip transitions",
-      "status": "pendiente",
-      "owner": null,
+      "status": "en_curso",
+      "owner": "codex-rekhcom-intro-hd",
       "created_at": "2026-10-29T06:31:32.313804+00:00",
-      "updated_at": "2026-11-02T06:25:52.936067+00:00",
+      "updated_at": "2026-12-15T11:46:07.973705+00:00",
       "branch": null,
       "pr": null,
       "approval": null,
@@ -14369,7 +14369,7 @@
           "detail": "released: 02/11 Claude: audio arranque->titulo medido a tiempo real (PR552, 0 underruns). Las pantallas de copyright siempre son las del cartucho (sin HD en ningun modo); hacerlas HD requiere arte nuevo (logos/textos legales) -> app de revision."
         }
       ],
-      "claimed_at": "2026-11-02T06:25:46.178883+00:00"
+      "claimed_at": "2026-12-15T11:46:07.973705+00:00"
     },
     "halloween-arena-floor-perspective": {
       "id": "halloween-arena-floor-perspective",
@@ -19256,7 +19256,7 @@
     }
   },
   "integrator": null,
-  "updated_at": "2026-12-01T15:04:28.709803+00:00",
+  "updated_at": "2026-12-15T11:46:07.973705+00:00",
   "recoveries": [
     {
       "at": "2026-10-24T16:25:04.486968+00:00",
