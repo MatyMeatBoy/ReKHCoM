@@ -19287,19 +19287,20 @@
     "v217-172194-jiminy-margin": {
       "id": "v217-172194-jiminy-margin",
       "piece": "172194: preserve one right Jiminy page in ultrawide",
-      "status": "pendiente",
-      "owner": null,
+      "status": "en_curso",
+      "owner": "codex-rekhcom-visuals",
       "created_at": "2026-12-15T12:29:58.763655+00:00",
-      "updated_at": "2026-12-15T12:29:58.763655+00:00",
+      "updated_at": "2026-12-15T12:30:06.701490+00:00",
       "branch": null,
       "pr": null,
       "approval": null,
       "reference": "Report 172194, user requested integration and optimization",
-      "evidence": []
+      "evidence": [],
+      "claimed_at": "2026-12-15T12:30:06.701490+00:00"
     }
   },
   "integrator": null,
-  "updated_at": "2026-12-15T12:29:58.763655+00:00",
+  "updated_at": "2026-12-15T12:30:06.701490+00:00",
   "recoveries": [
     {
       "at": "2026-10-24T16:25:04.486968+00:00",
