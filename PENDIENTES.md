@@ -566,6 +566,6 @@ Tomar una pieza con claim antes de trabajar. Todos los cambios entran por PR.
 | r36s-4x3-startup | R36S 4:3: reduce repeated intro presentation work and verify startup and skip | integrado | codex-r36s-startup | https://github.com/MatyMeatBoy/ReKHCoM/pull/726 | Usuario: optimizar intro y menús de R36S en 4:3, completar Atlas y publicar la nueva versión multiplataforma | 2026-12-15T12:59:48.330342+00:00 |
 | r36-aarch64-menu-ppu | R36S: independent exact PPU fast paths for 4:3 menus | integrado | codex-r36-menus | https://github.com/MatyMeatBoy/ReKHCoM/pull/724 | Usuario: optimizar intro y menús de R36S en 4:3, completar Atlas y publicar la nueva versión multiplataforma | 2026-12-15T12:58:37.833968+00:00 |
 | atlas-accepted-scene-43-coverage | Atlas 4:3 coverage for accepted scene profiles and Library 130 | integrado | codex-atlas-43 | https://github.com/MatyMeatBoy/ReKHCoM/pull/725 | Usuario: optimizar intro y menús de R36S en 4:3, completar Atlas y publicar la nueva versión multiplataforma | 2026-12-15T12:59:12.419909+00:00 |
-| release-v300-multiplatform | ReKHCoM v3.0.0 source version, multiplatform packages and publication | en_curso | codex-rekhcom-release | — | — | 2026-12-15T12:58:04.405914+00:00 |
+| release-v300-multiplatform | ReKHCoM v3.0.0 source version, multiplatform packages and publication | pr_abierto | codex-rekhcom-release | https://github.com/MatyMeatBoy/ReKHCoM/pull/727 | — | 2026-12-15T13:00:09.564005+00:00 |
 
 Integrador: libre

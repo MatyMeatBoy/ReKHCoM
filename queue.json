@@ -19449,20 +19449,26 @@
     "release-v300-multiplatform": {
       "id": "release-v300-multiplatform",
       "piece": "ReKHCoM v3.0.0 source version, multiplatform packages and publication",
-      "status": "en_curso",
+      "status": "pr_abierto",
       "owner": "codex-rekhcom-release",
       "created_at": "2026-12-15T12:57:53.365722+00:00",
-      "updated_at": "2026-12-15T12:58:04.405914+00:00",
-      "branch": null,
-      "pr": null,
+      "updated_at": "2026-12-15T13:00:09.564005+00:00",
+      "branch": "codex/rekhcom-v3.0.0",
+      "pr": "https://github.com/MatyMeatBoy/ReKHCoM/pull/727",
       "approval": null,
       "reference": null,
-      "evidence": [],
+      "evidence": [
+        {
+          "at": "2026-12-15T13:00:09.564005+00:00",
+          "owner": "codex-rekhcom-release",
+          "detail": "Version bump and changelog source PR. Sony version and Vita version tests passed; official 3.0.0 packages pending."
+        }
+      ],
       "claimed_at": "2026-12-15T12:58:04.405914+00:00"
     }
   },
   "integrator": null,
-  "updated_at": "2026-12-15T12:59:56.840789+00:00",
+  "updated_at": "2026-12-15T13:00:09.564005+00:00",
   "recoveries": [
     {
       "at": "2026-10-24T16:25:04.486968+00:00",
