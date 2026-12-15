@@ -567,5 +567,6 @@ Tomar una pieza con claim antes de trabajar. Todos los cambios entran por PR.
 | r36-aarch64-menu-ppu | R36S: independent exact PPU fast paths for 4:3 menus | integrado | codex-r36-menus | https://github.com/MatyMeatBoy/ReKHCoM/pull/724 | Usuario: optimizar intro y menús de R36S en 4:3, completar Atlas y publicar la nueva versión multiplataforma | 2026-12-15T12:58:37.833968+00:00 |
 | atlas-accepted-scene-43-coverage | Atlas 4:3 coverage for accepted scene profiles and Library 130 | integrado | codex-atlas-43 | https://github.com/MatyMeatBoy/ReKHCoM/pull/725 | Usuario: optimizar intro y menús de R36S en 4:3, completar Atlas y publicar la nueva versión multiplataforma | 2026-12-15T12:59:12.419909+00:00 |
 | release-v300-multiplatform | ReKHCoM v3.0.0 source version, multiplatform packages and publication | pr_abierto | codex-rekhcom-release | https://github.com/MatyMeatBoy/ReKHCoM/pull/727 | — | 2026-12-15T13:00:09.564005+00:00 |
+| r36-release-v300 | Build and smoke-test the Focal ARM64 R36S archive for ReKHCoM v3.0.0 | pendiente | — | — | — | 2026-12-15T13:00:17.490581+00:00 |
 
 Integrador: libre
