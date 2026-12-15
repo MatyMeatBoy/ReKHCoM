@@ -7030,6 +7030,53 @@ static int HeaderSamplerColor(const HeaderSampler* sampler, int y, int col0) {
     return -1;
 }
 
+enum { HEADER_SEARCH_WIDTH = 96 };
+
+static void HeaderSamplerRow(const HeaderSampler* sampler, int y, int16_t row[HEADER_SEARCH_WIDTH]) {
+    int i;
+    for (i = 0; i < HEADER_SEARCH_WIDTH; i++)
+        row[i] = -1;
+    /* Paint back to front so the first opaque OBJ in the frame still wins. */
+    for (i = sampler->count - 1; i >= 0; i--) {
+        const HeaderSamplerPiece* part = &sampler->pieces[i];
+        int ty = y - part->y, left = part->x - sampler->left;
+        int start = left > 0 ? left : 0, end = left + part->width, x;
+        int flipped = part->a1 & 0x1000;
+        if (ty < 0 || ty >= part->height) continue;
+        if (part->a1 & 0x2000) ty = part->height - 1 - ty;
+        if (end > HEADER_SEARCH_WIDTH) end = HEADER_SEARCH_WIDTH;
+        for (x = start; x < end; x++) {
+            int tx = x - left;
+            int color = ObjColor(part->a0, part->a2, flipped ? part->width - 1 - tx : tx,
+                                 ty, part->width, sampler->mapping1d);
+            if (color >= 0) row[x] = (int16_t)color;
+        }
+    }
+}
+
+static int HeaderSamplerPick(const HeaderSampler* sampler) {
+    int opaque[HEADER_SEARCH_WIDTH / 2] = {0}, changes[HEADER_SEARCH_WIDTH / 2] = {0};
+    int16_t prev[HEADER_SEARCH_WIDTH], row[HEADER_SEARCH_WIDTH];
+    int best = 1 << 30, pick = 0, x, y;
+    for (y = sampler->top; y < sampler->bottom && y < 32; y++) {
+        HeaderSamplerRow(sampler, y, row);
+        for (x = 0; x < HEADER_SEARCH_WIDTH; x += 2) {
+            opaque[x / 2] += (row[x] >= 0) + (row[x + 1] >= 0);
+            if (y > sampler->top)
+                changes[x / 2] += (row[x] != prev[x]) + (row[x + 1] != prev[x + 1]);
+        }
+        memcpy(prev, row, sizeof prev);
+    }
+    for (x = 0; x < HEADER_SEARCH_WIDTH; x += 2) {
+        int score = changes[x / 2] - 64 * opaque[x / 2];
+        if (opaque[x / 2] > 0 && score < best) {
+            best = score;
+            pick = x;
+        }
+    }
+    return pick;
+}
+
 /* A repeatable piece of an asset, independent of its animated screen
    position: columns col0 and col0 + 1 from its left end. */
 static uint32_t MenuSpritePixel(const uint16_t* frame, const ObjTiles* tiles,
@@ -7088,22 +7135,25 @@ static int HeaderPick(void) {
         pick = 0;
         /* most opaque first (the band, not its transparent ends or the
            arrow), then fewest changes (no lettering) */
-        for (k = 0; k < 96; k += 2) {
-            int changes = 0, opaque = 0, score;
-            for (j = 0; j < 2; j++) {
-                int prev = -3;
-                for (yy = top; yy < bottom && yy < 32; yy++) {
-                    int c = prepared ? HeaderSamplerColor(&sampler, yy, k + j) :
-                        MenuSpriteColor(sMenuHeaderFrame, sMenuHeaderTiles, sMenuHeaderPalette, yy, k + j, NULL, NULL);
-                    if (c >= 0) opaque++;
-                    if (yy > top && c != prev) changes++;
-                    prev = c;
+        if (prepared) {
+            pick = HeaderSamplerPick(&sampler);
+        } else {
+            for (k = 0; k < HEADER_SEARCH_WIDTH; k += 2) {
+                int changes = 0, opaque = 0, score;
+                for (j = 0; j < 2; j++) {
+                    int prev = -3;
+                    for (yy = top; yy < bottom && yy < 32; yy++) {
+                        int c = MenuSpriteColor(sMenuHeaderFrame, sMenuHeaderTiles, sMenuHeaderPalette, yy, k + j, NULL, NULL);
+                        if (c >= 0) opaque++;
+                        if (yy > top && c != prev) changes++;
+                        prev = c;
+                    }
                 }
-            }
-            score = changes - opaque * 64;
-            if (opaque > 0 && score < best) {
-                best = score;
-                pick = k;
+                score = changes - opaque * 64;
+                if (opaque > 0 && score < best) {
+                    best = score;
+                    pick = k;
+                }
             }
         }
         for (j = 0; j < 2; j++)
