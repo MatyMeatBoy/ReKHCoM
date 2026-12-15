@@ -19485,10 +19485,23 @@
       "reference": null,
       "evidence": [],
       "claimed_at": "2026-12-15T13:00:26.867281+00:00"
+    },
+    "release-v300-surface-metadata": {
+      "id": "release-v300-surface-metadata",
+      "piece": "Match Windows file metadata and web label to ReKHCoM v3.0.0",
+      "status": "pendiente",
+      "owner": null,
+      "created_at": "2026-12-15T13:01:20.622324+00:00",
+      "updated_at": "2026-12-15T13:01:20.622324+00:00",
+      "branch": null,
+      "pr": null,
+      "approval": null,
+      "reference": null,
+      "evidence": []
     }
   },
   "integrator": null,
-  "updated_at": "2026-12-15T13:01:07.395818+00:00",
+  "updated_at": "2026-12-15T13:01:20.622324+00:00",
   "recoveries": [
     {
       "at": "2026-10-24T16:25:04.486968+00:00",
