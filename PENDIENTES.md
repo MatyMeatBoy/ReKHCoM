@@ -562,4 +562,4 @@ Tomar una pieza con claim antes de trabajar. Todos los cambios entran por PR.
 | v217-report-172194-ultrawide | ReKHCoM v2.17 report 172194: inspect 21:9 Jiminy page repeat, opposite-edge combat effects and mixed deck-command text detail | en_revision | codex-rekhcom-visuals | — | — | 2026-12-15T12:30:43.888025+00:00 |
 | v217-172194-jiminy-margin | 172194: preserve one right Jiminy page in ultrawide | integrado | codex-rekhcom-visuals | https://github.com/MatyMeatBoy/ReKHCoM/pull/721 | Usuario: integra todos los PRs y optimiza (15/12/2026) | 2026-12-15T12:30:36.664178+00:00 |
 
-Integrador: codex-integrador-rekhcom (ocupado; 2026-12-15T12:30:21.928773+00:00)
+Integrador: libre
