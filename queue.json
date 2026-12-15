@@ -19449,22 +19449,28 @@
     "release-v300-multiplatform": {
       "id": "release-v300-multiplatform",
       "piece": "ReKHCoM v3.0.0 source version, multiplatform packages and publication",
-      "status": "pr_abierto",
+      "status": "integrado",
       "owner": "codex-rekhcom-release",
       "created_at": "2026-12-15T12:57:53.365722+00:00",
-      "updated_at": "2026-12-15T13:00:09.564005+00:00",
+      "updated_at": "2026-12-15T13:00:57.913859+00:00",
       "branch": "codex/rekhcom-v3.0.0",
       "pr": "https://github.com/MatyMeatBoy/ReKHCoM/pull/727",
-      "approval": null,
+      "approval": "Usuario: optimizar intro y menús de R36S en 4:3, completar Atlas y publicar la nueva versión multiplataforma",
       "reference": null,
       "evidence": [
         {
           "at": "2026-12-15T13:00:09.564005+00:00",
           "owner": "codex-rekhcom-release",
           "detail": "Version bump and changelog source PR. Sony version and Vita version tests passed; official 3.0.0 packages pending."
+        },
+        {
+          "at": "2026-12-15T13:00:57.913859+00:00",
+          "owner": "codex-rekhcom-release",
+          "detail": "Checked merged tree files against tested head d5740b3c44d3dde5dd9a1c4d1cfab6800a9e2fd1. GitHub main includes 4557865c98be89bda7f9d6559cf34356d935c2b8."
         }
       ],
-      "claimed_at": "2026-12-15T12:58:04.405914+00:00"
+      "claimed_at": "2026-12-15T12:58:04.405914+00:00",
+      "completed_at": "2026-12-15T13:00:57.913859+00:00"
     },
     "r36-release-v300": {
       "id": "r36-release-v300",
@@ -19487,7 +19493,7 @@
     "created_at": "2026-12-15T13:00:39.668736+00:00",
     "updated_at": "2026-12-15T13:00:39.668736+00:00"
   },
-  "updated_at": "2026-12-15T13:00:39.668736+00:00",
+  "updated_at": "2026-12-15T13:00:57.916879+00:00",
   "recoveries": [
     {
       "at": "2026-10-24T16:25:04.486968+00:00",
