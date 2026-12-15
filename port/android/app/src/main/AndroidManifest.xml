@@ -6,11 +6,11 @@
               android:allowBackup="false" android:extractNativeLibs="true" android:usesCleartextTraffic="false">
   <!-- Keep SDL's configuration coverage: recreating an Activity in its live process exits by default. -->
   <activity android:name="com.rekhcom.android.LauncherActivity" android:exported="true" android:screenOrientation="sensorLandscape"
-            android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|navigation|density|locale|layoutDirection|grammaticalGender|fontScale|fontWeightAdjustment">
+            android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|navigation|density|locale|layoutDirection|grammaticalGender|fontScale|fontWeightAdjustment|mcc|mnc">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
   </activity>
   <activity android:name="com.rekhcom.android.GameActivity" android:exported="false" android:process=":game"
             android:screenOrientation="landscape" android:hardwareAccelerated="true"
-            android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|navigation|density|locale|layoutDirection|grammaticalGender|fontScale|fontWeightAdjustment"/>
+            android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|navigation|density|locale|layoutDirection|grammaticalGender|fontScale|fontWeightAdjustment|mcc|mnc"/>
  </application>
 </manifest>

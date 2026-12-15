@@ -23,6 +23,12 @@ class ManifestLifecycle(unittest.TestCase):
                 self.assertFalse(SDL_CONFIGS - handled,
                                  f'{name} can recreate SDLActivity for {sorted(SDL_CONFIGS-handled)}')
 
+    def test_mobile_network_changes_keep_both_activities(self):
+        for name in ('LauncherActivity', 'GameActivity'):
+            with self.subTest(activity=name):
+                handled = set(self.activities[name].get(A+'configChanges', '').split('|'))
+                self.assertLessEqual({'mcc', 'mnc'}, handled)
+
     def test_launcher_game_isolation_and_task_behavior_stay_explicit(self):
         launcher, game = (self.activities[n] for n in ('LauncherActivity', 'GameActivity'))
         self.assertIsNone(launcher.get(A+'process'))
