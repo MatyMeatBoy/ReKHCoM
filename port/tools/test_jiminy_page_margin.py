@@ -12,6 +12,8 @@ unit=r'''#include <stdint.h>
 #include <math.h>
 #include <string.h>
 #include "port/jiminy_paper.h"
+#define GBA_SCREEN_W 240
+#define GBA_SCREEN_H 160
 typedef uint8_t Uint8;
 typedef struct SDL_FRect{float x,y,w,h;} SDL_FRect;
 typedef struct SDL_Renderer{int unused;} SDL_Renderer;
@@ -72,6 +74,20 @@ int main(void){
  for(int failure=1;failure<12;failure++){
   reset();failAt=failure;assert(!RepairJiminyPageMargin(&src,&dst,1400)&&restored==1);
  }
+ reset();
+ rows[72].ground=0xff224455;
+ uint32_t ground=0;
+ assert(DrawJiminyWideGround(&src,&dst,1400,&ground)&&ground==0xff9cc65a);
+ assert(pixel(0,400)==0xff9cc65a&&pixel(1100,400)==0xff9cc65a);
+ assert(pixel(1100,308)==0xff224455);
+ assert(!pixel(950,400)&&count==6); /* leave the authored edge, batch the ground */
+ reset();for(int y=16;y<160;y++)rows[y].kind=PORT_JIMINY_LIST;
+ assert(DrawJiminyWideGround(&src,&dst,1400,&ground)&&ground==0xff9cc65a);
+ assert(pixel(0,400)==0xffa5adb5&&pixel(1100,400)==0xff9cc65a);
+ reset();ready=0;composite[80*240]=0xff654321;
+ assert(DrawJiminyWideGround(&src,&dst,1400,&ground)&&ground==0xff654321);
+ assert(count==2&&pixel(1100,400)==0xff654321);
+ reset();failAt=2;assert(!DrawJiminyWideGround(&src,&dst,1400,&ground));
  puts("PASS actual paper/rule/border rendering; BG1-only tail repair protects objects and UI; invalid/missing/narrow data skip; draw rejection restores picture");
 }
 '''

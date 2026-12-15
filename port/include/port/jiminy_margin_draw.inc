@@ -144,3 +144,37 @@ static int RepairJiminyPageMargin(const SDL_FRect* src, const SDL_FRect* dst, in
     }
     return result == 2;
 }
+
+/* An ultrawide viewport has room for the entire book. Keep its original edge
+   and paint the surrounding board, including rows where no paper was captured. */
+static uint32_t JiminyWideGroundColor(const PortJiminyPageRow* rows, int y, int left, uint32_t fallback) {
+    if (!rows)
+        return fallback;
+    if (left && rows[y].kind != PORT_JIMINY_DETAIL && rows[y].guide)
+        return rows[y].guide;
+    return rows[y].ground ? rows[y].ground : fallback;
+}
+
+static int DrawJiminyWideGround(const SDL_FRect* src, const SDL_FRect* dst, int outW, uint32_t* topGround) {
+    const PortJiminyPageRow* rows = PortPpuJiminyPageRows();
+    const int stride = gPortScreen.width;
+    const uint32_t fallback = sComposite[((int)src->y + 80) * stride + (int)src->x];
+    const float scale = dst->w / GBA_SCREEN_W;
+    const float left = PixelEdge(dst->x, 0, scale);
+    const float right = PixelEdge(dst->x, GBA_SCREEN_W, scale);
+    *topGround = JiminyWideGroundColor(rows, 16, 0, fallback);
+    for (int side = 0; side < 2; side++) {
+        float x = side ? right : 0, width = side ? outW - right : left;
+        for (int y = 16; y < GBA_SCREEN_H;) {
+            const uint32_t ground = JiminyWideGroundColor(rows, y, !side, fallback);
+            const float top = PixelEdge(dst->y, y, scale);
+            int end = y + 1;
+            while (end < GBA_SCREEN_H && JiminyWideGroundColor(rows, end, !side, fallback) == ground)
+                end++;
+            if (!PaintJiminyRect(x, top, width, PixelEdge(dst->y, end, scale) - top, ground))
+                return 0;
+            y = end;
+        }
+    }
+    return 1;
+}
