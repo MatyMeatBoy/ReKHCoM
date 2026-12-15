@@ -315,6 +315,7 @@ typedef enum SDL_EventType {
     SDL_EVENT_GAMEPAD_BUTTON_UP = 0x651,
     SDL_EVENT_GAMEPAD_AXIS_MOTION = 0x652,
     SDL_EVENT_GAMEPAD_ADDED = 0x653,
+    SDL_EVENT_GAMEPAD_REMOVED = 0x654,
     SDL_EVENT_FINGER_DOWN = 0x700,
     SDL_EVENT_FINGER_UP = 0x701,
     SDL_EVENT_FINGER_MOTION = 0x702,
@@ -372,6 +373,7 @@ typedef enum SDL_GamepadAxis {
     SDL_GAMEPAD_AXIS_LEFT_TRIGGER, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, SDL_GAMEPAD_AXIS_COUNT
 } SDL_GamepadAxis;
 SDL_JoystickID* SDL_GetGamepads(int* count);
+bool SDL_HasGamepad(void);
 SDL_Gamepad* SDL_GetGamepadFromID(SDL_JoystickID id);
 SDL_Gamepad* SDL_OpenGamepad(SDL_JoystickID id);
 const char* SDL_GetGamepadStringForButton(SDL_GamepadButton button);

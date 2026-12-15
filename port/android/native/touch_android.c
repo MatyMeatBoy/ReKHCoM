@@ -62,14 +62,9 @@ static const float kTool[2][2]={{.44f,.09f},{.56f,.09f}}; /* tick, reset */
    Android: with them hidden and a gamepad connected, nothing is drawn, not even the options button or the pad in the
    menus (issue #38); with no gamepad the options button stays, the only way into the menu. */
 static int padInUse;
-static int GamepadCount(void) {
-    int count=0;
-    SDL_JoystickID* ids=SDL_GetGamepads(&count);
-    SDL_free(ids);
-    return count;
-}
 static int Hidden(void) {
-    return gPortConfig.hideTouchControls==1 || (gPortConfig.hideTouchControls==2 && padInUse && GamepadCount()>0);
+    return gPortConfig.hideTouchControls==1 ||
+           (gPortConfig.hideTouchControls==2 && padInUse && SDL_HasGamepad());
 }
 static int AllHidden(void) {
 #if defined(PORT_SWITCH)
@@ -78,7 +73,8 @@ static int AllHidden(void) {
 #elif defined(__EMSCRIPTEN__)
     return 0;
 #else
-    return Hidden() && GamepadCount()>0;
+    return (gPortConfig.hideTouchControls==1 || (gPortConfig.hideTouchControls==2 && padInUse)) &&
+           SDL_HasGamepad();
 #endif
 }
 void PortAndroidTouchClear(void) { SDL_memset(fingers,0,sizeof(fingers)); uiHeld=0; dragGroup=-1; }
@@ -183,8 +179,13 @@ void PortAndroidTouchEvent(const void* event) {
     if(e->type==SDL_EVENT_WINDOW_FOCUS_LOST || e->type==SDL_EVENT_WILL_ENTER_BACKGROUND) {
         PortAndroidTouchClear(); return;
     }
+    if(e->type==SDL_EVENT_GAMEPAD_REMOVED) {
+        if(!SDL_HasGamepad()) padInUse=0;
+        return;
+    }
     if(e->type==SDL_EVENT_GAMEPAD_ADDED || e->type==SDL_EVENT_GAMEPAD_BUTTON_DOWN ||
        (e->type==SDL_EVENT_GAMEPAD_AXIS_MOTION && (e->gaxis.value>16000 || e->gaxis.value<-16000))) {
+        if(!SDL_HasGamepad()) return;
         if(!padInUse && gPortConfig.hideTouchControls==2) PortAndroidTouchClear();
         padInUse=1;
         return;

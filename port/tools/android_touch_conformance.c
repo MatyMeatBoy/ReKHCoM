@@ -85,18 +85,29 @@ int main(void) {
         SDL_INIT_INTERFACE(&desc);desc.type=SDL_JOYSTICK_TYPE_GAMEPAD;
         desc.naxes=SDL_GAMEPAD_AXIS_COUNT;desc.nbuttons=SDL_GAMEPAD_BUTTON_COUNT;desc.name="test pad";
         id=SDL_AttachVirtualJoystick(&desc);assert(id);pad=SDL_OpenJoystick(id);assert(pad);
-        assert(GamepadCount()==1);
+        assert(SDL_HasGamepad());
         finger(SDL_EVENT_FINGER_DOWN,37,AX,AY);assert(PortAndroidTouchKeys()==1); /* not used yet: they show */
-        finger(SDL_EVENT_FINGER_UP,37,0,0);
-        b.type=SDL_EVENT_GAMEPAD_BUTTON_DOWN;PortAndroidTouchEvent(&b);
+        b.type=SDL_EVENT_GAMEPAD_AXIS_MOTION;b.gaxis.value=8000;PortAndroidTouchEvent(&b);
+        assert(!AllHidden() && PortAndroidTouchKeys()==1);
+        b.gaxis.value=20000;PortAndroidTouchEvent(&b);
         assert(AllHidden() && !PortAndroidTouchKeys());
+        finger(SDL_EVENT_FINGER_UP,37,0,0);
         finger(SDL_EVENT_FINGER_DOWN,38,AX,AY);assert(!AllHidden() && !PortAndroidTouchKeys()); /* brings them back */
         finger(SDL_EVENT_FINGER_UP,38,0,0);
         finger(SDL_EVENT_FINGER_DOWN,39,AX,AY);assert(PortAndroidTouchKeys()==1);finger(SDL_EVENT_FINGER_UP,39,0,0);
         b.type=SDL_EVENT_GAMEPAD_BUTTON_DOWN;PortAndroidTouchEvent(&b);assert(AllHidden());
         SDL_CloseJoystick(pad);SDL_DetachVirtualJoystick(id);
+        b.type=SDL_EVENT_GAMEPAD_REMOVED;PortAndroidTouchEvent(&b);
         assert(!AllHidden()); /* unplugged: back */
-        padInUse=0;
+        assert(!padInUse);
+        /* Always-hide still exposes the options button after unplugging.
+           Its first tap must open the menu, not get eaten as a pad wakeup. */
+        gPortConfig.hideTouchControls=1;
+        PortAndroidTouchSettingsChanged();
+        int before=opened;
+        finger(SDL_EVENT_FINGER_DOWN,49,MX,MY);
+        assert(opened==before+1);
+        finger(SDL_EVENT_FINGER_UP,49,0,0);
     }
     gPortConfig.hideTouchControls=0;PortAndroidTouchSettingsChanged();ui=0;
     finger(SDL_EVENT_FINGER_DOWN,35,AX,AY);assert(PortAndroidTouchKeys()==1);
