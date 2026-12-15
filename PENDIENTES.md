@@ -563,6 +563,6 @@ Tomar una pieza con claim antes de trabajar. Todos los cambios entran por PR.
 | v217-172194-jiminy-margin | 172194: preserve one right Jiminy page in ultrawide | integrado | codex-rekhcom-visuals | https://github.com/MatyMeatBoy/ReKHCoM/pull/721 | Usuario: integra todos los PRs y optimiza (15/12/2026) | 2026-12-15T12:30:36.664178+00:00 |
 | issue710-android64-controller-touch | Issue #710: Android64 stick motion and controller disconnect must reach touch controls | integrado | codex-rekhcom-input | https://github.com/MatyMeatBoy/ReKHCoM/pull/722 | Usuario: sigue arreglando reportes, issues e integrando PRs | 2026-12-15T12:46:34.700083+00:00 |
 | issue647-android-sim-config | Issue #647: retain the Android launcher and native game activity across MCC/MNC changes | integrado | codex-rekhcom-input | https://github.com/MatyMeatBoy/ReKHCoM/pull/723 | Usuario: sigue arreglando reportes, issues e integrando PRs | 2026-12-15T12:49:25.304857+00:00 |
-| r36s-4x3-startup | R36S 4:3: reduce repeated intro presentation work and verify startup and skip | pendiente | — | — | — | 2026-12-15T12:51:59.202876+00:00 |
+| r36s-4x3-startup | R36S 4:3: reduce repeated intro presentation work and verify startup and skip | en_curso | codex-r36s-startup | — | — | 2026-12-15T12:52:07.086331+00:00 |
 
 Integrador: libre
