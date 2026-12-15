@@ -1136,6 +1136,38 @@ static bool RefreshPadMetadata(bool* connected, SDL_GamepadType* type) {
     return true;
 }
 
+#ifdef PORT_ANDROID64
+static void RefreshAndroidPadEvents(const Pad* pad, bool wasConnected) {
+    const bool connected = pad->present && pad->physical;
+    if (!connected && !wasConnected) return;
+    if (connected && !wasConnected) {
+        SDL_Event e = {0};
+        e.type = SDL_EVENT_GAMEPAD_ADDED;
+        e.gdevice.which = pad->id;
+        Push(&e);
+    }
+    const int16_t oldAxes[] = {pad->prev.lx, pad->prev.ly, pad->prev.rx, pad->prev.ry};
+    const int16_t newAxes[] = {pad->now.lx, pad->now.ly, pad->now.rx, pad->now.ry};
+    for (int axis = 0; axis < (int)(sizeof(newAxes) / sizeof(newAxes[0])); axis++) {
+        const int16_t oldValue = wasConnected ? oldAxes[axis] : 0;
+        const int16_t value = connected ? newAxes[axis] : 0;
+        if (oldValue == value) continue;
+        SDL_Event e = {0};
+        e.type = SDL_EVENT_GAMEPAD_AXIS_MOTION;
+        e.gaxis.which = pad->id;
+        e.gaxis.axis = SDL_GAMEPAD_AXIS_LEFTX + axis;
+        e.gaxis.value = value;
+        Push(&e);
+    }
+    if (!connected) {
+        SDL_Event e = {0};
+        e.type = SDL_EVENT_GAMEPAD_REMOVED;
+        e.gdevice.which = pad->id;
+        Push(&e);
+    }
+}
+#endif
+
 static void Refresh(void) {
     HostPad now[HOSTPAD_MAX];
     bool physical = false;
@@ -1151,12 +1183,16 @@ static void Refresh(void) {
     TouchpadHold(now);
     for (i = 0; i < HOSTPAD_MAX; i++) {
         Pad* p = &sPads[i];
+#ifdef PORT_ANDROID64
+        const bool wasPhysical = p->present && p->physical;
+#endif
         p->id = (SDL_JoystickID)(i + 1);
         p->physical = metadata ? i == 0 && physical : now[i].connected != 0;
         p->type = metadata ? (i == 0 ? type : SDL_GAMEPAD_TYPE_UNKNOWN) : SDL_GAMEPAD_TYPE_STANDARD;
         p->prev = p->now;
         p->now = now[i];
         StateKeys(&p->prev, &p->now);
+#ifndef PORT_ANDROID64
         if (p->now.connected && !p->present) {
             SDL_Event e;
             memset(&e, 0, sizeof(e));
@@ -1164,7 +1200,11 @@ static void Refresh(void) {
             e.gdevice.which = p->id;
             Push(&e);
         }
+#endif
         p->present = p->now.connected != 0;
+#ifdef PORT_ANDROID64
+        RefreshAndroidPadEvents(p, wasPhysical);
+#endif
         for (b = 0; b < SDL_GAMEPAD_BUTTON_COUNT; b++) {
             bool a = Held(&p->prev, b), c = Held(&p->now, b);
             if (a != c) {
@@ -1268,6 +1308,13 @@ SDL_JoystickID* SDL_GetGamepads(int* count) {
     ids[n] = 0;
     if (count) *count = n;
     return ids;
+}
+
+bool SDL_HasGamepad(void) {
+    for (int i = 0; i < HOSTPAD_MAX; i++)
+        if (sPads[i].present && sPads[i].physical)
+            return true;
+    return false;
 }
 
 SDL_Gamepad* SDL_GetGamepadFromID(SDL_JoystickID id) {
