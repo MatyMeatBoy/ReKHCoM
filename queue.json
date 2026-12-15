@@ -19452,11 +19452,11 @@
       "status": "integrado",
       "owner": "codex-rekhcom-release",
       "created_at": "2026-12-15T12:57:53.365722+00:00",
-      "updated_at": "2026-12-15T13:00:57.913859+00:00",
+      "updated_at": "2026-12-15T13:24:32.934268+00:00",
       "branch": "codex/rekhcom-v3.0.0",
       "pr": "https://github.com/MatyMeatBoy/ReKHCoM/pull/727",
       "approval": "Usuario: optimizar intro y menús de R36S en 4:3, completar Atlas y publicar la nueva versión multiplataforma",
-      "reference": null,
+      "reference": "https://github.com/MatyMeatBoy/ReKHCoM/releases/tag/v3.0.0",
       "evidence": [
         {
           "at": "2026-12-15T13:00:09.564005+00:00",
@@ -19467,10 +19467,15 @@
           "at": "2026-12-15T13:00:57.913859+00:00",
           "owner": "codex-rekhcom-release",
           "detail": "Checked merged tree files against tested head d5740b3c44d3dde5dd9a1c4d1cfab6800a9e2fd1. GitHub main includes 4557865c98be89bda7f9d6559cf34356d935c2b8."
+        },
+        {
+          "at": "2026-12-15T13:24:32.934268+00:00",
+          "owner": "codex-rekhcom-release",
+          "detail": "Published Latest by MatyMeatBoy from 4fb168fceee0c860ece24058be184b9954aa0983. Ten packages and SHA256SUMS match GitHub digests. Pages 67588d8f served all 29 matching files; pre/post gates 0 issues. Windows x86/x64 all regions, Linux x86/x64, R36S/Anbernic/GA36 QEMU and Android API35 16K upgrade passed. Device timing and three Monstro Atlas references pending."
         }
       ],
       "claimed_at": "2026-12-15T12:58:04.405914+00:00",
-      "completed_at": "2026-12-15T13:00:57.913859+00:00"
+      "completed_at": "2026-12-15T13:24:32.934268+00:00"
     },
     "r36-release-v300": {
       "id": "r36-release-v300",
@@ -19530,7 +19535,7 @@
     "created_at": "2026-12-15T13:24:25.030757+00:00",
     "updated_at": "2026-12-15T13:24:25.030757+00:00"
   },
-  "updated_at": "2026-12-15T13:24:25.030757+00:00",
+  "updated_at": "2026-12-15T13:24:32.934268+00:00",
   "recoveries": [
     {
       "at": "2026-10-24T16:25:04.486968+00:00",
