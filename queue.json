@@ -19341,10 +19341,23 @@
       ],
       "claimed_at": "2026-12-15T12:41:39.468410+00:00",
       "completed_at": "2026-12-15T12:46:34.700083+00:00"
+    },
+    "issue647-android-sim-config": {
+      "id": "issue647-android-sim-config",
+      "piece": "Issue #647: retain the Android launcher and native game activity across MCC/MNC changes",
+      "status": "pendiente",
+      "owner": null,
+      "created_at": "2026-12-15T12:46:54.805240+00:00",
+      "updated_at": "2026-12-15T12:46:54.805240+00:00",
+      "branch": null,
+      "pr": null,
+      "approval": null,
+      "reference": "Lifecycle follow-up in #647 and the user request to keep fixing open reports",
+      "evidence": []
     }
   },
   "integrator": null,
-  "updated_at": "2026-12-15T12:46:41.507380+00:00",
+  "updated_at": "2026-12-15T12:46:54.805240+00:00",
   "recoveries": [
     {
       "at": "2026-10-24T16:25:04.486968+00:00",
