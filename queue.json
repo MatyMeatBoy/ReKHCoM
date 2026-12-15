@@ -19489,20 +19489,26 @@
     "release-v300-surface-metadata": {
       "id": "release-v300-surface-metadata",
       "piece": "Match Windows file metadata and web label to ReKHCoM v3.0.0",
-      "status": "en_curso",
+      "status": "pr_abierto",
       "owner": "codex-rekhcom-release",
       "created_at": "2026-12-15T13:01:20.622324+00:00",
-      "updated_at": "2026-12-15T13:01:29.306214+00:00",
-      "branch": null,
-      "pr": null,
+      "updated_at": "2026-12-15T13:02:39.032345+00:00",
+      "branch": "codex/rekhcom-v300-metadata",
+      "pr": "https://github.com/MatyMeatBoy/ReKHCoM/pull/728",
       "approval": null,
       "reference": null,
-      "evidence": [],
+      "evidence": [
+        {
+          "at": "2026-12-15T13:02:39.032345+00:00",
+          "owner": "codex-rekhcom-release",
+          "detail": "Four source version values pass release_check.py; no changes to Android, Linux or console build inputs."
+        }
+      ],
       "claimed_at": "2026-12-15T13:01:29.306214+00:00"
     }
   },
   "integrator": null,
-  "updated_at": "2026-12-15T13:01:29.306214+00:00",
+  "updated_at": "2026-12-15T13:02:39.033361+00:00",
   "recoveries": [
     {
       "at": "2026-10-24T16:25:04.486968+00:00",
