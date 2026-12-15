@@ -19417,22 +19417,28 @@
     "atlas-accepted-scene-43-coverage": {
       "id": "atlas-accepted-scene-43-coverage",
       "piece": "Atlas 4:3 coverage for accepted scene profiles and Library 130",
-      "status": "pr_abierto",
+      "status": "integrado",
       "owner": "codex-atlas-43",
       "created_at": "2026-12-15T12:52:56.887516+00:00",
-      "updated_at": "2026-12-15T12:56:39.819066+00:00",
+      "updated_at": "2026-12-15T12:59:12.419909+00:00",
       "branch": "codex/atlas-43-coverage",
       "pr": "https://github.com/MatyMeatBoy/ReKHCoM/pull/725",
-      "approval": null,
+      "approval": "Usuario: optimizar intro y menús de R36S en 4:3, completar Atlas y publicar la nueva versión multiplataforma",
       "reference": null,
       "evidence": [
         {
           "at": "2026-12-15T12:56:39.819066+00:00",
           "owner": "codex-atlas-43",
           "detail": "Windows EU exact-size screenshots. All 8 of 8 final 4:3 cases pass including original and unprofiled controls. Live Atlas inventory reports 83 accepted selections and no known missing source gate."
+        },
+        {
+          "at": "2026-12-15T12:59:12.419909+00:00",
+          "owner": "codex-atlas-43",
+          "detail": "Checked merged tree files against tested head e2e8ba9fd6baf7040b31cf0f821d1cbdc422d474. GitHub main includes 2431ed3e52c633e43b176f94a4ac63634ea59887."
         }
       ],
-      "claimed_at": "2026-12-15T12:53:04.822066+00:00"
+      "claimed_at": "2026-12-15T12:53:04.822066+00:00",
+      "completed_at": "2026-12-15T12:59:12.419909+00:00"
     },
     "release-v300-multiplatform": {
       "id": "release-v300-multiplatform",
@@ -19455,7 +19461,7 @@
     "created_at": "2026-12-15T12:58:56.221891+00:00",
     "updated_at": "2026-12-15T12:58:56.221891+00:00"
   },
-  "updated_at": "2026-12-15T12:58:56.221891+00:00",
+  "updated_at": "2026-12-15T12:59:12.419909+00:00",
   "recoveries": [
     {
       "at": "2026-10-24T16:25:04.486968+00:00",
