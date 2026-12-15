@@ -19371,22 +19371,28 @@
     "r36s-4x3-startup": {
       "id": "r36s-4x3-startup",
       "piece": "R36S 4:3: reduce repeated intro presentation work and verify startup and skip",
-      "status": "pr_abierto",
+      "status": "integrado",
       "owner": "codex-r36s-startup",
       "created_at": "2026-12-15T12:51:59.202876+00:00",
-      "updated_at": "2026-12-15T12:57:44.738988+00:00",
+      "updated_at": "2026-12-15T12:59:48.330342+00:00",
       "branch": "codex/r36s-4x3-startup",
       "pr": "https://github.com/MatyMeatBoy/ReKHCoM/pull/726",
-      "approval": null,
+      "approval": "Usuario: optimizar intro y menús de R36S en 4:3, completar Atlas y publicar la nueva versión multiplataforma",
       "reference": null,
       "evidence": [
         {
           "at": "2026-12-15T12:57:44.738988+00:00",
           "owner": "codex-r36s-startup",
           "detail": "85 exact comparisons; same transition frames; ARMhf builds; package tests pass; SDL dummy 441 frames per replay p95 median 2.26 to 1.84 ms."
+        },
+        {
+          "at": "2026-12-15T12:59:48.330342+00:00",
+          "owner": "codex-r36s-startup",
+          "detail": "Checked merged tree files against tested head cbf9a9cec440053a2ac156d00155b688331641cf. GitHub main includes 56ed5d49594f715364eb2c179093cfe1298afb62."
         }
       ],
-      "claimed_at": "2026-12-15T12:52:07.086331+00:00"
+      "claimed_at": "2026-12-15T12:52:07.086331+00:00",
+      "completed_at": "2026-12-15T12:59:48.330342+00:00"
     },
     "r36-aarch64-menu-ppu": {
       "id": "r36-aarch64-menu-ppu",
@@ -19461,7 +19467,7 @@
     "created_at": "2026-12-15T12:59:30.886050+00:00",
     "updated_at": "2026-12-15T12:59:30.886050+00:00"
   },
-  "updated_at": "2026-12-15T12:59:30.886050+00:00",
+  "updated_at": "2026-12-15T12:59:48.330342+00:00",
   "recoveries": [
     {
       "at": "2026-10-24T16:25:04.486968+00:00",
