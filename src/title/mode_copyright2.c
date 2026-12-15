@@ -15,6 +15,7 @@
 #ifdef PLATFORM_PC
 #include "key.h"
 #include "gba/keys.h"
+#include "port/port_startup_screen.h"
 #include "port/port_ui.h"
 static u8 sCopyright2Skipping;
 #endif
@@ -46,6 +47,7 @@ void mode_copyright2_1() {
     /* #24: A twice skips to the title (see mode_copyright1.c) */
     if (!sCopyright2Skipping && PortUiIntroSkip(GetKeysPressed() & A_BUTTON)) {
         sCopyright2Skipping = TRUE;
+        PortStartupCaptureSkipFade();
         FadeStartOut(FADE_MODE_BLACK, 0x10);
     }
     if (sCopyright2Skipping) {

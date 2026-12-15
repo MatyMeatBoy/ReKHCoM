@@ -19,6 +19,7 @@
 #ifdef PLATFORM_PC
 #include "key.h"
 #include "gba/keys.h"
+#include "port/port_startup_screen.h"
 #include "port/port_ui.h"
 static u8 sCopyrightSkipping;
 #endif
@@ -99,7 +100,16 @@ void mode_copyright1_0(s32 arg) {
         LoadBgMap(0, gCopyright1Map, sizeof(gCopyright1Map));
     }
 
+#ifdef PLATFORM_PC
+    {
+        extern u16 gModeBlankColor;
+        /* Match the frame just presented by the previous mode. The language
+         * screen leaves black, and the preceding legal screen leaves white. */
+        FadeStartIn(PortHdStartupScreen() && gModeBlankColor == 0 ? FADE_MODE_BLACK : FADE_MODE_WHITE, 0x43);
+    }
+#else
     FadeStartIn(FADE_MODE_WHITE, 0x43);
+#endif
     sCopyright1Timer = 60;
 }
 
@@ -108,6 +118,7 @@ void mode_copyright1_1() {
     /* #24: A twice skips the copyright and logo screens to the title */
     if (!sCopyrightSaveCorrupted && !sCopyrightSkipping && PortUiIntroSkip(GetKeysPressed() & A_BUTTON)) {
         sCopyrightSkipping = TRUE;
+        PortStartupCaptureSkipFade();
         FadeStartOut(FADE_MODE_BLACK, 0x10);
     }
     if (sCopyrightSkipping) {
