@@ -19399,19 +19399,20 @@
     "atlas-accepted-scene-43-coverage": {
       "id": "atlas-accepted-scene-43-coverage",
       "piece": "Atlas 4:3 coverage for accepted scene profiles and Library 130",
-      "status": "pendiente",
-      "owner": null,
+      "status": "en_curso",
+      "owner": "codex-atlas-43",
       "created_at": "2026-12-15T12:52:56.887516+00:00",
-      "updated_at": "2026-12-15T12:52:56.887516+00:00",
+      "updated_at": "2026-12-15T12:53:04.822066+00:00",
       "branch": null,
       "pr": null,
       "approval": null,
       "reference": null,
-      "evidence": []
+      "evidence": [],
+      "claimed_at": "2026-12-15T12:53:04.822066+00:00"
     }
   },
   "integrator": null,
-  "updated_at": "2026-12-15T12:52:56.887516+00:00",
+  "updated_at": "2026-12-15T12:53:04.822066+00:00",
   "recoveries": [
     {
       "at": "2026-10-24T16:25:04.486968+00:00",
