@@ -19489,22 +19489,28 @@
     "release-v300-surface-metadata": {
       "id": "release-v300-surface-metadata",
       "piece": "Match Windows file metadata and web label to ReKHCoM v3.0.0",
-      "status": "pr_abierto",
+      "status": "integrado",
       "owner": "codex-rekhcom-release",
       "created_at": "2026-12-15T13:01:20.622324+00:00",
-      "updated_at": "2026-12-15T13:02:39.032345+00:00",
+      "updated_at": "2026-12-15T13:03:09.680587+00:00",
       "branch": "codex/rekhcom-v300-metadata",
       "pr": "https://github.com/MatyMeatBoy/ReKHCoM/pull/728",
-      "approval": null,
+      "approval": "Usuario: optimizar intro y menús de R36S en 4:3, completar Atlas y publicar la nueva versión multiplataforma",
       "reference": null,
       "evidence": [
         {
           "at": "2026-12-15T13:02:39.032345+00:00",
           "owner": "codex-rekhcom-release",
           "detail": "Four source version values pass release_check.py; no changes to Android, Linux or console build inputs."
+        },
+        {
+          "at": "2026-12-15T13:03:09.680587+00:00",
+          "owner": "codex-rekhcom-release",
+          "detail": "Checked merged tree files against tested head c1b2b3266010b2a07035cc1022ca1be7aa8eabf6. GitHub main includes 4fb168fceee0c860ece24058be184b9954aa0983."
         }
       ],
-      "claimed_at": "2026-12-15T13:01:29.306214+00:00"
+      "claimed_at": "2026-12-15T13:01:29.306214+00:00",
+      "completed_at": "2026-12-15T13:03:09.680587+00:00"
     }
   },
   "integrator": {
@@ -19513,7 +19519,7 @@
     "created_at": "2026-12-15T13:02:51.008177+00:00",
     "updated_at": "2026-12-15T13:02:51.008177+00:00"
   },
-  "updated_at": "2026-12-15T13:02:51.008177+00:00",
+  "updated_at": "2026-12-15T13:03:09.682102+00:00",
   "recoveries": [
     {
       "at": "2026-10-24T16:25:04.486968+00:00",
