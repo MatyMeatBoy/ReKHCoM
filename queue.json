@@ -14354,12 +14354,12 @@
     "v23-startup-copyright-hd": {
       "id": "v23-startup-copyright-hd",
       "piece": "Before2.3: copyright/legal startup screens HD only with HD enabled; audit startup-to-title audio stutters including skip transitions",
-      "status": "en_curso",
+      "status": "pr_abierto",
       "owner": "codex-rekhcom-intro-hd",
       "created_at": "2026-10-29T06:31:32.313804+00:00",
-      "updated_at": "2026-12-15T11:46:07.973705+00:00",
-      "branch": null,
-      "pr": null,
+      "updated_at": "2026-12-15T11:57:30.606263+00:00",
+      "branch": "codex/rekhcom-intro-hd",
+      "pr": "https://github.com/MatyMeatBoy/ReKHCoM/pull/720",
       "approval": null,
       "reference": "User29Oct request; preserve original when HD off; audio continuity part ofP3",
       "evidence": [
@@ -14367,6 +14367,11 @@
           "at": "2026-11-02T06:25:52.936067+00:00",
           "owner": "claude-v22",
           "detail": "released: 02/11 Claude: audio arranque->titulo medido a tiempo real (PR552, 0 underruns). Las pantallas de copyright siempre son las del cartucho (sin HD en ningun modo); hacerlas HD requiere arte nuevo (logos/textos legales) -> app de revision."
+        },
+        {
+          "at": "2026-12-15T11:57:30.606263+00:00",
+          "owner": "codex-rekhcom-intro-hd",
+          "detail": "e59e6cd; cambio de render sin arte nuevo. Windows EU 640x480 A/B. Destello 255 a 0 y pasos hasta 3,97; márgenes cotejados. Los 72 cuadros Original son idénticos. Título en ticks 842/329, ruta normal/salto. ARM64 y R36H pendientes."
         }
       ],
       "claimed_at": "2026-12-15T11:46:07.973705+00:00"
@@ -19256,7 +19261,7 @@
     }
   },
   "integrator": null,
-  "updated_at": "2026-12-15T11:46:07.973705+00:00",
+  "updated_at": "2026-12-15T11:57:30.606263+00:00",
   "recoveries": [
     {
       "at": "2026-10-24T16:25:04.486968+00:00",
