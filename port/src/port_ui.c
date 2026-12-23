@@ -505,7 +505,7 @@ static const char* const sLabels[ITEM_COUNT][LANG_COUNT] = {
     { "Re:CoM mode", "Mode Re:CoM", "Re:CoM-Modus", "Modalità Re:CoM", "Modo Re:CoM", "Re:CoMモード" },
     { "Re:CoM settings", "Réglages Re:CoM", "Re:CoM-Einstellungen", "Impostazioni Re:CoM", "Ajustes Re:CoM",
       "Re:CoMオプション" },
-    { "Other settings", "Autres réglages", "Weitere Einstellungen", "Altre impostazioni", "Otros ajustes", "その他の設定" },
+    { "Other settings", "Autres réglages", "Weitere Einstellungen", "Altre impostazioni", "Otros ajustes", "そのほか" },
     { "Scene framing", "Cadrage des scènes", "Szenenausschnitt", "Inquadratura scene", "Encuadre de escenas", "シーンの表示" },
     { "Battle zoom", "Zoom en combat", "Kampfzoom", "Zoom battaglia", "Zoom en combate", "バトルズーム" },
     { "Audio filter", "Filtre audio", "Audiofilter", "Filtro audio", "Filtro de audio", "オーディオフィルター" },
