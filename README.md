@@ -115,6 +115,16 @@ launcher is optional: while you are signed in, each unlock is also sent to your 
 account the moment it pops (softcore), so it shows up on your profile, and the launcher shows your
 account's progress. Unlocks earned without an account stay on your computer.
 
+Three more lists from RetroAchievements are kept on your device only, never sent:
+
+- Chain of Memories, Level 1 (39): [set 40413](https://retroachievements.org/game/40413), authorship on the set's page.
+- Re:Chain of Memories (43 of 49), for Re:CoM games: [set 19290](https://retroachievements.org/game/19290), authorship
+  on the set's page.
+- Re:Chain of Memories, Proud Level 1 (37 of 38): [set 21479](https://retroachievements.org/game/21479), by Delmaru.
+
+The achievements left out ask for something this game does not have; the reason of each one is in
+`port/achievements/ra_rules/`.
+
 <p align="center"><img src="docs/screenshots/achievement_unlock.png" width="49%"> <img src="docs/screenshots/achievement_unlock2.png" width="49%"></p>
 
 Two real unlocks from beating Axel on the first floor, with their badges and the game's language.
