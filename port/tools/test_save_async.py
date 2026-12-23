@@ -22,7 +22,7 @@ class SaveAsyncTests(unittest.TestCase):
             exe, code = directory / 'async.exe', directory / 'async.c'
             code.write_text(PREAMBLE + source + HARNESS, encoding='utf-8')
             subprocess.run([os.environ.get('CC', 'clang'), '-std=c99', '-Wall', '-Wextra', '-Werror',
-                            '-Wno-deprecated-declarations', '-DPORT_LINUX', str(code), '-o', str(exe)], check=True)
+                            '-Wno-deprecated-declarations', '-I', str(ROOT / 'port/include'), '-DPORT_LINUX', str(code), '-o', str(exe)], check=True)
             for case in ['off', 'on', 'slow', 'fail', 'nothread', 'sync', 'bank', 'gallery', 'exit']:
                 with self.subTest(case=case):
                     work = directory / case
@@ -76,6 +76,8 @@ static int replace_file(const char* from,const char* to) {
 }
 #define fopen open_file
 #define rename replace_file
+int PortTitleShown(void) {return 0;}
+void PortUiSaveDamaged(int recovered) {(void)recovered;}
 void PortSramLoad(void);
 void PortSramSyncIfDirty(void);
 """

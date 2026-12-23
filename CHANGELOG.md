@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.0.1
+
+- Title screen: PRESS START, DEVELOPED BY, NEW GAME, LOAD, SORA and RIKU have sharp letters when "HD title" or "HD text" is on, in every language, without importing anything. The white plate behind "SELECT OPTIONS" is as long as its text.
+- Language: a new installation asks once and starts on the system's language. Options > General > Language changes it later (European version; it applies when the game is opened again).
+- Save files: a save is written to the disk before it replaces the previous one, and the save each session started from stays beside it as `.bak`. A save left empty, cut short or all zeros (a console switched off while saving) is kept as `.damaged` and the `.bak` is loaded, instead of starting blank and writing over it. The title tells you.
+- Options: the line beside a section's name no longer touches longer names. The settings file is replaced whole.
+- The game's icon comes in every size from 16 to 1024 pixels.
+
 ## v3.0.0
 
 - HD startup cards (#720, #726) use pixel-aware scaling and a smoother fade across the whole viewport. The presenter reuses the scaled picture and avoids uploading a second copy during ordinary notice frames.

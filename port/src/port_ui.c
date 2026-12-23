@@ -2431,6 +2431,18 @@ static void Close(void) {
     PortInputSuppressUntilRelease();
 }
 
+/* The save file was damaged (port/save_guard.h): what was loaded instead. */
+void PortUiSaveDamaged(int recovered) {
+    static const char* const text[2][LANG_COUNT] = {
+        { "Damaged save kept aside", "Sauvegarde endommagée mise de côté", "Defekter Spielstand beiseitegelegt",
+          "Salvataggio danneggiato messo da parte", "Partida dañada: guardada aparte", "セーブデータがこわれています" },
+        { "Damaged save: previous one loaded", "Sauvegarde endommagée : copie chargée", "Spielstand defekt: Kopie geladen",
+          "Salvataggio danneggiato: caricata la copia", "Partida dañada: cargada la copia", "セーブデータのコピーをロード" },
+    };
+    PortUiNotice(text[recovered != 0][Lang()]);
+    sNoticeFrames = 600; /* the logo comes first: still there at PRESS START */
+}
+
 /* A step of the main zoom from the keyboard (+/-) or Select + Up/Down, with a notice. dir < 0: closer. */
 void PortUiZoomStep(int dir) {
     char text[64];
@@ -5091,6 +5103,7 @@ static void DrawMenu(int l, int width, int height) {
         if (IsHeading(i)) {
             /* a section heading: red text and a thin line, no square */
             int end = DrawText(sLabels[i][l], barX, y - 1, MENU_RED_DARK, 0xFFD8D8D8u);
+            end = SDL_max(end, barX + TextWidth(sLabels[i][l])); /* the HD letters can be wider than the cartridge's */
             Fill(end + 6, y + 4, barX + barW - end - 6, 1, MENU_GREY);
             continue;
         }

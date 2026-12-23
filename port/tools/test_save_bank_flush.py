@@ -21,7 +21,7 @@ class SaveBankFlushTests(unittest.TestCase):
         ui = 'static void ChangeBank(int dir) { switch(0) {\n' + ui.replace('case ITEM_SAVEBANK:', 'case 0:') + '} }\n'
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
-            flags = ['-std=c99', '-Wall', '-Wextra', '-Werror']
+            flags = ['-std=c99', '-Wall', '-Wextra', '-Werror', '-I', str(ROOT / 'port/include')]
             if os.environ.get('SAVE_SANITIZE') == '1':
                 flags += ['-fsanitize=address,undefined', '-fno-sanitize-recover=all']
             for index, path in enumerate(SOURCES):
@@ -89,6 +89,8 @@ static int replace_file(const char* from,const char* to) {
 #define rename replace_file
 #define h_rename replace_file
 #define MoveFileExA(from,to,flags) (replace_file(from,to)==0)
+int PortTitleShown(void) {return 0;}
+void PortUiSaveDamaged(int recovered) {(void)recovered;}
 void PortSramLoad(void);
 void PortSramSyncIfDirty(void);
 static int Wrap(int n,int max) {return(n%max+max)%max;}

@@ -156,6 +156,9 @@ int PortRomLoad(void) {
 /* The bank the SRAM was loaded from (gPortConfig.saveBank can change first). */
 static int sSramBank = 1;
 
+#define SAVE_GUARD_REPLACE(from, to) MoveFileExA(from, to, MOVEFILE_REPLACE_EXISTING)
+#include "port/save_guard.h"
+
 static const char* BankName(int bank) {
     static char name[64];
     size_t len = strlen(PORT_SAVE_NAME) - 4; /* without ".sav" */
@@ -185,17 +188,13 @@ int PortSramSwitchBank(void) {
 }
 
 void PortSramLoad(void) {
-    FILE* f;
     sSramBank = gPortConfig.saveBank < 1 ? 1 : gPortConfig.saveBank > PORT_SAVE_BANKS ? PORT_SAVE_BANKS : gPortConfig.saveBank;
-    f = fopen(PortConfigPath(BankName(sSramBank)), "rb");
     uint8_t* sram = (uint8_t*)(uintptr_t)GBA_SRAM;
+    char path[MAX_PATH];
 
-    memset(sram, 0xFF, GBA_SRAM_SIZE);
-    if (f != NULL) {
-        size_t n = fread(sram, 1, GBA_SRAM_SIZE, f);
-        fclose(f);
-        PortLog("Save: loaded %u bytes from %s", (unsigned)n, BankName(sSramBank));
-    }
+    snprintf(path, sizeof(path), "%s", PortConfigPath(BankName(sSramBank)));
+    if (SaveGuardLoad(path, sram))
+        PortLog("Save: loaded %s", BankName(sSramBank));
     {
         /* edited in the launcher's save editor: this save plays in Rebel mode (port_achievements.c) */
         extern void PortRebelEditedSave(void);
@@ -215,30 +214,21 @@ static int SramSyncCurrent(void) {
     extern int PortSceneGalleryActive(void);
     if (PortSceneGalleryActive()) return 0; /* replay restores SRAM before normal syncing resumes */
     const uint8_t* sram = (const uint8_t*)(uintptr_t)GBA_SRAM;
-    char tmp[MAX_PATH];
-    FILE* f;
+    char path[MAX_PATH];
 
     if (!sSramLoaded || memcmp(sSramShadow, sram, GBA_SRAM_SIZE) == 0)
         return 1;
-    snprintf(tmp, sizeof(tmp), "%s.tmp", PortConfigPath(BankName(sSramBank)));
-    f = fopen(tmp, "wb");
-    if (f == NULL)
-        return 0;
-    /* Always close exactly once, including failed writes / failed close. */
-    int written = fwrite(sram, 1, GBA_SRAM_SIZE, f) == GBA_SRAM_SIZE;
-    int closed = fclose(f) == 0;
-    if (written && closed) {
-        if (MoveFileExA(tmp, PortConfigPath(BankName(sSramBank)), MOVEFILE_REPLACE_EXISTING))
-        {
-            extern void PortUiSaved(void);
-            memcpy(sSramShadow, sram, GBA_SRAM_SIZE);
-            PortUiSaved(); /* Quit the game: how long since the last save */
-            return 1;
-        }
+    snprintf(path, sizeof(path), "%s", PortConfigPath(BankName(sSramBank)));
+    if (SaveGuardStore(path, sram)) {
+        extern void PortUiSaved(void);
+        memcpy(sSramShadow, sram, GBA_SRAM_SIZE);
+        PortUiSaved(); /* Quit the game: how long since the last save */
+        return 1;
     }
     return 0;
 }
 
 void PortSramSyncIfDirty(void) {
+    SaveGuardTell();
     (void)SramSyncCurrent();
 }
