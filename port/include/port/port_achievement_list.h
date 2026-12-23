@@ -17,4 +17,11 @@ int PortAchievementsListGet(int index, PortAchievementInfo* out);
 int PortRecomListCount(void);
 int PortRecomListGet(int index, PortAchievementInfo* out, int* badgeIndex);
 int PortRebelRecomListGet(int index, PortAchievementInfo* out, int* badgeIndex);
+/* The other lists (achievements/ra_sections.h), by section number; 0 while a list has no data. */
+int PortSectionListCount(int section);
+int PortSectionListGet(int section, int index, PortAchievementInfo* out, int* badgeIndex);
+const char* PortSectionName(int section, int language);
+const char* PortSectionNote(int section, int language);
+int PortSectionIsRecom(int section);
+int PortAchievementListStep(int list, int dir); /* the menu's next list: 0..3 as sAchievementList, -n section n */
 #endif

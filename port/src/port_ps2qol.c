@@ -30,6 +30,12 @@ static int Rank(int difficulty) {
 /* The lowest difficulty the game being played has had since New Game (kept per save file): Re:CoM achievements
    that need Proud count only if the whole game was played on it, whatever it is set to at the end. */
 static int sRunRank = 1;
+int PortRecomRankNow(void) { return Rank(gPortConfig.ps2Difficulty); }
+
+/* port_achievements_sections.inc: the mark special achievement lists need */
+void PortRunStarted(int recom, int rank);
+void PortRunSaved(void);
+void PortRunLoaded(void);
 
 int PortRecomRunRank(void) {
     int now = Rank(gPortConfig.ps2Difficulty);
@@ -41,6 +47,7 @@ int PortRecomRunRank(void) {
 void PortRecomSetActive(int active) {
     sActive = active != 0;
     sRunRank = Rank(gPortConfig.ps2Difficulty); /* New Game: the run starts here */
+    PortRunStarted(sActive, sRunRank);
 }
 
 /* Re:Chain of Memories difficulty changes only damage: Beginner scales damage
@@ -149,6 +156,7 @@ void PortSetQolButtons(int on) {
 /* save.c: the game wrote save file `file` (-1: the quick save). */
 void PortRecomSaved(int file) {
     int v;
+    PortRunSaved();
     Load();
     v = 1 | (sActive ? 2 : 0) | (SDL_clamp(gPortConfig.ps2Difficulty, 0, 2) << 2) | (gPortConfig.hdText ? 16 : 0)
         | (PortQolButtons() ? 32 : 0) | RECOM_INDIVIDUAL
@@ -168,6 +176,7 @@ void PortRecomLoaded(int file) {
     int v;
     void PortScenesFromGame(void);
     PortScenesFromGame(); /* the scene gallery: what this game has already seen */
+    PortRunLoaded();
     Load();
     v = sTable[Key(file)];
     PortLog("recom: loaded file %d (bank %d): %s", file, gPortConfig.saveBank,

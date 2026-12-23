@@ -964,6 +964,23 @@ void StoreMapFloorState() {
     gGameState.floors[gGameState.floor].eventStep = gMapFloorState.eventStep;
 }
 
+#ifdef PLATFORM_PC
+/* A floor's flags (enum FloorFlag) and world, the current one's as they are now: gGameState.floors only gets its
+   flags when the floor is left. (port_achievements_sections.inc) */
+unsigned PortFloorFlags(int floor, int* world) {
+    if (floor < 0 || floor >= 13) {
+        *world = 0;
+        return 0;
+    }
+    if (floor == gGameState.floor) {
+        *world = gMapFloorState.world;
+        return gMapFloorState.flags;
+    }
+    *world = gGameState.floors[floor].world;
+    return gGameState.floors[floor].flags;
+}
+#endif
+
 void InitStartFloor(u8 floor, u8 world) {
     GoToFloor(floor);
     SetFloorWorld(world);

@@ -101,6 +101,8 @@ def main():
                       *ROOT.joinpath('port/achievements').glob('*.h'),
                       ROOT / 'port/achievements/offline_achievements.c',
                       ROOT / 'port/achievements/official_set_eu.inc',
+                      ROOT / 'port/achievements/ra_sections.inc',
+                      *ROOT.joinpath('port/achievements/ra_sets').glob('*.inc'),
                       *ROOT.joinpath('port/android/native').glob('*.h'), work / 'web_sjis.h'])
     header_hash = hashlib.sha256()
     for path in headers:

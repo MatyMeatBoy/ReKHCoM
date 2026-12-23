@@ -11,6 +11,7 @@
 #include "port/port.h"
 #include "port/port_ui.h"
 #include "game_state.h"
+#include "player_progression.h"
 #include "mode.h"
 #include "../achievements/offline_achievements.c"
 /* the language of the official set's text (index into KhOfficialAchievement.text) */
@@ -179,6 +180,7 @@ static void RebelStart(void) {
 }
 
 int PortEventId(void); /* mode_event.c */
+#include "port_achievements_sections.inc"
 #include "port_achievements_recom.inc"
 #include "port_achievement_list.inc"
 
@@ -201,6 +203,7 @@ void PortAchievementsInit(void) {
             rc_runtime_activate_achievement(&sRebelRuntime, KhOfficialAt(i)->id, KhOfficialAt(i)->definition, NULL, 0) == RC_OK)
             sRebelReady++;
     RecomInit();
+    SectionsInit();
 #endif
 #ifdef PORT_RETROACHIEVEMENTS
     /* Official set (EU cartridge): evaluated from the port's memory as the
@@ -382,6 +385,7 @@ void PortAchievementsFrame(void) {
     }
     /* a game of the Re:CoM version earns the Re:CoM list instead; the official one (and the account) waits */
     recom = gPortConfig.ps2Mode && PortRecomActive();
+    RunFrame();
     if (recom && !sInvalidated && sPauseNotice == 0 && sStarted)
         sPauseNotice = 1;
     PauseNoticeFrame();
@@ -421,8 +425,10 @@ void PortAchievementsFrame(void) {
     }
     RecomFrame(recom && (evaluate || (sRebel && !PortUiActive() &&
         (gCurrentMode == &gModeMapFld || gCurrentMode == &gModeBattle || sStarted))), sRebel);
+    SectionsFrame(evaluate, sRebel && !PortUiActive(), recom);
     if (!PortUiActive()) {
         RecomNoticesFrame();
+        SectionsNoticesFrame();
         int i, account = 0, spanish;
 #ifdef PORT_RETROACHIEVEMENTS
         /* signed in: RetroAchievements' own notice announces it; here it is only kept */

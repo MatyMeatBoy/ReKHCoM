@@ -1,0 +1,264 @@
+{
+ "333865": {
+  "rule": "boss",
+  "a": "BATTLE_GUARD_ARMOR",
+  "who": "sora",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333866": {
+  "rule": "boss",
+  "a": "BATTLE_AXEL_1",
+  "who": "sora",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333867": {
+  "rule": "boss",
+  "a": "BATTLE_JAFAR",
+  "who": "sora",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333868": {
+  "rule": "boss",
+  "a": "BATTLE_HADES",
+  "who": "sora",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333869": {
+  "rule": "boss",
+  "a": "BATTLE_TRICKMASTER",
+  "who": "sora",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333870": {
+  "rule": "boss",
+  "a": "BATTLE_OOGIE_BOOGIE",
+  "who": "sora",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333871": {
+  "rule": "boss",
+  "a": "BATTLE_PARASITE_CAGE",
+  "who": "sora",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333872": {
+  "rule": "boss",
+  "a": "BATTLE_LARXENE_1",
+  "who": "sora",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333873": {
+  "rule": "boss",
+  "a": "BATTLE_URSULA",
+  "who": "sora",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333874": {
+  "rule": "boss",
+  "a": "BATTLE_RIKU_1",
+  "who": "sora",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333875": {
+  "rule": "boss",
+  "a": "BATTLE_HOOK",
+  "who": "sora",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333886": {
+  "rule": "boss",
+  "a": "BATTLE_DRAGON_MALEFICENT",
+  "who": "sora",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333876": {
+  "rule": "boss",
+  "a": "BATTLE_RIKU_2",
+  "who": "sora",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333877": {
+  "rule": "boss",
+  "a": "BATTLE_VEXEN_1",
+  "who": "sora",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333878": {
+  "rule": "boss",
+  "a": "BATTLE_VEXEN_2",
+  "who": "sora",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333879": {
+  "rule": "boss",
+  "a": "BATTLE_RIKU_3",
+  "who": "sora",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333880": {
+  "rule": "boss",
+  "a": "BATTLE_DARKSIDE",
+  "who": "sora",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333881": {
+  "rule": "boss",
+  "a": "BATTLE_RIKU_4",
+  "who": "sora",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333882": {
+  "rule": "boss",
+  "a": "BATTLE_LARXENE_2",
+  "who": "sora",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333883": {
+  "rule": "boss",
+  "a": "BATTLE_AXEL_2",
+  "who": "sora",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333884": {
+  "rule": "boss",
+  "a": "BATTLE_MARLUXIA",
+  "who": "sora",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333885": {
+  "rule": "boss",
+  "a": "BATTLE_MARLUXIA_2",
+  "who": "sora",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333887": {
+  "rule": "boss",
+  "a": "BATTLE_DRAGON_MALEFICENT",
+  "who": "riku",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333888": {
+  "rule": "boss",
+  "a": "BATTLE_JAFAR",
+  "who": "riku",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333889": {
+  "rule": "boss",
+  "a": "BATTLE_PARASITE_CAGE",
+  "who": "riku",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333890": {
+  "rule": "boss",
+  "a": "BATTLE_VEXEN_3",
+  "who": "riku",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333891": {
+  "rule": "boss",
+  "a": "BATTLE_HOOK",
+  "who": "riku",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333892": {
+  "rule": "boss",
+  "a": "BATTLE_GUARD_ARMOR",
+  "who": "riku",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333893": {
+  "rule": "boss",
+  "a": "BATTLE_RIKU_5",
+  "who": "riku",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333894": {
+  "rule": "boss",
+  "a": "BATTLE_URSULA",
+  "who": "riku",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333895": {
+  "rule": "boss",
+  "a": "BATTLE_HADES",
+  "who": "riku",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333896": {
+  "rule": "boss",
+  "a": "BATTLE_TRICKMASTER",
+  "who": "riku",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333897": {
+  "rule": "boss",
+  "a": "BATTLE_OOGIE_BOOGIE",
+  "who": "riku",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333898": {
+  "rule": "boss",
+  "a": "BATTLE_LEXAEUS",
+  "who": "riku",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333899": {
+  "rule": "boss",
+  "a": "BATTLE_DARKSIDE",
+  "who": "riku",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333900": {
+  "left_out": "Zexion is not fought in the GBA game this version runs on"
+ },
+ "333901": {
+  "rule": "boss",
+  "a": "BATTLE_RIKU_6",
+  "who": "riku",
+  "rank": "proud",
+  "max_level": 1
+ },
+ "333902": {
+  "rule": "boss",
+  "a": "BATTLE_ANSEM_2",
+  "who": "riku",
+  "rank": "proud",
+  "max_level": 1
+ }
+}

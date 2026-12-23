@@ -1,5 +1,5 @@
 static int sAchievementChoice, sAchievementScroll, sAchievementView;
-static int sAchievementList; /* 0 official, 1 Re:CoM, 2 Rebel CoM, 3 Rebel Re:CoM (from Cheats) */
+static int sAchievementList; /* 0 official, 1 Re:CoM, 2 Rebel CoM, 3 Rebel Re:CoM (from Cheats), -n section n (ra_sections.h) */
 int PortRebelEarned(int index);
 int PortRecomActive(void);
 /* The set's badges: assets/achievements/badges.png, one atlas (10 per row in
@@ -52,7 +52,7 @@ static void AchievementMenuBadge(const PortAchievementInfo* info, int index, int
         if (info->state != 1) r = g = b = (r * 77 + g * 150 + b * 29) >> 8;
         Pixel(x + px, y + py, 0xFF000000u | r << 16 | g << 8 | b);
     }
-    if (sAchievementList && kMenuRecomFrame / 10 < sAchievementAtlasRows) {
+    if ((sAchievementList > 0 || PortSectionIsRecom(-sAchievementList)) && kMenuRecomFrame / 10 < sAchievementAtlasRows) {
         /* the Re:CoM list's gold filigree around the badge: its cell drawn at 80 px (1.25x), solid where it shows */
         for (py = 0; py < 80; ++py) for (px = 0; px < 80; ++px) {
             const unsigned char* p = sAchievementAtlas +
@@ -70,9 +70,11 @@ static void AchievementMenuBadge(const PortAchievementInfo* info, int index, int
 /* Read-only, portable list inside Options. Account controls stay in launcher. */
 /* the list shown, row i: its text and badge (-1 none) */
 static int AchievementMenuCount(void) {
+    if (sAchievementList < 0) return PortSectionListCount(-sAchievementList);
     return (sAchievementList == 1 || sAchievementList == 3) ? PortRecomListCount() : PortAchievementsListCount();
 }
 static int AchievementMenuGet(int i, PortAchievementInfo* info, int* badge) {
+    if (sAchievementList < 0) return PortSectionListGet(-sAchievementList, i, info, badge);
     if (sAchievementList == 1) return PortRecomListGet(i, info, badge);
     if (sAchievementList >= 2) { /* the official set, as Rebel mode earned it */
         int ok = sAchievementList == 3 ? PortRebelRecomListGet(i, info, badge) : PortAchievementsListGet(i, info);
@@ -147,12 +149,12 @@ static int AchievementMenuInput(const SDL_Event* ev) {
         /* L2 / R2 change the list too (user 25/10): once per press */
         int t = ev->gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, was = sAchievementTriggerHeld[t];
         sAchievementTriggerHeld[t] = KhPadAxisHeld(ev->gaxis.value, 0, was);
-        if (sAchievementTriggerHeld[t] && !was) list = 1;
+        if (sAchievementTriggerHeld[t] && !was) list = t ? 1 : -1;
     }
     if (back && sAchievementList >= 2) { sPage = PAGE_CHEATS; sCursor = ITEM_CHEAT_REBEL_LIST; sScroll = 0; return 1; }
     if (back) { sPage = PAGE_MAIN; sCursor = ITEM_ACHIEVEMENTS_MENU; sScroll = 0; return 1; }
     if (list && PortRecomListCount() > 0) {
-        sAchievementList = sAchievementList >= 2 ? (sAchievementList == 2 ? 3 : 2) : !sAchievementList;
+        sAchievementList = PortAchievementListStep(sAchievementList, list);
         sAchievementChoice = sAchievementScroll = 0;
     }
     if (filter) { sAchievementView = Wrap(sAchievementView + filter, 3); sAchievementChoice = sAchievementScroll = 0; }
@@ -208,7 +210,7 @@ static void DrawAchievementMenu(int l, int width, int height) {
     int x = game ? 22 : 10, right = width - (game ? 8 : 10), pitch = game ? ROW_PITCH : 16, above = game ? ROW_ABOVE : 0;
     int inset = game ? ROW_INSET : 4, line1 = game ? 18 : MENU_TOP + 2, line2 = line1 + 13, top = line2 + (game ? 19 : 15);
     /* the badge at the bottom right, over the help's line; the other lists' badges carry a frame eight pixels wider */
-    int frame = sAchievementList ? 8 : 0, badgeX = right - 64 - frame, badgeY = height - HELP_BAR - 3 - 64 - frame;
+    int frame = sAchievementList > 0 || PortSectionIsRecom(-sAchievementList) ? 8 : 0, badgeX = right - 64 - frame, badgeY = height - HELP_BAR - 3 - 64 - frame;
     int rows = SDL_max(1, (badgeY - frame - 3 - (top - above) + (pitch - 16)) / pitch), i, y;
     PortAchievementInfo info;
     char text[160];
@@ -216,7 +218,7 @@ static void DrawAchievementMenu(int l, int width, int height) {
     else Fill(0, 0, width, height, MENU_PAPER);
     DrawText(sLabels[ITEM_ACHIEVEMENTS_MENU][l], game ? 8 : x, MENU_TITLE_Y, MENU_INK, MENU_EDGE);
     /* which list and which of its rows: each between the two buttons that change it */
-    SDL_snprintf(text, sizeof(text), lists ? B_L2 " %s " B_R2 : "%s", kLists[sAchievementList & 3][l]);
+    SDL_snprintf(text, sizeof(text), lists ? B_L2 " %s " B_R2 : "%s", sAchievementList < 0 ? PortSectionName(-sAchievementList, l) : kLists[sAchievementList][l]);
     DrawText(text, x, line1, MENU_INK, MENU_EDGE);
     SDL_snprintf(text, sizeof(text), B_L1 " %s " B_R1, kFilters[sAchievementView][l]);
     DrawText(text, x, line2, MENU_INK, MENU_EDGE);
@@ -242,7 +244,7 @@ static void DrawAchievementMenu(int l, int width, int height) {
     }
     if (!count) DrawText(kEmpty[l], x + 16, top, MENU_DIM, MENU_PAPER);
     if (count) {
-        const char* note = sAchievementList >= 2 ? kNoteCheats[l] : sAchievementList ? kNoteRecom[l] : kNoteSet[l];
+        const char* note = sAchievementList < 0 ? PortSectionNote(-sAchievementList, l) : sAchievementList >= 2 ? kNoteCheats[l] : sAchievementList ? kNoteRecom[l] : kNoteSet[l];
         int badge, room = badgeX - frame - 8 - x, noteH, textH;
         AchievementMenuGet(indices[sAchievementChoice], &info, &badge);
         AchievementMenuBadge(&info, badge, badgeX, badgeY);

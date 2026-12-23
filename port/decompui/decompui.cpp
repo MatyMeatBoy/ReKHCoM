@@ -75,6 +75,7 @@ namespace fs = std::filesystem;
 #include "card_table.h"
 #include "../achievements/ra_client.h"
 #include "../achievements/offline_achievements.h"
+#include "../achievements/ra_sections.h"
 #include "../achievements/toast_layout.h"
 
 #include "../include/port/port_version.h"

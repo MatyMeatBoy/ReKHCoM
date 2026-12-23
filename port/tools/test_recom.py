@@ -17,6 +17,9 @@ void PortVideoApplyConfig(void) {}
 void PortLog(const char* fmt, ...) {}
 int PortCheatDamage(int damage, int player) { (void)player; return damage; } /* cheats module not linked: neutral */
 void PortScenesFromGame(void) {} /* scene gallery not linked */
+void PortRunStarted(int recom, int rank) { (void)recom; (void)rank; } /* achievements not linked */
+void PortRunSaved(void) {}
+void PortRunLoaded(void) {}
 int PortScaleDamage(int damage, int player);
 int PortFastText(void);
 void PortRecomSaved(int file);
