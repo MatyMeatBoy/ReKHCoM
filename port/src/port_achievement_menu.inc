@@ -165,80 +165,91 @@ static int AchievementMenuInput(const SDL_Event* ev) {
     if (move || filter || list) sMenuLightStart = MenuLightNow();
     return 1;
 }
-static void AchievementMenuText(const char* text, int x, int y, int right, uint32_t colour) {
-    while (*text) {
-        int code = NextChar(&text), advance = GlyphWidth(code);
-        if (x + advance > right - 10 && *text) { DrawText("...", x, y, colour, MENU_EDGE); return; }
-        DrawGlyph(code, x, y, colour, MENU_EDGE); x += advance;
-    }
+static void AchievementMenuText(const char* text, int x, int y, int right, uint32_t colour, uint32_t edge) {
+    DrawClipped(text, x, y, right, colour, edge);
 }
 static void DrawAchievementMenu(int l, int width, int height) {
-    static const char* const filters[2][3] = {{"All", "Locked", "Unlocked"}, {"Todos", "No conseguidos", "Conseguidos"}};
-    int indices[256], earned, count = AchievementMenuRows(indices, &earned), es = l == LANG_ES;
-    int x = GameLook() ? 22 : 10, top = MENU_TOP + 25, rows = SDL_max(1, (height - top - 94) / 16), i, y;
-    int right = width - 10;
+    static const char* const kFilters[3][LANG_COUNT] = {
+        { "All", "Tous", "Alle", "Tutti", "Todos", "すべて" },
+        { "Still to earn", "À obtenir", "Noch offen", "Da ottenere", "Por conseguir", "まだ" },
+        { "Earned", "Obtenus", "Erhalten", "Ottenuti", "Conseguidos", "クリア" } };
+    static const char* const kStates[2][LANG_COUNT] = {
+        { "Not yet", "Pas encore", "Noch nicht", "Non ancora", "Pendiente", "まだ" },
+        { "Earned", "Obtenu", "Erhalten", "Ottenuto", "Conseguido", "クリア" } };
+    static const char* const kLists[4][LANG_COUNT] = {
+        { "Chain of Memories", "Chain of Memories", "Chain of Memories", "Chain of Memories", "Chain of Memories", "Chain of Memories" },
+        { "Re:Chain of Memories", "Re:Chain of Memories", "Re:Chain of Memories", "Re:Chain of Memories", "Re:Chain of Memories", "Re:Chain of Memories" },
+        { "Rebel mode: CoM", "Mode rebelle : CoM", "Rebellen-Modus: CoM", "Modalità ribelle: CoM", "Modo rebelde: CoM", "反逆モード: CoM" },
+        { "Rebel mode: Re:CoM", "Mode rebelle : Re:CoM", "Rebellen-Modus: Re:CoM", "Modalità ribelle: Re:CoM", "Modo rebelde: Re:CoM", "反逆モード: Re:CoM" } };
+    static const char* const kEmpty[LANG_COUNT] = { "None here", "Aucun ici", "Hier keine", "Nessuno qui", "No hay ninguno", "ありません" };
+    static const char* const kHelp[LANG_COUNT] = { B_UD " Select   " B_NO " Back", B_UD " Choisir   " B_NO " Retour",
+        B_UD " Wählen   " B_NO " Zurück", B_UD " Scegli   " B_NO " Indietro", B_UD " Elegir   " B_NO " Volver",
+        B_UD " 選択   " B_NO " 戻る" };
+    static const char* const kNoteCheats[LANG_COUNT] = { "Earned with cheats: they stay on this device.",
+        "Obtenus avec des codes : ils restent sur cet appareil.", "Mit Cheats erhalten: Sie bleiben auf diesem Gerät.",
+        "Ottenuti con i trucchi: restano su questo dispositivo.", "Con trucos: se quedan en este equipo.",
+        "チートつき。このきかいだけにのこります。" };
+    static const char* const kNoteRecom[LANG_COUNT] = { "From Re:CoM games: they stay on this device.",
+        "Des parties Re:CoM : ils restent sur cet appareil.", "Aus Re:CoM-Spielen: Sie bleiben auf diesem Gerät.",
+        "Delle partite Re:CoM: restano su questo dispositivo.", "De partidas Re:CoM: se quedan en este equipo.",
+        "Re:CoMのもの。このきかいだけにのこります。" };
+#ifdef VERSION_EU
+    static const char* const kNoteSet[LANG_COUNT] = { "Earned as you play, with or without a RetroAchievements account.",
+        "Obtenus en jouant, avec ou sans compte RetroAchievements.", "Beim Spielen erhalten, mit oder ohne RetroAchievements-Konto.",
+        "Si ottengono giocando, con o senza account RetroAchievements.", "Se consiguen al jugar, con o sin cuenta de RetroAchievements.",
+        "あそぶともらえます。" };
+#else
+    static const char* const kNoteSet[LANG_COUNT] = { "The official set is for the European version.",
+        "La liste officielle est celle de la version européenne.", "Die offizielle Liste gilt für die europäische Version.",
+        "La lista ufficiale è per la versione europea.", "La lista oficial es de la versión europea.",
+        "こうしきのリストはヨーロッパばんのものです。" };
+#endif
+    int indices[256], earned, count = AchievementMenuRows(indices, &earned), game = GameLook(), lists = PortRecomListCount() > 0;
+    int x = game ? 22 : 10, right = width - (game ? 8 : 10), pitch = game ? ROW_PITCH : 16, above = game ? ROW_ABOVE : 0;
+    int inset = game ? ROW_INSET : 4, line1 = game ? 18 : MENU_TOP + 2, line2 = line1 + 13, top = line2 + (game ? 19 : 15);
+    /* the badge at the bottom right, over the help's line; the other lists' badges carry a frame eight pixels wider */
+    int frame = sAchievementList ? 8 : 0, badgeX = right - 64 - frame, badgeY = height - HELP_BAR - 3 - 64 - frame;
+    int rows = SDL_max(1, (badgeY - frame - 3 - (top - above) + (pitch - 16)) / pitch), i, y;
     PortAchievementInfo info;
     char text[160];
-    if (GameLook()) GameBackdrop(width, height, width);
+    if (game) GameBackdrop(width, height, 14 + TextWidth(sLabels[ITEM_ACHIEVEMENTS_MENU][l]));
     else Fill(0, 0, width, height, MENU_PAPER);
-    const char* title = sAchievementList == 3 ? (es ? "Logros · Rebelde Re:CoM" : "Achievements · Rebel Re:CoM")
-             : sAchievementList == 2 ? (es ? "Logros · Rebelde CoM" : "Achievements · Rebel CoM")
-             : sAchievementList ? (es ? "Logros · Re:Chain of Memories" : "Achievements · Re:Chain of Memories")
-                              : (es ? "Logros · Chain of Memories" : "Achievements · Chain of Memories");
-    if (PortRecomListCount() > 0) {
-        int left = DrawText("L2 < ", x, MENU_TITLE_Y, MENU_RED_DARK, MENU_EDGE);
-        int end = right - TextWidth(" > R2");
-        AchievementMenuText(title, left, MENU_TITLE_Y, end, MENU_INK);
-        DrawText(" > R2", end, MENU_TITLE_Y, MENU_RED_DARK, MENU_EDGE);
-    } else {
-        AchievementMenuText(title, x, MENU_TITLE_Y, right, MENU_INK);
-    }
-    SDL_snprintf(text, sizeof(text), "%d/%d    L < %s > R", earned, AchievementMenuCount(), filters[es][sAchievementView]);
-    AchievementMenuText(text, x, MENU_TOP + 2, right, MENU_RED_DARK);
+    DrawText(sLabels[ITEM_ACHIEVEMENTS_MENU][l], game ? 8 : x, MENU_TITLE_Y, MENU_INK, MENU_EDGE);
+    /* which list and which of its rows: each between the two buttons that change it */
+    SDL_snprintf(text, sizeof(text), lists ? B_L2 " %s " B_R2 : "%s", kLists[sAchievementList & 3][l]);
+    DrawText(text, x, line1, MENU_INK, MENU_EDGE);
+    SDL_snprintf(text, sizeof(text), B_L1 " %s " B_R1, kFilters[sAchievementView][l]);
+    DrawText(text, x, line2, MENU_INK, MENU_EDGE);
+    SDL_snprintf(text, sizeof(text), "%d/%d", earned, AchievementMenuCount());
+    DrawText(text, right - inset - TextWidth(text), line2, MENU_RED_DARK, MENU_EDGE);
     if (sAchievementChoice >= count) sAchievementChoice = SDL_max(0, count - 1);
     if (sAchievementChoice < sAchievementScroll) sAchievementScroll = sAchievementChoice;
     if (sAchievementChoice >= sAchievementScroll + rows) sAchievementScroll = sAchievementChoice - rows + 1;
-    for (i = sAchievementScroll, y = top; i < count && i < sAchievementScroll + rows; ++i, y += 16) {
-        int selected = i == sAchievementChoice;
+    if (game && sAchievementScroll > 0) MiniArrow(width - 14, 2, 0, MENU_RED_DARK);
+    if (game && sAchievementScroll + rows < count) MiniArrow(width - 14, height - 9, 1, MENU_RED_DARK);
+    for (i = sAchievementScroll, y = top; i < count && i < sAchievementScroll + rows; ++i, y += pitch) {
+        int selected = i == sAchievementChoice, on, stateX;
+        const char* state;
         AchievementMenuGet(indices[i], &info, NULL);
+        on = info.state == 1;
+        state = kStates[info.state != 0][l];
         MenuBar(x, y, right - x, selected);
-        /* A filled red mark denotes earned; grey remains locked/unknown. */
-        Fill(x + 2, y + 1, 7, 7, info.state == 1 ? MENU_RED : MENU_GREY);
-        SDL_snprintf(text, sizeof(text), "%s", info.state ? (es ? "Conseguido" : "Unlocked") : (es ? "No conseguido" : "Locked"));
-        DrawText(text, right - TextWidth(text) - 4, y - 2, info.state == 1 ? MENU_RED_DARK : MENU_DIM, MENU_EDGE);
-        AchievementMenuText(info.title, x + 16, y - 2, right - TextWidth(text) - 12, info.state == 1 ? MENU_INK : MENU_DIM);
+        if (!game) /* a filled red mark denotes earned; grey remains locked/unknown */
+            Fill(x + 2, y + 1, 7, 7, on ? MENU_RED : MENU_GREY);
+        stateX = right - inset - TextWidth(state);
+        DrawText(state, stateX, y - 2, on && !(game && selected) ? MENU_RED_DARK : RowInk(selected, on), RowEdge(selected));
+        AchievementMenuText(info.title, x + 16, y - 2, stateX - 8, RowInk(selected, on), RowEdge(selected));
     }
-    if (!count) DrawText(es ? "Sin resultados" : "No matches", x + 16, top, MENU_DIM, MENU_PAPER);
+    if (!count) DrawText(kEmpty[l], x + 16, top, MENU_DIM, MENU_PAPER);
     if (count) {
-        const char* p;
-        int dx = x, dy = height - 88;
-        int descriptionRight = right - 76;
-        int badge;
+        const char* note = sAchievementList >= 2 ? kNoteCheats[l] : sAchievementList ? kNoteRecom[l] : kNoteSet[l];
+        int badge, room = badgeX - frame - 8 - x, noteH, textH;
         AchievementMenuGet(indices[sAchievementChoice], &info, &badge);
-        AchievementMenuBadge(&info, badge, right - 64, height - 88);
-        p = info.description;
-        while (*p && dy < height - 25) {
-            int code = NextChar(&p), advance = GlyphWidth(code);
-            if (dx + advance > descriptionRight) { dx = x; dy += 11; }
-            if (dy >= height - 25) break;
-            DrawGlyph(code, dx, dy, MENU_INK, MENU_EDGE); dx += advance;
-        }
+        AchievementMenuBadge(&info, badge, badgeX, badgeY);
+        textH = DrawWrapped(info.description, x, badgeY, room, MENU_INK, 1) * 11;
+        noteH = DrawWrapped(note, 0, 0, room, 0, 0) * 11;
+        if (textH + noteH <= height - HELP_BAR - 2 - badgeY)
+            DrawWrapped(note, x, height - HELP_BAR - 2 - noteH, room, MENU_DIM, 1);
     }
-    {
-#ifdef VERSION_EU
-        const char* note = sAchievementList >= 2 ? (es ? "Con trucos; solo en este equipo, nunca en RetroAchievements" :
-                                                       "With cheats; on this device only, never on RetroAchievements")
-                         : sAchievementList ? (es ? "Partidas Re:CoM; solo en este equipo, nunca en línea" :
-                                                    "Re:CoM games; kept on this device, never online")
-                         : es ? "Se consiguen al jugar, con o sin cuenta de RetroAchievements" :
-                                "Earned as you play, with or without a RetroAchievements account";
-#else
-        const char* note = es ? "El set oficial es de la versión europea" : "The official set is for the European version";
-#endif
-        AchievementMenuText(note, x, height - 22, right, MENU_DIM);
-    }
-    AchievementMenuText(PortRecomListCount() > 0 ? (es ? "Arriba/abajo  L/R: filtro  Y/L2/R2: CoM/Re:CoM  B: volver"
-                                                        : "Up/down  L/R: filter  Y/L2/R2: CoM/Re:CoM  B: back")
-                        : es ? "Arriba/abajo: lista  L/R: filtro  B: volver" : "Up/down: list  L/R: filter  B: back",
-        x, height - 11, right, MENU_DIM);
+    DrawHelp(kHelp[l], x, width, height);
 }

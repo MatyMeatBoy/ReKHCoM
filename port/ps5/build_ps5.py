@@ -41,9 +41,9 @@ PORT_PATCHES = {
                   # the MMPX 3.2 filter: a row above Scanlines, off / on / on without edge blending (gPortMmpx, saved as mmpx=)
                   ('#include "port/port_ui.h"\n', '#include "port/port_ui.h"\nextern int gPortMmpx;\n'),
                   ('    ITEM_SCANLINES,\n', '    ITEM_MMPX,\n    ITEM_SCANLINES,\n'),
-                  ('    { "Scanlines", "Lignes de balayage",',
+                  ('    { "TV lines", "Lignes de télé",',
                    '    { "MMPX 3.2 filter", "Filtre MMPX 3.2", "MMPX-3.2-Filter", "Filtro MMPX 3.2", "Filtro MMPX 3.2", "MMPX 3.2フィルター" },\n'
-                   '    { "Scanlines", "Lignes de balayage",'),
+                   '    { "TV lines", "Lignes de télé",'),
                   ('        case ITEM_SCANLINES:\n            if (gPortConfig.scanlines == 0)',
                    '        case ITEM_MMPX: {\n'
                    '            static const char* const mmpx[3][LANG_COUNT] = {\n'

@@ -3,18 +3,22 @@
  * No texture filtering, device-specific remapping, or input side effects. */
 static void ControlBindingName(int binding, int l, char* out, size_t size) {
     if (binding >= PORT_PAD_RAW_BUTTON_BASE && binding < PORT_PAD_RAW_BUTTON_BASE + PORT_PAD_RAW_BUTTON_COUNT) {
-        SDL_snprintf(out, size, "Button %d", binding - PORT_PAD_RAW_BUTTON_BASE + 1);
+        static const char* const button[LANG_COUNT] = { "Button %d", "Bouton %d", "Taste %d", "Tasto %d", "Botón %d", "ボタン %d" };
+        SDL_snprintf(out, size, button[l], binding - PORT_PAD_RAW_BUTTON_BASE + 1);
         return;
     }
     if (binding >= PORT_PAD_RAW_AXIS_BASE && binding < PORT_PAD_RAW_AXIS_BASE + PORT_PAD_RAW_AXIS_COUNT * 2) {
         int encoded = binding - PORT_PAD_RAW_AXIS_BASE;
-        SDL_snprintf(out, size, "Axis %d%s", encoded / 2 + 1, (encoded & 1) ? "-" : "+");
+        static const char* const lever[LANG_COUNT] = { "Stick %d%s", "Stick %d%s", "Stick %d%s", "Levetta %d%s", "Palanca %d%s",
+                                                       "スティック %d%s" };
+        SDL_snprintf(out, size, lever[l], encoded / 2 + 1, (encoded & 1) ? "-" : "+");
         return;
     }
     if (binding >= PORT_PAD_RAW_HAT_BASE && binding <= PORT_PAD_BINDING_MAX) {
-        static const char* const directions[] = {"Up", "Right", "Down", "Left"};
+        static const char* const directions[] = { "↑", "→", "↓", "←" };
+        static const char* const cross[LANG_COUNT] = { "D-pad", "Croix", "Steuerkreuz", "Croce", "Cruceta", "じゅうじキー" };
         int encoded = binding - PORT_PAD_RAW_HAT_BASE;
-        SDL_snprintf(out, size, "Hat %d %s", encoded / 4 + 1, directions[encoded % 4]);
+        SDL_snprintf(out, size, "%s %s", cross[l], directions[encoded % 4]);
         return;
     }
     if (PortControllerBindingLabel(binding,out,size)) return;
@@ -41,7 +45,9 @@ static void ControlBindingName(int binding, int l, char* out, size_t size) {
 
 enum { CD_LT = SDL_GAMEPAD_BUTTON_COUNT, CD_RT, CD_COUNT };
 
+/* The drawing is of positions: a face button lights where it is on the pad in hand. */
 static int ControlDiagramRegion(int binding) {
+    if (binding >= 0 && binding < 4) return PortPadPhysicalFace(binding);
     if (binding >= PORT_PAD_AXIS_BASE) {
         int axis = (binding - PORT_PAD_AXIS_BASE) / 2;
         if (axis < 4) return axis < 2 ? SDL_GAMEPAD_BUTTON_LEFT_STICK : SDL_GAMEPAD_BUTTON_RIGHT_STICK;
@@ -64,6 +70,7 @@ static void ControlDiagramLabel(int ox, int oy, int scale, int x, int y, const c
             case 'X': bits = 0x5AAD; break; case 'Y': bits = 0x5A92; break;
             case 'L': bits = 0x4927; break; case 'R': bits = 0x6BAD; break;
             case 'T': bits = 0x7492; break; case 'S': bits = 0x788F; break;
+            case '1': bits = 026227; break; case '2': bits = 071747; break; case 'Z': bits = 071247; break;
             case '-': bits = 0x01C0; break; case '+': bits = 0x05D0; break;
         }
         for (int yy = 0; yy < 5; ++yy)
@@ -103,10 +110,11 @@ static void DrawControlDiagram(int x, int y, int w, int h) {
         {37,18,3,SDL_GAMEPAD_BUTTON_BACK}, {67,18,3,SDL_GAMEPAD_BUTTON_START},
         {52,18,4,SDL_GAMEPAD_BUTTON_GUIDE}
     };
-    static const struct { int x, id; const char* name; } tabs[] = {
-        {4,CD_LT,"LT"}, {22,SDL_GAMEPAD_BUTTON_LEFT_SHOULDER,"LB"},
-        {65,SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER,"RB"}, {83,CD_RT,"RT"}
+    static const struct { int x, id; const char* name[3]; } tabs[] = {
+        {4,CD_LT,{"L2","ZL","LT"}}, {22,SDL_GAMEPAD_BUTTON_LEFT_SHOULDER,{"L1","L","LB"}},
+        {65,SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER,{"R1","R","RB"}}, {83,CD_RT,{"R2","ZR","RT"}}
     };
+    int family = gPortConfig.controllerPrompts == 2 ? 1 : gPortConfig.controllerPrompts == 3 ? 2 : 0; /* as DrawIcon */
     unsigned lit[CD_COUNT] = {0};
     int scale = SDL_min(w / CONTROL_ART_W, h / HEIGHT);
     if (scale < 1) return;
@@ -146,7 +154,7 @@ static void DrawControlDiagram(int x, int y, int w, int h) {
         SDL_Gamepad* pad = count > 0 ? SDL_GetGamepadFromID(ids[0]) : NULL;
         if (pad) {
             for (int b = 0; b <= SDL_GAMEPAD_BUTTON_DPAD_RIGHT; ++b)
-                if (SDL_GetGamepadButton(pad, (SDL_GamepadButton)b)) lit[b] = 15;
+                if (SDL_GetGamepadButton(pad, (SDL_GamepadButton)b)) lit[ControlDiagramRegion(b)] = 15;
             for (int a = 0; a < SDL_GAMEPAD_AXIS_COUNT; ++a) {
                 int value = SDL_GetGamepadAxis(pad, (SDL_GamepadAxis)a);
                 if (SDL_abs(value) > 16000) {
@@ -187,6 +195,6 @@ static void DrawControlDiagram(int x, int y, int w, int h) {
         int on = lit[tabs[i].id] != 0;
         ControlDiagramRect(x,y,scale,tabs[i].x,0,17,7,on ? MENU_RED_DARK : 0xFF43343Cu);
         ControlDiagramRect(x,y,scale,tabs[i].x+1,1,15,5,on ? 0xFFCB563Du : 0xFF78626Bu);
-        ControlDiagramLabel(x,y,scale,tabs[i].x+5,1,tabs[i].name,0xFFFFF2CDu);
+        ControlDiagramLabel(x,y,scale,tabs[i].x+5,1,tabs[i].name[family],0xFFFFF2CDu);
     }
 }

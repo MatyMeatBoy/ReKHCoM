@@ -3729,6 +3729,11 @@ static void Present(int paced) {
             extern int PortUiHdSamples(int rects[2][4], int faces[2], const unsigned char** rgba, int* sw, int* sh);
             int rects[2][4], faces[2], sw = 0, sh = 0, n, i;
             const unsigned char* rgba = NULL;
+#if defined(_WIN32) && !defined(_WIN64)
+            /* SDL's 32-bit software stretch crashes here (its SSE code on a misaligned stack): the menu keeps its own */
+            const char* drawer = SDL_GetRendererName(sRenderer);
+            if (drawer && !SDL_strcmp(drawer, SDL_SOFTWARE_RENDERER)) n = 0; else
+#endif
             n = PortUiHdSamples(rects, faces, &rgba, &sw, &sh);
             if (n && !sSampleTex) {
                 sSampleTex = SDL_CreateTexture(sRenderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, sw, sh);

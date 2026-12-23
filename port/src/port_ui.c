@@ -419,12 +419,31 @@ static const char* const sMainZoom[LANG_COUNT] = {
     "Same as main zoom", "Comme le zoom principal", "Wie Hauptzoom",
     "Come zoom principale", "Igual al zoom principal", "通常ズームと同じ"
 };
+/* A button inside a text: one control byte, drawn as the button itself (DrawIcon), never as a letter. On a pad it is
+   the PlayStation symbol of the place where the bound button is; on a keyboard, the key. */
+#define UI_ICON 0x2000000
+#define B_OK "\001"     /* the bound A: accept */
+#define B_NO "\002"     /* the bound B: back */
+#define B_CARD_L "\003" /* the bound L and R of the game */
+#define B_CARD_R "\004"
+#define B_L1 "\005" /* the lists' fixed shoulders and triggers */
+#define B_R1 "\006"
+#define B_L2 "\016"
+#define B_R2 "\017"
+#define B_START "\020"
+#define B_SELECT "\021"
+#define B_UD "\022" /* the d-pad, up and down / left and right */
+#define B_LR "\023"
+#define B_BOUND "\024" /* then one byte, '@' + action: what that action is bound to on the pad */
+static int IconWidth(int code);
+static void DrawIcon(int code, int x, int y);
+
 static const char* const sLabels[ITEM_COUNT][LANG_COUNT] = {
     { "Gameplay", "Jeu", "Spiel", "Gioco", "Juego", "ゲーム" },
     { "One-button dodge roll", "Roulade en un bouton", "Ausweichrolle mit einer Taste", "Capriola con un tasto",
       "Voltereta con un botón", "ワンボタンドッジ" },
-    { "One-button stock (L+R)", "Réserve en un bouton (L+R)", "Vorrat mit einer Taste (L+R)",
-      "Accumulo con un tasto (L+R)", "Acumular con un botón (L+R)", "ワンボタンストック (L+R)" },
+    { "One-button stock (" B_CARD_L "+" B_CARD_R ")", "Réserve en un bouton (" B_CARD_L "+" B_CARD_R ")", "Vorrat mit einer Taste (" B_CARD_L "+" B_CARD_R ")",
+      "Accumulo con un tasto (" B_CARD_L "+" B_CARD_R ")", "Acumular con un botón (" B_CARD_L "+" B_CARD_R ")", "ワンボタンストック (" B_CARD_L "+" B_CARD_R ")" },
     { "Battle cards raised", "Cartes de combat relevées", "Kampfkarten angehoben", "Carte di battaglia rialzate",
       "Subir cartas en combate", "カードを上げる" },
     { "Invert card scrolling", "Inverser le défilement", "Kartenauswahl umkehren", "Inverti scorrimento carte",
@@ -440,15 +459,19 @@ static const char* const sLabels[ITEM_COUNT][LANG_COUNT] = {
     { "Fullscreen", "Plein écran", "Vollbild", "Schermo intero", "Pantalla completa", "フルスクリーン" },
     { "Fullscreen resolution", "Résolution plein écran", "Vollbild-Auflösung", "Risoluzione a schermo intero",
       "Resolución en pantalla completa", "フルスクリーン解像度" },
-    { "Vertical sync", "Synchro verticale", "Vertikale Synchronisation", "Sincronia verticale", "Sincronía vertical", "垂直同期" },
+    { "No screen tearing", "Image sans coupures", "Bild ohne Risse", "Immagine senza strappi", "Imagen sin cortes",
+      "がめんのずれをなくす" },
     { "Filter", "Filtre", "Filter", "Filtro", "Filtro", "フィルター" },
     { "TV lines", "Lignes de télé", "TV-Zeilen", "Linee TV", "Líneas de televisor", "スキャンライン" },
-    { "LCD pixel grid", "Grille LCD", "LCD-Pixelraster", "Griglia pixel LCD", "Cuadrícula LCD", "LCDピクセルグリッド" },
-    { "GBA LCD colours", "Couleurs LCD GBA", "GBA-LCD-Farben", "Colori LCD GBA", "Colores LCD GBA", "GBAカラー" },
+    /* LCD pixel grid */
+    { "Screen grid", "Trame d'écran", "Bildschirmraster", "Trama dello schermo", "Trama de pantalla", "えきしょうのあみめ" },
+    { "GBA screen colours", "Couleurs de l'écran GBA", "Farben wie am GBA", "Colori dello schermo GBA",
+      "Colores de la pantalla GBA", "GBAカラー" },
     { "Border", "Bordure", "Rahmen", "Cornice", "Borde", "わく" },
     { "Reset to a mode's defaults", "Réglages d'un mode", "Standard eines Modus", "Predefiniti di una modalità",
       "Restablecer según el modo", "モードの初期値に戻す" },
-    { "Show FPS", "Afficher FPS", "FPS anzeigen", "Mostra FPS", "Mostrar FPS", "FPS表示" },
+    { "Show frames per second", "Images par seconde", "Bilder pro Sekunde", "Fotogrammi al secondo",
+      "Ver imágenes por segundo", "FPS表示" },
     { "Audio", "Audio", "Audio", "Audio", "Audio", "サウンド" },
     { "Master volume", "Volume général", "Gesamtlautstärke", "Volume generale", "Volumen general", "全体の音量" },
     { "Music volume", "Volume musique", "Musiklautstärke", "Volume musica", "Volumen música", "音楽の音量" },
@@ -486,9 +509,8 @@ static const char* const sLabels[ITEM_COUNT][LANG_COUNT] = {
     { "Scene framing", "Cadrage des scènes", "Szenenausschnitt", "Inquadratura scene", "Encuadre de escenas", "シーンの表示" },
     { "Battle zoom", "Zoom en combat", "Kampfzoom", "Zoom battaglia", "Zoom en combate", "バトルズーム" },
     { "Audio filter", "Filtre audio", "Audiofilter", "Filtro audio", "Filtro de audio", "オーディオフィルター" },
-    { "Choose save slot at save points", "Choisir un emplacement aux points de sauvegarde",
-      "Speicherplatz am Speicherpunkt wählen", "Scegli uno slot ai punti di salvataggio",
-      "Elegir ranura en puntos de guardado", "セーブポイントでスロットを選択" },
+    { "Choose the slot when saving", "Choisir l'emplacement", "Speicherplatz auswählen", "Scegli lo slot al salvataggio",
+      "Elegir ranura al guardar", "セーブポイントでスロットを選択" },
     { "Moogle points notice", "Avis des points mog", "Mogry-Punkte anzeigen", "Avviso punti moguri",
       "Aviso de puntos moguri", "モーグリポイント通知" },
     { "Gold premium cards in decks", "Cartes premium dorées (decks)", "Goldene Premiumkarten (Decks)",
@@ -561,12 +583,14 @@ static const char* const sLabels[ITEM_COUNT][LANG_COUNT] = {
     { "Battle tutorial 1", "Tutoriel de combat 1", "Kampf-Tutorial 1", "Tutorial di battaglia 1", "Tutorial de combate 1", "バトルチュートリアル1" },
     { "Battle tutorial 2", "Tutoriel de combat 2", "Kampf-Tutorial 2", "Tutorial di battaglia 2", "Tutorial de combate 2", "バトルチュートリアル2" },
     { "Back", "Retour", "Zurück", "Indietro", "Volver", "戻る" },
-    { "A", "A", "A", "A", "A", "A" },
-    { "B", "B", "B", "B", "B", "B" },
-    { "L", "L", "L", "L", "L", "L" },
-    { "R", "R", "R", "R", "R", "R" },
-    { "Start", "Start", "Start", "Start", "Start", "Start" },
-    { "Select", "Select", "Select", "Select", "Select", "Select" },
+    /* the GBA's A, B, L, R, Start and Select, by what they do in the game */
+    { "Use card / Accept", "Jouer la carte / Valider", "Karte einsetzen / OK", "Usa carta / Conferma",
+      "Usar carta / Aceptar", "カードをつかう / 決定" },
+    { "Jump / Back", "Sauter / Retour", "Springen / Zurück", "Salta / Indietro", "Saltar / Volver", "ジャンプ / 戻る" },
+    { "Card to the left", "Carte de gauche", "Karte links", "Carta a sinistra", "Carta de la izquierda", "左のカード" },
+    { "Card to the right", "Carte de droite", "Karte rechts", "Carta a destra", "Carta de la derecha", "右のカード" },
+    { "Start", "Start", "Start", "Start", "Start", "スタート" },
+    { "Select", "Select", "Select", "Select", "Select", "セレクト" },
     { "Up", "Haut", "Oben", "Su", "Arriba", "上" },
     { "Down", "Bas", "Unten", "Giù", "Abajo", "下" },
     { "Left", "Gauche", "Links", "Sinistra", "Izquierda", "左" },
@@ -576,14 +600,13 @@ static const char* const sLabels[ITEM_COUNT][LANG_COUNT] = {
     { "Dodge roll / Place card", "Esquive / Placer la carte", "Ausweichen / Karte einfügen", "Schiva / Inserisci carta",
       "Esquivar / Colocar carta", "ドッジ / カードをいれる" },
     { "Return cards", "Rendre les cartes", "Karten zurückgeben", "Restituisci carte", "Devolver cartas", "カードを戻す" },
-    { "Restore defaults", "Restaurer par défaut", "Standard wiederherstellen", "Ripristina predefiniti", "Restaurar predeterminados", "初期値に戻す" },
+    { "Restore controls", "Rétablir les commandes", "Steuerung zurücksetzen", "Ripristina controlli", "Restablecer controles", "初期値に戻す" },
     { "Nintendo controller", "Manette Nintendo", "Nintendo-Controller", "Controller Nintendo", "Mando Nintendo", "ニンテンドーのコントローラー" },
-    { "Force Nintendo layout", "Forcer la disposition Nintendo", "Nintendo-Belegung erzwingen", "Forza disposizione Nintendo",
-      "Forzar mando Nintendo", "ニンテンドーの配置にこてい" },
-    { "Prompts (experimental)", "Boutons (expérimental)", "Tasten (experimentell)", "Pulsanti (sperimentale)",
-      "Indicaciones (experimental)", "ボタン表示（実験）" },
-    { "Confirm/cancel preset...", "Préréglage valider/retour...", "Bestätigen/Zurück-Vorgabe...", "Conferma/annulla...",
-      "Preset confirmar/cancelar...", "決定・キャンセルのプリセット..." },
+    { "Nintendo button order", "Boutons façon Nintendo", "Tasten wie bei Nintendo", "Tasti come Nintendo",
+      "Botones como en Nintendo", "ニンテンドーのならび" },
+    { "Button pictures", "Dessin des boutons", "Bild der Tasten", "Disegno dei tasti", "Dibujo de los botones", "ボタンのえ" },
+    { "Accept and back buttons", "Boutons valider et retour", "Tasten für OK und Zurück", "Tasti conferma e indietro",
+      "Botones aceptar y volver", "決定とキャンセルのボタン" },
     { "Back", "Retour", "Zurück", "Indietro", "Volver", "戻る" },
     { "Auto: as imported", "Auto : tel qu'importé", "Auto: wie importiert", "Auto: come importato", "Auto: como se importó", "自動: 取り込んだまま" },
     { "English voices", "Voix anglaises", "Englische Stimmen", "Voci inglesi", "Voces en inglés", "英語の音声" },
@@ -709,20 +732,20 @@ static const char* const sNgDescHdHud[LANG_COUNT] = {
     "HUDはゲームの上に表示されるもの（カード、HP、戦闘の文字、タイトルロゴ）で、Re:CoMのHDの絵になります。",
 };
 static const char* const sNgDescQol[LANG_COUNT] = {
-    "One button for the dodge roll and for stocking cards (L+R).",
-    "Un bouton pour la roulade et pour la réserve (L+R).",
-    "Eine Taste für Ausweichen und Vorrat (L+R).",
-    "Un tasto per la capriola e per l'accumulo (L+R).",
-    "Un botón para rodar y para acumular cartas (L+R).",
-    "ドッジロールとカードストック（L+R）を別のボタンで使う。",
+    "One button for the dodge roll and for stocking cards (" B_CARD_L "+" B_CARD_R ").",
+    "Un bouton pour la roulade et pour la réserve (" B_CARD_L "+" B_CARD_R ").",
+    "Eine Taste für Ausweichen und Vorrat (" B_CARD_L "+" B_CARD_R ").",
+    "Un tasto per la capriola e per l'accumulo (" B_CARD_L "+" B_CARD_R ").",
+    "Un botón para rodar y para acumular cartas (" B_CARD_L "+" B_CARD_R ").",
+    "ドッジロールとカードストック（" B_CARD_L "+" B_CARD_R "）を別のボタンで使う。",
 };
 static const char* const sNgDescStart[LANG_COUNT] = {
-    "Everything here can be changed later with START + SELECT.",
-    "Tout peut être changé plus tard avec START + SELECT.",
-    "Alles lässt sich später mit START + SELECT ändern.",
-    "Tutto si può cambiare in seguito con START + SELECT.",
-    "Todo se puede cambiar después con START + SELECT.",
-    "あとから START + SELECT で変更できます。",
+    "Everything here can be changed later with " B_START " + " B_SELECT ".",
+    "Tout peut être changé plus tard avec " B_START " + " B_SELECT ".",
+    "Alles lässt sich später mit " B_START " + " B_SELECT " ändern.",
+    "Tutto si può cambiare in seguito con " B_START " + " B_SELECT ".",
+    "Todo se puede cambiar después con " B_START " + " B_SELECT ".",
+    "あとから " B_START " + " B_SELECT " で変更できます。",
 };
 
 static const char* NewGameDescription(int item, int l) {
@@ -742,20 +765,40 @@ static const char* const sTitle[LANG_COUNT] = { "Options", "Options", "Optionen"
     "オプション",
 };
 static const char* const sHelp[LANG_COUNT] = {
-    "\xE2\x86\x91\xE2\x86\x93 Select   \xE2\x86\x90\xE2\x86\x92 Change   B Back",
-    "\xE2\x86\x91\xE2\x86\x93 Choisir   \xE2\x86\x90\xE2\x86\x92 Modifier   B Retour",
-    "\xE2\x86\x91\xE2\x86\x93 Wählen   \xE2\x86\x90\xE2\x86\x92 Ändern   B Zurück",
-    "\xE2\x86\x91\xE2\x86\x93 Scegli   \xE2\x86\x90\xE2\x86\x92 Cambia   B Indietro",
-    "\xE2\x86\x91\xE2\x86\x93 Elegir   \xE2\x86\x90\xE2\x86\x92 Cambiar   B Volver",
-    "\xE2\x86\x91\xE2\x86\x93 選択   \xE2\x86\x90\xE2\x86\x92 変更   B 戻る",
+    B_UD " Select   " B_LR " Change   " B_NO " Back",
+    B_UD " Choisir   " B_LR " Modifier   " B_NO " Retour",
+    B_UD " Wählen   " B_LR " Ändern   " B_NO " Zurück",
+    B_UD " Scegli   " B_LR " Cambia   " B_NO " Indietro",
+    B_UD " Elegir   " B_LR " Cambiar   " B_NO " Volver",
+    B_UD " 選択   " B_LR " 変更   " B_NO " 戻る",
 };
 static const char* const sHelpNg[LANG_COUNT] = {
-    "↑↓ Select   ←→ Change   A Start",
-    "↑↓ Choisir   ←→ Modifier   A Commencer",
-    "↑↓ Wählen   ←→ Ändern   A Beginnen",
-    "↑↓ Scegli   ←→ Cambia   A Inizia",
-    "↑↓ Elegir   ←→ Cambiar   A Comenzar",
-    "↑↓ 選択   ←→ 変更   A はじめる",
+    B_UD " Select   " B_LR " Change   " B_OK " Start",
+    B_UD " Choisir   " B_LR " Modifier   " B_OK " Commencer",
+    B_UD " Wählen   " B_LR " Ändern   " B_OK " Beginnen",
+    B_UD " Scegli   " B_LR " Cambia   " B_OK " Inizia",
+    B_UD " Elegir   " B_LR " Cambiar   " B_OK " Comenzar",
+    B_UD " 選択   " B_LR " 変更   " B_OK " はじめる",
+};
+static const char* const sHelpControls[LANG_COUNT] = {
+    B_LR " Controller or keyboard   " B_OK " Change   " B_NO " Back",
+    B_LR " Manette ou clavier   " B_OK " Modifier   " B_NO " Retour",
+    B_LR " Controller oder Tastatur   " B_OK " Ändern   " B_NO " Zurück",
+    B_LR " Controller o tastiera   " B_OK " Cambia   " B_NO " Indietro",
+    B_LR " Mando o teclado   " B_OK " Cambiar   " B_NO " Volver",
+    B_LR " コントローラー / キーボード   " B_OK " 変更   " B_NO " 戻る",
+};
+static const char* const sHelpCapture[2][LANG_COUNT] = { /* while a new button is awaited: keyboard, controller */
+    { "Esc: cancel   Delete: no key", "Échap : annuler   Suppr : aucune touche", "Esc: abbrechen   Entf: keine Taste",
+      "Esc: annulla   Canc: nessun tasto", "Esc: cancelar   Supr: sin tecla", "Esc: やめる   Delete: なし" },
+    { "Press the button you want to use", "Appuie sur le bouton à utiliser", "Drücke die gewünschte Taste",
+      "Premi il tasto che vuoi usare", "Pulsa el botón que quieras usar", "つかうボタンをおしてください" },
+};
+static const char* const sControlsTitle[2][LANG_COUNT] = {
+    { "Controls: keyboard", "Commandes : clavier", "Steuerung: Tastatur", "Controlli: tastiera", "Controles: teclado",
+      "コントロール: キーボード" },
+    { "Controls: controller", "Commandes : manette", "Steuerung: Controller", "Controlli: controller", "Controles: mando",
+      "コントロール: コントローラー" },
 };
 static const char* const sTitleHint[LANG_COUNT] = { "SELECT  OPTIONS", "SELECT  OPTIONS", "SELECT  OPTIONEN",
                                                     "SELECT  OPZIONI", "SELECT  OPCIONES",
@@ -846,8 +889,8 @@ static const char* const sAspect[PORT_ASPECT_COUNT][LANG_COUNT] = {
     { "4:3", "4:3", "4:3", "4:3", "4:3", "4:3" },
     { "GBA 3:2", "GBA 3:2", "GBA 3:2", "GBA 3:2", "GBA 3:2", "GBA 3:2" },
 };
-static const char* const sPressA[LANG_COUNT] = { "A: apply", "A : appliquer", "A: übernehmen", "A: applica",
-    "A: aplicar", "A: 決定" };
+static const char* const sPressA[LANG_COUNT] = { B_OK " Apply", B_OK " Appliquer", B_OK " Übernehmen", B_OK " Applica",
+    B_OK " Aplicar", B_OK " 決定" };
 static const char* const sIntegralReference[LANG_COUNT] = { "integer", "entière", "ganzzahlig", "intera", "íntegra", "せいすう" };
 static const char* const sDesktop[LANG_COUNT] = { "Desktop", "Bureau", "Desktop", "Desktop", "Escritorio",
     "デスクトップ",
@@ -910,6 +953,13 @@ static int NextChar(const char** s) {
     const unsigned char* p = (const unsigned char*)*s;
     uint32_t c = *p++;
 
+    if (c < 32 && c != '\t' && c != '\n' && c != '\r') { /* a button (B_OK...) */
+        int icon = UI_ICON | (int)c;
+        if (c == (uint32_t)(unsigned char)B_BOUND[0] && *p)
+            icon |= 0x100 | (*p++ - '@') << 16;
+        *s = (const char*)p;
+        return icon;
+    }
     if (c >= 0xE0 && p[0] && p[1]) {
         c = ((c & 15) << 12) | ((p[0] & 63) << 6) | (p[1] & 63);
         p += 2;
@@ -1117,6 +1167,8 @@ static void Rect(int x0, int y0, int w, int h, uint32_t c) {
 }
 
 static int GlyphWidth(int code) {
+    if (code & UI_ICON)
+        return IconWidth(code);
 #ifdef VERSION_JP
     if (code & JP_CHAR)
         return JP_ADVANCE;
@@ -1227,7 +1279,13 @@ static int DrawText(const char* s, int x, int y, uint32_t face, uint32_t shadow)
     sHdUiInText = 1;
     while (*s) {
         int c = NextChar(&s);
-        DrawGlyph(c, x, y, face, shadow);
+        if (c & UI_ICON) {
+            DrawIcon(c, x, y);
+            sHdUiRun++; /* what follows is a text of its own */
+            sHdUiInText = 1;
+        } else {
+            DrawGlyph(c, x, y, face, shadow);
+        }
         x += GlyphWidth(c);
     }
     sHdUiInText = 0;
@@ -1255,13 +1313,55 @@ int PortUiRenderTextLine(uint32_t* pixels, int width, int height, const char* te
             DrawText("...", x, 0, color, shadow);
             x += 9; break;
         }
-        DrawGlyph(code, x, 0, color, shadow); x += advance;
+        if (code & UI_ICON) DrawIcon(code, x, 0);
+        else DrawGlyph(code, x, 0, color, shadow);
+        x += advance;
     }
     sFb = previous; sFbW = previousW; sFbH = previousH;
     return x;
 }
 
 /* ---- values ------------------------------------------------------------------ */
+
+/* A key by the name written on it, in the game's language (SDL's own names are English). */
+static void UiKeyName(int key, int l, char* out, size_t size) {
+    static const struct { const char* sdl; const char* name[LANG_COUNT]; } names[] = {
+        { "Return", { "Enter", "Entrée", "Eingabe", "Invio", "Intro", "エンター" } },
+        { "Backspace", { "Backspace", "Retour arr.", "Rücktaste", "Backspace", "Retroceso", "バックスペース" } },
+        { "Space", { "Space", "Espace", "Leertaste", "Spazio", "Espacio", "スペース" } },
+        { "Escape", { "Esc", "Échap", "Esc", "Esc", "Esc", "Esc" } },
+        { "Delete", { "Delete", "Suppr", "Entf", "Canc", "Supr", "Delete" } },
+        { "Insert", { "Insert", "Inser", "Einfg", "Ins", "Insert", "Insert" } },
+        { "Home", { "Home", "Début", "Pos1", "Inizio", "Inicio", "Home" } },
+        { "End", { "End", "Fin", "Ende", "Fine", "Fin", "End" } },
+        { "PageUp", { "Page up", "Page préc.", "Bild auf", "Pag. su", "Re Pág", "Page Up" } },
+        { "PageDown", { "Page down", "Page suiv.", "Bild ab", "Pag. giù", "Av Pág", "Page Down" } },
+        { "CapsLock", { "Caps Lock", "Verr. maj.", "Feststelltaste", "Bloc maiusc.", "Bloq Mayús", "Caps Lock" } },
+        { "Left Shift", { "Left Shift", "Maj gauche", "Umschalt links", "Maiusc sin.", "Mayús izq.", "左シフト" } },
+        { "Right Shift", { "Right Shift", "Maj droite", "Umschalt rechts", "Maiusc des.", "Mayús der.", "右シフト" } },
+        { "Left Ctrl", { "Left Ctrl", "Ctrl gauche", "Strg links", "Ctrl sin.", "Ctrl izq.", "左Ctrl" } },
+        { "Right Ctrl", { "Right Ctrl", "Ctrl droite", "Strg rechts", "Ctrl des.", "Ctrl der.", "右Ctrl" } },
+        { "Left Alt", { "Left Alt", "Alt gauche", "Alt links", "Alt sin.", "Alt izq.", "左Alt" } },
+        { "Right Alt", { "Right Alt", "Alt droite", "Alt Gr", "Alt Gr", "Alt Gr", "右Alt" } },
+        { "Up", { "↑", "↑", "↑", "↑", "↑", "↑" } },
+        { "Down", { "↓", "↓", "↓", "↓", "↓", "↓" } },
+        { "Left", { "←", "←", "←", "←", "←", "←" } },
+        { "Right", { "→", "→", "→", "→", "→", "→" } },
+    };
+    const char* name = key ? SDL_GetKeyName((SDL_Keycode)key) : NULL;
+    size_t i;
+    if (!name || !*name) {
+        SDL_strlcpy(out, "-", size);
+        return;
+    }
+    for (i = 0; i < sizeof(names) / sizeof(names[0]); i++)
+        if (!SDL_strcmp(name, names[i].sdl))
+            name = names[i].name[l];
+    if (!SDL_strncmp(name, "Keypad ", 7))
+        SDL_snprintf(out, size, "Num %s", name + 7);
+    else
+        SDL_strlcpy(out, name, size);
+}
 
 static void RefreshModes(void) {
     sModeCount = PortVideoListModes(sModeW, sModeH, 64);
@@ -1336,9 +1436,12 @@ static const char* const sScenesNote[LANG_COUNT] = { /* brief and plain (user 25
     "ゲームのシーンをRe:CoMのHDムービーにします。オフでもとのまま。どちらもあとでみなおせます。",
 };
 static const char* const sFontNote[LANG_COUNT] = {
-    "A: choose the font (KHMenu or the system's).", "A : choisir la police (KHMenu ou système).",
-    "A: Schrift wählen (KHMenu oder System).", "A: scegli il font (KHMenu o sistema).",
-    "A: elegir la fuente (KHMenu o la del sistema).", "A: フォントをえらぶ (KHMenu かシステム)",
+    B_OK " Choose the font (KHMenu or the system's).",
+    B_OK " Choisir la police (KHMenu ou système).",
+    B_OK " Schrift wählen (KHMenu oder System).",
+    B_OK " Scegli il font (KHMenu o sistema).",
+    B_OK " Elegir la fuente (KHMenu o la del sistema).",
+    B_OK " フォントをえらぶ (KHMenu かシステム)",
 };
 static const char* const sNeedJp[LANG_COUNT] = {
     "Not installed: add the Japanese ROM in the launcher.", "Non installé : ajoute la ROM japonaise dans le lanceur.",
@@ -1508,7 +1611,7 @@ static void ValueText(int item, char* out, size_t size) {
             SDL_strlcpy(out, sOnOff[gPortConfig.integerZoom != 0][l], size);
             break;
         case ITEM_VSYNC:
-            SDL_strlcpy(out, gPortConfig.vsync==2 ? "VRR" : gPortConfig.vsync==1 ? sOnOff[1][l] : sOnOff[0][l], size);
+            SDL_strlcpy(out, gPortConfig.vsync==2 ? "Auto" : gPortConfig.vsync==1 ? sOnOff[1][l] : sOnOff[0][l], size);
             break;
         case ITEM_SCANLINES:
             if (gPortConfig.scanlines == 0)
@@ -1603,8 +1706,8 @@ static void ValueText(int item, char* out, size_t size) {
             break;
         }
         case ITEM_CONTROLLER_CONFIRM_PRESET:
-            SDL_strlcpy(out,PortControllerPresetFamily()==2?"Nintendo A/B":PortControllerPresetFamily()==4?"PS Circle/Cross":
-                             PortControllerPresetFamily()==3?"Xbox A/B":"-",size);
+            SDL_strlcpy(out,PortControllerPresetFamily()==2?"Nintendo":PortControllerPresetFamily()==4?"PlayStation":
+                             PortControllerPresetFamily()==3?"Xbox":"-",size);
             break;
         case ITEM_INVERT_CARD_SCROLL:
             SDL_strlcpy(out, sOnOff[gPortConfig.invertCardScroll != 0][l], size);
@@ -1738,12 +1841,17 @@ static void ValueText(int item, char* out, size_t size) {
         default:
             if (item >= ITEM_CONTROL_A && item <= ITEM_CONTROL_UNSTOCK) {
                 int action = item - ITEM_CONTROL_A;
-                if (sControlCapture) SDL_strlcpy(out, "Press...", size);
+                static const char* const press[LANG_COUNT] = { "Press it...", "Appuie...", "Drücken...", "Premi...",
+                                                               "Púlsalo...", "おしてください" };
+                if (sControlCapture && item == sCursor) SDL_strlcpy(out, press[l], size);
                 else if (sControlPad) {
-                    ControlBindingName(gPortConfig.pad[action], l, out, size);
+                    int b = gPortConfig.pad[action];
+                    if (b >= 0 && b < PORT_PAD_RAW_BUTTON_BASE)
+                        SDL_snprintf(out, size, B_BOUND "%c", '@' + action);
+                    else
+                        ControlBindingName(b, l, out, size);
                 } else {
-                    int b = gPortConfig.keys[action][0];
-                    SDL_strlcpy(out, b ? SDL_GetKeyName((SDL_Keycode)b) : "-", size);
+                    UiKeyName(gPortConfig.keys[action][0], l, out, size);
                 }
             } else {
                 out[0] = 0;
@@ -2511,9 +2619,9 @@ void PortUiLinkWaitingNotice(int seconds, int canGiveUp) {
         "Warte auf den anderen Spieler... %d s", "In attesa dell'altro giocatore... %d s",
         "Esperando al otro jugador... %d s", "Waiting for the other player... %d s",
     };
-    static const char* const giveUp[LANG_COUNT] = { "   (hold B: leave)", "   (B maintenu : quitter)",
-                                                    "   (B halten: verlassen)", "   (tieni B: esci)",
-                                                    "   (mantén B: salir)", "   (hold B: leave)" };
+    static const char* const giveUp[LANG_COUNT] = { "   (hold " B_NO ": leave)", "   (maintenir " B_NO " : quitter)",
+                                                    "   (" B_NO " halten: verlassen)", "   (tieni " B_NO ": esci)",
+                                                    "   (mantén " B_NO ": salir)", "   (hold " B_NO ": leave)" };
     SDL_snprintf(sNotice, sizeof(sNotice), text[Lang()], seconds);
     if (canGiveUp)
         SDL_strlcat(sNotice, giveUp[Lang()], sizeof(sNotice));
@@ -2961,11 +3069,12 @@ void PortUiIntroSkipReset(void) {
 }
 
 static void MenuButton(int x, int y, const char* text, int key);
+static int MenuKeyWidth(int key);
 
 /* Bottom right of the GBA picture: a debug-menu button with the text. */
 static void DrawSkipPrompt(int l) {
     const char* text = sSkipText[l];
-    int x = gPortScreen.originX + GBA_SCREEN_W - TextWidth(text) - 38;
+    int x = gPortScreen.originX + GBA_SCREEN_W - TextWidth(text) - 23 - MenuKeyWidth('A');
     int y = gPortScreen.originY + GBA_SCREEN_H - 15;
 
     MenuButton(x, y, text, 'A');
@@ -2989,9 +3098,9 @@ int PortUiDrawSkipLayer(uint32_t* frame, int width, int height, int rect[4]) {
     sFbH = height;
     DrawSkipPrompt(l);
     /* MenuButton's shade: from x - 3, y - 2, the text and the A key */
-    rect[0] = gPortScreen.originX + GBA_SCREEN_W - TextWidth(text) - 41;
+    rect[0] = gPortScreen.originX + GBA_SCREEN_W - TextWidth(text) - 26 - MenuKeyWidth('A');
     rect[1] = gPortScreen.originY + GBA_SCREEN_H - 17;
-    rect[2] = TextWidth(text) + 26 + GlyphWidth('A') + 4;
+    rect[2] = TextWidth(text) + 26 + MenuKeyWidth('A');
     rect[3] = 14;
     return 1;
 }
@@ -3216,35 +3325,63 @@ static void HandDraw(void) {
     sHandY = -1;
 }
 
-/* A field menu command: a pill with cut ends, blue, or orange under the hand. */
+/* A run of pixels where no text lies yet: Fill looks through the queued letters for the ones it covers. */
+static void Line(int x, int y, int w, uint32_t c) {
+    for (; w > 0; w--)
+        Pixel(x++, y, c);
+}
+
+/* A field menu command: a pill with pointed ends, blue, or orange under the hand. The cartridge's own colours: the
+   edge, the line inside it, then dark at the top to light at the bottom. */
 static void Pill(int x, int y, int w, int h, int selected) {
+    static const uint32_t body[2][8] = {
+        { 0xFF000018u, 0xFF000029u, 0xFF000042u, 0xFF00005Au, 0xFF080073u, 0xFF08008Cu, 0xFF08009Cu, 0xFF0800B5u },
+        { 0xFF100000u, 0xFF390000u, 0xFF630000u, 0xFF8C0000u, 0xFFB50800u, 0xFFCE1808u, 0xFFE72918u, 0xFFFF4221u },
+    };
+    uint32_t edge = selected ? 0xFFFF4A00u : 0xFF0010CEu, inner = selected ? 0xFFFFB500u : 0xFF185ADEu;
     int i;
     for (i = 0; i < h; i++) {
-        int cut = SDL_abs(i * 2 - (h - 1)) / 2, edge = i == 0 || i == h - 1;
-        int k = 256 - SDL_abs(i * 2 - (h - 1)) * 256 / h;
-        Fill(x + cut, y + i, w - cut * 2, 1,
-             edge ? (selected ? 0xFFF8A828u : 0xFF1838A0u)
-                  : selected ? Mix(0xFFA81800u, 0xFFE84010u, k) : Mix(0xFF000848u, 0xFF081880u, k));
-        if (!edge) {
-            Fill(x + cut, y + i, 1, 1, selected ? 0xFFF8D860u : 0xFF2858D0u);
-            Fill(x + w - cut - 1, y + i, 1, 1, selected ? 0xFFF8D860u : 0xFF2858D0u);
-        }
+        int cut = SDL_abs(i * 2 - (h - 1)) / 2;
+        Line(x + cut, y + i, w - cut * 2, edge);
+        if (i == 0 || i == h - 1)
+            continue;
+        Line(x + cut + 1, y + i, w - cut * 2 - 2, inner);
+        if (i > 1 && i < h - 2)
+            Line(x + cut + 2, y + i, w - cut * 2 - 4, body[selected != 0][(i - 2) * 8 / SDL_max(1, h - 4)]);
     }
+}
+
+/* The game look's list: the cartridge's commands are 16 pixels tall, 19 apart, the capitals in their middle. */
+#define ROW_PITCH 19
+#define ROW_ABOVE 6   /* from a row's pill to its t (MenuBar) */
+#define ROW_INSET 12  /* room for the pointed end */
+#define HELP_BAR 15   /* the bar at the bottom, its line included */
+
+/* The letters of a row. The list over the title keeps its own. */
+static uint32_t RowInk(int selected, int on) {
+    if (!GameLook())
+        return on ? MENU_INK : MENU_DIM;
+    return selected ? (on ? 0xFFFFFFFFu : 0xFFF0C0A8u) : on ? 0xFF5A94C6u : 0xFF405890u;
+}
+static uint32_t RowEdge(int selected) {
+    return !GameLook() ? MENU_EDGE : selected ? 0xFF732108u : 0xFF31526Bu;
 }
 
 /* The screen behind the list: the field menu's bars and, over the top one, the header tab. */
 static void GameBackdrop(int width, int height, int titleW) {
     int i;
     Fill(0, 0, width, height, 0xFF000000u);
-    Fill(0, 0, width, 7, 0xFF000C40u);
-    Fill(0, 7, width, 1, 0xFF2050F0u);
-    Fill(0, height - 15, width, 1, 0xFF2050F0u);
-    Fill(0, height - 14, width, 14, 0xFF000C40u);
+    Line(0, 7, width, 0xFF0042EFu);
+    Line(0, height - HELP_BAR, width, 0xFF0042EFu);
+    for (i = 0; i < 7; i++)
+        Line(0, i, width, 0xFF08184Au);
+    for (i = height - HELP_BAR + 1; i < height; i++)
+        Line(0, i, width, 0xFF08184Au);
     for (i = 0; i < 13; i++) {
         int tip = 6 - SDL_abs(i - 6);
-        Fill(0, i, titleW + tip + 1, 1, 0xFFF8F8F8u);
+        Line(0, i, titleW + tip + 1, 0xFFFFFFFFu);
         if (i > 0 && i < 12)
-            Fill(0, i, titleW + tip - 1, 1, 0xFF1038A8u);
+            Line(0, i, titleW + tip - 1, 0xFF00298Cu);
     }
 }
 
@@ -3252,10 +3389,10 @@ static void GameBackdrop(int width, int height, int titleW) {
 static void MenuBarBase(int x, int t, int w, int selected, int height) {
     if (GameLook()) {
         if (!sInWindow)
-            Pill(x, t - 2, w, 14, selected);
+            Pill(x, t - ROW_ABOVE, w, 16, selected);
         if (selected) {
             sHandX = x - (sInWindow ? 2 : 17);
-            sHandY = t - 4;
+            sHandY = t - 7;
         }
         return;
     }
@@ -3351,14 +3488,255 @@ static void GbaKey(int code, int cx, int cy) {
     }
 }
 
+/* ---- the buttons inside the texts (B_OK...) ---------------------------------------------------------------------
+   Drawn here, eleven pixels high beside capitals of eight: dark, with a light rim, so they read on the white signs and
+   on the blue bars alike. Which symbol: the place of the bound button on the pad (down cross, right circle, left
+   square, up triangle), not the letter its driver gives it (port_input.c PortPadPhysicalFace). */
+enum { ICON_NONE, ICON_FACE, ICON_CAP, ICON_TRIGGER, ICON_DPAD, ICON_STICK, ICON_KEY, ICON_GBA, ICON_ARROWS };
+typedef struct {
+    int kind, face, dirs; /* dirs: 1 up, 2 down, 4 left, 8 right */
+    char label[24];
+} ButtonIcon;
+#define ICON_RIM 0xFFA8A8B4u
+#define ICON_BODY 0xFF1C1C26u
+#define ICON_LIGHT 0xFFF4F4F8u
+
+static void IconLabel(ButtonIcon* k, int kind, const char* label) {
+    k->kind = kind;
+    SDL_strlcpy(k->label, label, sizeof(k->label));
+}
+
+/* the icon of a pad binding (kh_com.ini pad_*) */
+static void IconOfBinding(int binding, ButtonIcon* k) {
+    static const char* const letters[2][4] = { { "B", "A", "Y", "X" }, { "A", "B", "X", "Y" } }; /* Nintendo, Xbox */
+    static const char* const side[3][4] = { { "L1", "R1", "L2", "R2" }, { "L", "R", "ZL", "ZR" }, { "LB", "RB", "LT", "RT" } };
+    int family = gPortConfig.controllerPrompts == 2 ? 1 : gPortConfig.controllerPrompts == 3 ? 2 : 0;
+    if (binding >= 0 && binding < 4) {
+        k->kind = ICON_FACE;
+        k->face = PortPadPhysicalFace(binding);
+        if (family)
+            SDL_strlcpy(k->label, letters[family - 1][k->face], sizeof(k->label));
+    } else if (binding == SDL_GAMEPAD_BUTTON_BACK) {
+        IconLabel(k, ICON_CAP, "SELECT");
+    } else if (binding == SDL_GAMEPAD_BUTTON_START) {
+        IconLabel(k, ICON_CAP, "START");
+    } else if (binding == SDL_GAMEPAD_BUTTON_LEFT_STICK || binding == SDL_GAMEPAD_BUTTON_RIGHT_STICK) {
+        IconLabel(k, ICON_STICK, binding == SDL_GAMEPAD_BUTTON_LEFT_STICK ? "L" : "R");
+    } else if (binding == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER || binding == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) {
+        IconLabel(k, ICON_CAP, side[family][binding == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER]);
+    } else if (binding >= SDL_GAMEPAD_BUTTON_DPAD_UP && binding <= SDL_GAMEPAD_BUTTON_DPAD_RIGHT) {
+        k->kind = ICON_DPAD;
+        k->dirs = 1 << (binding - SDL_GAMEPAD_BUTTON_DPAD_UP);
+    } else if (binding >= PORT_PAD_AXIS_BASE && binding < PORT_PAD_AXIS_BASE + 12) {
+        int axis = (binding - PORT_PAD_AXIS_BASE) / 2, negative = (binding - PORT_PAD_AXIS_BASE) & 1;
+        if (axis >= 4) {
+            IconLabel(k, ICON_TRIGGER, side[family][2 + (axis == 5)]);
+        } else {
+            IconLabel(k, ICON_STICK, axis < 2 ? "L" : "R");
+            k->dirs = axis & 1 ? (negative ? 1 : 2) : negative ? 4 : 8;
+        }
+    } else if (binding >= 0) {
+        char number[12];
+        SDL_snprintf(number, sizeof(number), "%d", binding >= PORT_PAD_RAW_BUTTON_BASE ? binding - PORT_PAD_RAW_BUTTON_BASE + 1 : binding);
+        IconLabel(k, ICON_CAP, number);
+    } else {
+        IconLabel(k, ICON_CAP, "-");
+    }
+}
+
+static void IconOf(int code, ButtonIcon* k) {
+    static const int actions[] = { PORT_ACT_A, PORT_ACT_B, PORT_ACT_L, PORT_ACT_R };
+    int token = code & 31, mode = PortPromptMode(), action = -1; /* 0 keyboard, 1 pad, 2 the touch screen's buttons */
+    SDL_memset(k, 0, sizeof(*k));
+    if (code & 0x100) {
+        IconOfBinding(gPortConfig.pad[SDL_clamp((code >> 16) & 63, 0, PORT_ACT_COUNT - 1)], k);
+        return;
+    }
+    if (token >= 1 && token <= 4)
+        action = actions[token - 1];
+    else if (token == B_START[0])
+        action = PORT_ACT_START;
+    else if (token == B_SELECT[0])
+        action = PORT_ACT_SELECT;
+    if (token == B_UD[0] || token == B_LR[0]) {
+        k->kind = mode ? ICON_DPAD : ICON_ARROWS;
+        k->dirs = token == B_UD[0] ? 3 : 12;
+    } else if (action >= 0) {
+        if (mode == 1) {
+            IconOfBinding(gPortConfig.pad[action], k);
+        } else if (mode == 2) {
+            static const char* const names[PORT_ACT_COUNT] = {
+                [PORT_ACT_A] = "A", [PORT_ACT_B] = "B", [PORT_ACT_L] = "L", [PORT_ACT_R] = "R",
+                [PORT_ACT_START] = "START", [PORT_ACT_SELECT] = "SELECT" };
+            IconLabel(k, action == PORT_ACT_A || action == PORT_ACT_B ? ICON_GBA : ICON_CAP, names[action]);
+        } else {
+            int key = gPortConfig.keys[action][0] ? gPortConfig.keys[action][0] : gPortConfig.keys[action][1];
+            k->kind = ICON_KEY;
+            UiKeyName(key, Lang(), k->label, sizeof(k->label));
+        }
+    } else if (mode) {
+        IconOfBinding(token == B_L1[0] ? SDL_GAMEPAD_BUTTON_LEFT_SHOULDER : token == B_R1[0] ? SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER
+                    : PORT_PAD_AXIS_BASE + 2 * (token == B_L2[0] ? SDL_GAMEPAD_AXIS_LEFT_TRIGGER : SDL_GAMEPAD_AXIS_RIGHT_TRIGGER), k);
+    } else if (token != B_R2[0]) { /* on a keyboard one key goes round what L2 and R2 do */
+        IconLabel(k, ICON_KEY, token == B_L1[0] ? "Q" : token == B_R1[0] ? "E" : sPage == PAGE_SCENES ? "F2" : "Tab");
+    }
+}
+
+static int IconWidth(int code) {
+    ButtonIcon k;
+    IconOf(code, &k);
+    switch (k.kind) {
+        case ICON_FACE: case ICON_DPAD: return 11;
+        case ICON_STICK: return k.dirs ? 18 : 11;
+        case ICON_CAP: case ICON_TRIGGER: return (int)SDL_strlen(k.label) * 4 + 5;
+        case ICON_KEY: return TextWidth(k.label) + 6;
+        case ICON_GBA: return 13;
+        case ICON_ARROWS: return GlyphWidth(k.dirs == 3 ? 0x0A : 0x0C) + GlyphWidth(k.dirs == 3 ? 0x0B : 0x0D);
+        default: return 0;
+    }
+}
+
+/* Capitals of three by five pixels: rows from the top, an octal digit each. */
+static void TinyText(const char* text, int x, int y, uint32_t c) {
+    static const uint16_t digits[10] = { 075557, 026227, 071747, 071717, 055711, 074717, 074757, 071111, 075757, 075717 };
+    static const uint16_t letters[26] = { 025755, 065656, 034443, 065556, 074647, 074644, 034553, 055755, 072227, 011152,
+        055655, 044447, 057755, 065555, 025552, 065644, 025563, 065655, 034216, 072222, 055557, 055522, 055775, 055255,
+        055222, 071247 };
+    int row, col;
+    for (; *text; text++, x += 4) {
+        unsigned bits = *text >= '0' && *text <= '9' ? digits[*text - '0'] : *text >= 'A' && *text <= 'Z' ? letters[*text - 'A']
+                      : *text == '-' ? 0700u : 0;
+        for (row = 0; row < 5; row++)
+            for (col = 0; col < 3; col++)
+                if (bits >> (14 - row * 3 - col) & 1)
+                    Pixel(x + col, y + row, c);
+    }
+}
+
+/* A small solid arrow, 7 by 4 (up 0, down 1) or 4 by 7 (left 2, right 3). */
+static void MiniArrow(int x, int y, int dir, uint32_t c) {
+    int i, j;
+    for (i = 0; i < 4; i++)
+        for (j = 3 - i; j <= 3 + i; j++) {
+            int along = dir & 1 ? 3 - i : i;
+            Pixel(x + (dir < 2 ? j : along), y + (dir < 2 ? along : j), c);
+        }
+}
+
+static void IconBox(int x, int y, int w, int h, int trigger) {
+    int i;
+    for (i = 0; i < h; i++) {
+        int in = trigger ? (i == 0 ? 3 : i == 1 || i == h - 1) : i == 0 || i == h - 1;
+        Line(x + in, y + i, w - in * 2, ICON_RIM);
+        if (i > 0 && i < h - 1)
+            Line(x + in + 1, y + i, w - in * 2 - 2, ICON_BODY);
+    }
+}
+
+static void IconDisc(int x, int y) {
+    int dx, dy;
+    for (dy = -5; dy <= 5; dy++)
+        for (dx = -5; dx <= 5; dx++) {
+            int d = dx * dx + dy * dy;
+            if (d <= 30)
+                Pixel(x + 5 + dx, y + 5 + dy, d >= 20 ? ICON_RIM : ICON_BODY);
+        }
+}
+
+/* y: where DrawText puts a text's capitals (eight rows). */
+static void DrawIcon(int code, int x, int y) {
+    static const uint8_t symbols[4][5] = { /* five columns a row, the left one the highest bit */
+        { 0x11, 0x0A, 0x04, 0x0A, 0x11 }, { 0x0E, 0x11, 0x11, 0x11, 0x0E },
+        { 0x1F, 0x11, 0x11, 0x11, 0x1F }, { 0x04, 0x0A, 0x0A, 0x11, 0x1F } };
+    static const uint32_t inks[4] = { 0xFF7CB2F0u, 0xFFF06868u, 0xFFF098D8u, 0xFF58D8A0u };
+    ButtonIcon k;
+    int row, col, dx, dy, w = IconWidth(code);
+    IconOf(code, &k);
+    switch (k.kind) {
+        case ICON_FACE:
+            IconDisc(x, y - 2);
+            if (k.label[0]) {
+                TinyText(k.label, x + 4, y + 1, ICON_LIGHT);
+                break;
+            }
+            for (row = 0; row < 5; row++)
+                for (col = 0; col < 5; col++)
+                    if (symbols[k.face & 3][row] >> (4 - col) & 1)
+                        Pixel(x + 3 + col, y + 1 + row, inks[k.face & 3]);
+            break;
+        case ICON_STICK:
+            IconDisc(x, y - 2);
+            TinyText(k.label, x + 4, y + 1, ICON_LIGHT);
+            if (k.dirs)
+                MiniArrow(k.dirs < 4 ? x + 11 : x + 13, k.dirs < 4 ? y + 2 : y, k.dirs == 1 ? 0 : k.dirs == 2 ? 1 : k.dirs == 4 ? 2 : 3,
+                          ICON_RIM);
+            break;
+        case ICON_CAP:
+            IconBox(x, y - 1, w, 9, 0);
+            TinyText(k.label, x + 3, y + 1, ICON_LIGHT);
+            break;
+        case ICON_TRIGGER:
+            IconBox(x, y - 2, w, 11, 1);
+            TinyText(k.label, x + 3, y + 2, ICON_LIGHT);
+            break;
+        case ICON_DPAD:
+            for (dy = -5; dy <= 5; dy++)
+                for (dx = -5; dx <= 5; dx++) {
+                    int ax = SDL_abs(dx), ay = SDL_abs(dy), lit;
+                    if (!((ax <= 2 && ay <= 5) || (ay <= 2 && ax <= 5)))
+                        continue;
+                    lit = ((k.dirs & 1) && dy <= -2) || ((k.dirs & 2) && dy >= 2) || ((k.dirs & 4) && dx <= -2) || ((k.dirs & 8) && dx >= 2);
+                    Pixel(x + 5 + dx, y + 3 + dy, !((ax <= 1 && ay <= 4) || (ay <= 1 && ax <= 4)) ? ICON_RIM
+                                                  : lit ? ICON_LIGHT : ICON_BODY);
+                }
+            break;
+        case ICON_KEY:
+            IconBox(x, y - 2, w, 12, 0);
+            DrawText(k.label, x + 3, y, ICON_LIGHT, 0xFF50505Cu);
+            break;
+        case ICON_GBA:
+            GbaKey(k.label[0], x + 6, y + 3);
+            break;
+        case ICON_ARROWS:
+            DrawGlyph(k.dirs == 3 ? 0x0A : 0x0C, x, y, MENU_RED_DARK, MENU_EDGE);
+            DrawGlyph(k.dirs == 3 ? 0x0B : 0x0D, x + GlyphWidth(k.dirs == 3 ? 0x0A : 0x0C), y, MENU_RED_DARK, MENU_EDGE);
+            break;
+    }
+}
+
+/* A text that ends before right, with "..." where it does not fit. */
+static void DrawClipped(const char* text, int x, int y, int right, uint32_t ink, uint32_t edge) {
+    char line[256];
+    size_t n;
+    if (TextWidth(text) <= right - x) {
+        DrawText(text, x, y, ink, edge);
+        return;
+    }
+    SDL_strlcpy(line, text, sizeof(line) - 4);
+    while (*line && TextWidth(line) + TextWidth("...") > right - x) {
+        n = SDL_strlen(line) - 1;
+        while (n && ((unsigned char)line[n] & 0xC0) == 0x80) n--;
+        line[n] = 0;
+    }
+    SDL_strlcat(line, "...", sizeof(line));
+    DrawText(line, x, y, ink, edge);
+}
+
+/* The line at the bottom: what each button does. */
+static void DrawHelp(const char* text, int x, int width, int height) {
+    if (GameLook())
+        DrawClipped(text, x, height - 11, width - 20, 0xFFB8D0F0u, 0xFF101848u);
+    else
+        DrawText(text, x, height - 13, MENU_DIM, MENU_PAPER);
+}
+
+/* The width of MenuButton's button or sign, with its space. */
+static int MenuKeyWidth(int key) {
+    return key == 'A' ? GlyphWidth(UI_ICON | B_OK[0]) + 4 : key ? GlyphWidth(key) + 4 : 0;
+}
+
 static void MenuButton(int x, int y, const char* text, int key) {
-    char prompt[32];
-    int mapped = (key=='A' || key=='B') && PortControllerActionLabel(key=='A' ? PORT_ACT_A : PORT_ACT_B,prompt,sizeof(prompt));
-    int keyW = key ? GlyphWidth(key) + 4 : 0;
-    int glyph=mapped?PortControllerActionGlyph(key=='A'?PORT_ACT_A:PORT_ACT_B):0;
-    if (mapped) keyW=TextWidth(prompt)+4;
-    if (glyph) keyW=16;
-    int w = TextWidth(text) + (GameLook() ? 11 : 20) + keyW;
+    int keyW = MenuKeyWidth(key), w = TextWidth(text) + (GameLook() ? 11 : 20) + keyW;
 
     if (GameLook()) {
         Fill(x - 3, y - 2, w + 6, 14, MENU_FRAME);
@@ -3368,10 +3746,8 @@ static void MenuButton(int x, int y, const char* text, int key) {
         Shade(x - 3, y - 2, w + 6, 14, MENU_PAPER, 224);
         MenuBar(x, y, w, 1);
     }
-    if (glyph)
-        DrawPromptGlyph(glyph,x+15,y);
-    else if (mapped)
-        DrawText(prompt,x+15,y,MENU_RED_DARK,MENU_EDGE);
+    if (key == 'A')
+        DrawText(B_OK, x + 15, y, MENU_INK, MENU_EDGE);
     else if (key)
         DrawGlyph(key, x + 15, y, MENU_RED_DARK, MENU_EDGE);
     DrawText(text, x + 16 + keyW, y, MENU_INK, MENU_EDGE);
@@ -3392,10 +3768,10 @@ static void DrawTitleHint(int l) {
     DrawText(text, x + 19, y - (PortHdWordsOn() ? 0 : 1), MENU_INK, MENU_EDGE);
 }
 
-/* Between the title's own two signs, with their light and line. */
+/* Between the title's credits and PRESS START, over neither, with that sign's light and line. */
 static void DrawSaveSign(void) {
     int w = SDL_min(TextWidth(sSaveSign) + 23, GBA_SCREEN_W - 12);
-    int x = gPortScreen.originX + 6, y = gPortScreen.originY + GBA_SCREEN_H - 30;
+    int x = gPortScreen.originX + 6, y = gPortScreen.originY + GBA_SCREEN_H - 29;
     Shade(x - 3, y - 2, w + 6, 14, 0xFFFFFFFFu, 224);
     MenuBarBase(x, y, w, 1, PortHdWordsOn() ? 11 : 10);
     DrawText(sSaveSign, x + 19, y - (PortHdWordsOn() ? 0 : 1), MENU_INK, MENU_EDGE);
@@ -3512,22 +3888,22 @@ static const char* const sVersionNote[LANG_COUNT] = {
 static const char* const sWizConfirm[LANG_COUNT] = { "Confirm", "Confirmer", "Bestätigen", "Conferma", "Confirmar",
     "決定" };
 static const char* const sWizHelp[LANG_COUNT] = {
-    "\xE2\x86\x91\xE2\x86\x93 Select   A OK   B Back",
-    "\xE2\x86\x91\xE2\x86\x93 Choisir   A OK   B Retour",
-    "\xE2\x86\x91\xE2\x86\x93 Wählen   A OK   B Zurück",
-    "\xE2\x86\x91\xE2\x86\x93 Scegli   A OK   B Indietro",
-    "\xE2\x86\x91\xE2\x86\x93 Elegir   A Aceptar   B Atrás",
-    "\xE2\x86\x91\xE2\x86\x93 選択   A 決定   B 戻る",
+    B_UD " Select   " B_OK " Accept   " B_NO " Back",
+    B_UD " Choisir   " B_OK " Valider   " B_NO " Retour",
+    B_UD " Wählen   " B_OK " OK   " B_NO " Zurück",
+    B_UD " Scegli   " B_OK " Conferma   " B_NO " Indietro",
+    B_UD " Elegir   " B_OK " Aceptar   " B_NO " Volver",
+    B_UD " 選択   " B_OK " 決定   " B_NO " 戻る",
 };
 
-/* The first question has nothing before it: no "B Back". */
+/* The first question has nothing before it: no way back. */
 static const char* const sWizHelpFirst[LANG_COUNT] = {
-    "\xE2\x86\x91\xE2\x86\x93 Select   A OK",
-    "\xE2\x86\x91\xE2\x86\x93 Choisir   A OK",
-    "\xE2\x86\x91\xE2\x86\x93 Wählen   A OK",
-    "\xE2\x86\x91\xE2\x86\x93 Scegli   A OK",
-    "\xE2\x86\x91\xE2\x86\x93 Elegir   A Aceptar",
-    "\xE2\x86\x91\xE2\x86\x93 選択   A 決定",
+    B_UD " Select   " B_OK " Accept",
+    B_UD " Choisir   " B_OK " Valider",
+    B_UD " Wählen   " B_OK " OK",
+    B_UD " Scegli   " B_OK " Conferma",
+    B_UD " Elegir   " B_OK " Aceptar",
+    B_UD " 選択   " B_OK " 決定",
 };
 
 /* the options step: HD text, the one-button controls, then the HD mod's music, movies, scenes and HUD, then Start.
@@ -4301,24 +4677,27 @@ static const char* const sLobbyEmpty[LANG_COUNT] = {
     "Gerade keine öffentlichen Räume: öffne einen.", "Nessuna stanza pubblica: aprine una.",
     "No hay salas públicas ahora: abre una.", "No public rooms right now: open one." };
 static const char* const sLobbyHelp[LANG_COUNT] = {
-    "Up/Down: rooms   Left/Right: buttons   Confirm: enter   Back: title",
-    "Haut/Bas : salles   Gauche/Droite : boutons   Valider : entrer   Retour : titre",
-    "Hoch/Runter: Räume   Links/Rechts: Tasten   Bestätigen: betreten   Zurück: Titel",
-    "Su/Giù: stanze   Sinistra/Destra: pulsanti   Conferma: entra   Indietro: titolo",
-    "Arriba/Abajo: salas   Izq./Der.: botones   Confirmar: entrar   Atrás: título",
-    "Up/Down: rooms   Left/Right: buttons   Confirm: enter   Back: title" };
+    B_UD " Rooms   " B_LR " Buttons   " B_OK " Enter   " B_NO " Title",
+    B_UD " Salles   " B_LR " Boutons   " B_OK " Entrer   " B_NO " Titre",
+    B_UD " Räume   " B_LR " Tasten   " B_OK " Betreten   " B_NO " Titel",
+    B_UD " Stanze   " B_LR " Pulsanti   " B_OK " Entra   " B_NO " Titolo",
+    B_UD " Salas   " B_LR " Botones   " B_OK " Entrar   " B_NO " Título",
+    B_UD " Rooms   " B_LR " Buttons   " B_OK " Enter   " B_NO " Title",
+};
 static const char* const sLobbyNameTitle[LANG_COUNT] = { "Room name", "Nom de la salle", "Name des Raums",
                                                          "Nome della stanza", "Nombre de la sala", "Room name" };
 static const char* const sLobbyNameNote[LANG_COUNT] = {
     "Type a name, or confirm this one.", "Écrivez un nom ou validez celui-ci.",
     "Gib einen Namen ein oder bestätige diesen.", "Scrivi un nome o conferma questo.",
     "Escribe un nombre o confirma este.", "Type a name, or confirm this one." };
-static const char* const sLobbyNameHelp[LANG_COUNT] = { "Confirm: open the room   Back: return",
-                                                        "Valider : ouvrir   Retour : revenir",
-                                                        "Bestätigen: öffnen   Zurück: zurück",
-                                                        "Conferma: apri   Indietro: torna",
-                                                        "Confirmar: abrir la sala   Atrás: volver",
-                                                        "Confirm: open the room   Back: return" };
+static const char* const sLobbyNameHelp[LANG_COUNT] = {
+    B_OK " Open the room   " B_NO " Back",
+    B_OK " Ouvrir   " B_NO " Retour",
+    B_OK " Öffnen   " B_NO " Zurück",
+    B_OK " Apri   " B_NO " Indietro",
+    B_OK " Abrir la sala   " B_NO " Volver",
+    B_OK " Open the room   " B_NO " Back",
+};
 
 /* "Open a room" asks its name: "<player>'s room" offered (Confirm takes it), the keyboard writes another. 24 bytes
    of UTF-8, as the room servers list it; letters the menu font draws (Latin-1). */
@@ -4709,8 +5088,12 @@ static const char* const sConfirmQuitRows[2][LANG_COUNT] = {
       "はい、終了する" },
 };
 static const char* const sConfirmModeAsk[LANG_COUNT] = {
-    "Which preset do you want to go back to?", "Revenir à quel préréglage ?", "Zu welcher Voreinstellung zurück?",
-    "A quale preimpostazione tornare?", "¿A qué preset quieres volver?", "どのプリセットに戻しますか？",
+    "Which settings do you want to go back to?",
+    "Revenir à quels réglages ?",
+    "Zu welchen Einstellungen zurück?",
+    "A quali impostazioni tornare?",
+    "¿A qué ajustes quieres volver?",
+    "どのモードに戻しますか？",
 };
 static const char* const sConfirmModeReset[LANG_COUNT] = { /* %s: the mode */
     "Reset the options to %s?", "Remettre les options en %s ?", "Optionen auf %s zurücksetzen?",
@@ -4720,7 +5103,7 @@ static const char* const sConfirmModeWarn[3][LANG_COUNT] = {
     { "The same choices as on the first start.", "Les mêmes choix qu'au premier démarrage.",
       "Dieselbe Auswahl wie beim ersten Start.", "Le stesse scelte del primo avvio.",
       "Las mismas opciones del primer inicio.", "初回起動と同じえらびかたです。" },
-    { "Your current settings will be replaced by this mode's presets. Your saves are not affected.",
+    { "Your current settings will be replaced by this mode's. Your saves are not affected.",
       "Tes réglages actuels sont remplacés par ceux de ce mode. Tes sauvegardes ne sont pas touchées.",
       "Deine Einstellungen werden durch die dieses Modus ersetzt. Spielstände bleiben unberührt.",
       "Le impostazioni attuali vengono sostituite da quelle di questa modalità. I salvataggi restano intatti.",
@@ -4756,21 +5139,24 @@ static const char* const sConfirmStatesRows[2][LANG_COUNT] = {
 };
 static const char* const sConfirmCancel[LANG_COUNT] = { "Cancel", "Annuler", "Abbrechen", "Annulla", "Cancelar",
                                                         "やめる" };
-static const char* const sPadPresetAsk[LANG_COUNT]={
-    "Replace only the controller's confirm/cancel bindings?", "Remplacer seulement les boutons valider/retour ?",
-    "Nur die Controller-Tasten für Bestätigen/Zurück ersetzen?", "Sostituire solo conferma/annulla del controller?",
-    "¿Reemplazar sólo confirmar/cancelar del mando?", "コントローラーの決定・キャンセルだけ変更しますか？"
+static const char* const sPadPresetAsk[LANG_COUNT] = {
+    "Accept and back as on a %s controller?",
+    "Valider et retour comme sur une manette %s ?",
+    "OK und Zurück wie bei einem %s-Controller?",
+    "Conferma e indietro come su un controller %s?",
+    "¿Aceptar y volver como en un mando de %s?",
+    "決定とキャンセルを%sとおなじにしますか？",
 };
-static const char* const sPadPresetWarn[LANG_COUNT]={
-    "Nintendo: A/B. PlayStation: Circle/Cross. Xbox: A/B. This replaces custom A/B pad bindings; keyboard and all other bindings stay unchanged. Choosing a prompt family alone never applies it.",
-    "Nintendo : A/B. PlayStation : Cercle/Croix. Xbox : A/B. Remplace les boutons A/B personnalisés ; clavier et autres commandes conservés. Choisir la famille seule ne change rien.",
-    "Nintendo: A/B. PlayStation: Kreis/Kreuz. Xbox: A/B. Ersetzt eigene A/B-Padbelegungen; Tastatur und andere Belegungen bleiben. Die Symbolfamilie allein ändert nichts.",
-    "Nintendo: A/B. PlayStation: Cerchio/Croce. Xbox: A/B. Sostituisce A/B personalizzati del pad; tastiera e altri tasti restano. La sola famiglia visiva non cambia i comandi.",
-    "Nintendo: A/B. PlayStation: Círculo/Cruz. Xbox: A/B. Reemplaza A/B personalizados del mando; conserva teclado y demás controles. Elegir la familia visual no aplica el preset.",
-    "NintendoはA/B、PlayStationは○/×、XboxはA/B。カスタムのA/Bわりあてを置き換えます。キーボードと他のボタンは変更しません。表示だけの選択では変更しません。"
+static const char* const sPadPresetWarn[LANG_COUNT] = {
+    "Only these two buttons of the controller change. The rest and the keyboard stay as they are.",
+    "Seuls ces deux boutons de la manette changent. Le reste et le clavier ne bougent pas.",
+    "Nur diese zwei Tasten des Controllers ändern sich. Der Rest und die Tastatur bleiben.",
+    "Cambiano solo questi due tasti del controller. Il resto e la tastiera restano uguali.",
+    "Solo cambian esos dos botones del mando. Los demás y el teclado quedan como están.",
+    "コントローラーのこの2つのボタンだけ変わります。ほかのボタンとキーボードはそのままです。",
 };
-static const char* const sPadPresetApply[LANG_COUNT]={"Yes, replace pad A/B","Oui, remplacer A/B","Ja, Pad A/B ersetzen",
-    "Sì, sostituisci A/B","Sí, reemplazar A/B del mando","はい、A/Bを変更する"};
+static const char* const sPadPresetApply[LANG_COUNT] = { "Yes, change them", "Oui, les changer", "Ja, ändern", "Sì, cambiali",
+    "Sí, cambiarlos", "はい、変更する" };
 
 /* the mode list: the three modes and Cancel; the yes/no steps: "No" first, a reset is never one press away */
 static int ConfirmRows(void) {
@@ -4957,11 +5343,12 @@ static void DrawFontChoice(int l, int width, int height) {
     static const char* const kNote[LANG_COUNT] = { "Subtitles keep their own font.", "Les sous-titres gardent la leur.",
         "Untertitel behalten ihre Schrift.", "I sottotitoli tengono il loro.", "Los subtítulos mantienen su propia fuente.",
         "じまくはそのままです。" };
-    int panelW = SDL_min(width - 24, 250), x0 = (width - panelW) / 2, rowH = 14 + 30, h = 22 + rowH * 2 + 16, y0, i, y;
+    int panelW = SDL_min(width - 24, 250), x0 = (width - panelW) / 2, rowH = 14 + 30, h = 22 + rowH * 2 + 28, y0, i, y;
     y0 = SDL_max(2, (height - h) / 2);
     Shade(0, 0, width, height, 0xFF000000u, 160);
-    Fill(x0 - 2, y0 - 2, panelW + 4, h + 4, MENU_GREY);
+    Fill(x0 - 2, y0 - 2, panelW + 4, h + 4, MENU_FRAME);
     Fill(x0, y0, panelW, h, MENU_PAPER);
+    sInWindow = 1;
     DrawText(kAsk[l], x0 + 8, y0 + 4, MENU_RED_DARK, MENU_EDGE);
     Fill(x0 + 8, y0 + 17, panelW - 16, 1, MENU_GREY);
     for (i = 0, y = y0 + 22; i < 2; i++, y += rowH) {
@@ -4971,7 +5358,10 @@ static void DrawFontChoice(int l, int width, int height) {
         Fill(x0 + 10, y + 13, panelW - 20, 26, sel ? 0xFF606878u : 0xFF8890A0u); /* a dark strip: the sample reads as in a box */
         DrawFontSample(i, x0 + 12, y + 13, panelW - 24, 26);
     }
-    DrawText(kNote[l], x0 + 8, y0 + h - 13, MENU_DIM, MENU_PAPER);
+    DrawText(kNote[l], x0 + 8, y0 + h - 26, MENU_DIM, MENU_PAPER);
+    DrawText(sWizHelp[l], x0 + 8, y0 + h - 12, MENU_DIM, MENU_PAPER);
+    sInWindow = 0;
+    HandDraw();
 }
 
 static void DrawConfirm(int l, int width, int height) {
@@ -4999,7 +5389,7 @@ static void DrawConfirm(int l, int width, int height) {
         warn = sConfirmModeWarn[0][l];
     } else if (sConfirm == CONFIRM_PAD_PRESET) {
         labels[0]=sConfirmStatesRows[0][l];labels[1]=sPadPresetApply[l];
-        SDL_snprintf(ask,sizeof(ask),"%s\n%s",sPadPresetAsk[l],sPadPresetFamily==2?"Nintendo A/B":sPadPresetFamily==4?"PlayStation Circle/Cross":"Xbox A/B");
+        SDL_snprintf(ask,sizeof(ask),sPadPresetAsk[l],sPadPresetFamily==2?"Nintendo":sPadPresetFamily==4?"PlayStation":"Xbox");
         warn=sPadPresetWarn[l];
     } else if (sConfirm == CONFIRM_STATES) {
         labels[0] = sConfirmStatesRows[0][l];
@@ -5130,8 +5520,9 @@ static void DrawNeedNote(const char* text, int width, int height, int left, int 
 }
 
 static void DrawMenu(int l, int width, int height) {
-    int rows, i, x, y, labelW = 0, valueW = 0, game = GameLook(), barX = game ? 22 : 10, barW, top = MENU_TOP + (game ? 3 : 0), artX = width, selY = -1;
-    int rowH = sPage == PAGE_CONTROLS && sControlPad ? 14 : 16;
+    int rows, i, x, y, labelW = 0, valueW = 0, game = GameLook(), barX = game ? 22 : 10, barW, top = game ? 22 : MENU_TOP, artX = width, selY = -1;
+    int rowH = game ? ROW_PITCH : sPage == PAGE_CONTROLS && sControlPad ? 14 : 16, listEnd, room;
+    const char* pageNote = sPage == PAGE_REMATCH ? sRematchHelp[l] : sPage == PAGE_CHEATS ? sCheatsHelp[l] : NULL;
     char value[64];
     int focus = sPage * 1024 + (sPage == PAGE_NEWGAME ? sWizStep * 16 + sWizCursor : sCursor);
     if (focus != sMenuLightFocus) {
@@ -5157,12 +5548,17 @@ static void DrawMenu(int l, int width, int height) {
         if (i == ITEM_BATTLE_ZOOM)
             valueW = SDL_max(valueW, TextWidth(sMainZoom[l]));
     }
-    barW = SDL_min(labelW + valueW + 40, width - barX - 6);
-    rows = SDL_min(VisibleBetween(PageFirst(), PageEnd()), (height - top - 14) / rowH);
+    barW = SDL_min(labelW + valueW + (game ? 60 : 40), width - barX - (game ? 8 : 6));
+    /* a page that explains itself: its lines over the help, the list above them */
+    listEnd = height - (game ? HELP_BAR + 2 : 14);
+    if (pageNote)
+        listEnd -= DrawWrapped(pageNote, 0, 0, width - barX - 12, 0, 0) * 11 + 2;
+    room = listEnd - (game ? top - ROW_ABOVE - 3 : top); /* the last pill needs no gap under it */
+    rows = SDL_max(1, SDL_min(VisibleBetween(PageFirst(), PageEnd()), room / rowH));
     /* Keep the pad beneath the list and above help. Compact resolutions scroll
      * the list instead of overlapping it or drawing over the character art. */
-    if (sPage == PAGE_CONTROLS && sControlPad && height - top - 14 >= rowH + 80)
-        rows = SDL_min(rows, (height - top - 14 - 80) / rowH);
+    if (sPage == PAGE_CONTROLS && sControlPad && room >= rowH + 84)
+        rows = SDL_min(rows, (room - 84) / rowH);
     if (sScroll < PageFirst() || sScroll >= PageEnd())
         sScroll = PageFirst();
     if (sCursor < sScroll)
@@ -5172,7 +5568,7 @@ static void DrawMenu(int l, int width, int height) {
         sScroll++;
 
     /* white, the picture at the bottom right */
-    const char* title = sPage == PAGE_HD_MEDIA ? sLabels[ITEM_HD_SUBTITLES][l] : sPage == PAGE_REMATCH ? sRematchTitle[l] : sPage == PAGE_CHEATS ? sCheatsTitle[l] : sPage == PAGE_PS2 ? sPs2Title[l] : sPage == PAGE_CONTROLS ? (l == LANG_ES ? (sControlPad ? "Controles - Mando" : "Controles - Teclado") : (sControlPad ? "Controls - Gamepad" : "Controls - Keyboard")) : sPage == PAGE_NEWGAME ? sNgTitle[l] : sTitle[l];
+    const char* title = sPage == PAGE_HD_MEDIA ? sLabels[ITEM_HD_SUBTITLES][l] : sPage == PAGE_REMATCH ? sRematchTitle[l] : sPage == PAGE_CHEATS ? sCheatsTitle[l] : sPage == PAGE_PS2 ? sPs2Title[l] : sPage == PAGE_CONTROLS ? sControlsTitle[sControlPad != 0][l] : sPage == PAGE_NEWGAME ? sNgTitle[l] : sTitle[l];
     if (game)
         GameBackdrop(width, height, 14 + TextWidth(title));
     else
@@ -5216,7 +5612,9 @@ static void DrawMenu(int l, int width, int height) {
         Shade(artX + MENU_ART_X, 0, barX + barW - 24 - (artX + MENU_ART_X), veilH, MENU_PAPER, 230);
 
     DrawText(title, game ? 8 : barX, MENU_TITLE_Y, MENU_INK, MENU_EDGE);
-    if (sScroll > PageFirst())
+    if (sScroll > PageFirst() && game)
+        MiniArrow(width - 14, 2, 0, MENU_RED_DARK);
+    else if (sScroll > PageFirst())
         DrawText("\xE2\x86\x91", barX + barW - 8, 2, MENU_INK, MENU_EDGE);
     selY = -1;
     for (i = sScroll, y = top; y < top + rows * rowH && i < PageEnd(); i++, y += rowH) {
@@ -5225,7 +5623,8 @@ static void DrawMenu(int l, int width, int height) {
             y -= rowH;
             continue;
         }
-        uint32_t face = on ? MENU_INK : MENU_DIM;
+        uint32_t face = RowInk(sel, on), edge = RowEdge(sel), arrow = game ? 0xFFFFFFFFu : MENU_RED_DARK;
+        int inset = game ? ROW_INSET : 4, labelRight;
 
         if (IsHeading(i)) {
             /* a section heading: red text and a thin line, no square */
@@ -5237,25 +5636,31 @@ static void DrawMenu(int l, int width, int height) {
         MenuBar(barX, y, barW, sel);
         if (sel)
             selY = y;
-        DrawText(sLabels[i][l], barX + 16, y - 2, face, MENU_EDGE);
         if (i == ITEM_CLOSE || i == ITEM_PS2_BACK || i == ITEM_CHEATS_BACK || i == ITEM_REMATCH_BACK ||
-            i == ITEM_CONTROLS_BACK || i == ITEM_NG_START)
-            continue;
-        ShortValue(i, value, sizeof(value));
-        x = barX + barW - 4 - TextWidth(value);
-        if (sel && on && OpensSomething(i)) {
-            /* a row that opens something: the game's A button, and its arrow nudging right (A enters; right does not) */
-            int nudge = (int)((SDL_GetTicks() / 100) % 4); /* the real clock: the game is paused here */
-            nudge = nudge == 3 ? 1 : nudge;
-            GbaKey('A', x - 11, y + 2);
-            DrawText(value, x - 2 + nudge, y - 2, MENU_INK, MENU_EDGE);
+            i == ITEM_CONTROLS_BACK || i == ITEM_NG_START) {
+            DrawText(sLabels[i][l], barX + 16, y - 2, face, edge);
             continue;
         }
+        ShortValue(i, value, sizeof(value));
+        x = barX + barW - inset - TextWidth(value);
+        if (sel && on && OpensSomething(i)) {
+            /* a row that opens something: the button that enters, and its arrow nudging right */
+            int nudge = (int)((SDL_GetTicks() / 100) % 4); /* the real clock: the game is paused here */
+            int buttonX = x - 6 - TextWidth(B_OK);
+            nudge = nudge == 3 ? 1 : nudge;
+            DrawClipped(sLabels[i][l], barX + 16, y - 2, buttonX - 4, face, edge);
+            DrawText(B_OK, buttonX, y - 2, face, edge);
+            DrawText(value, x - 2 + nudge, y - 2, face, edge);
+            continue;
+        }
+        labelRight = x - 4;
         if (sel && on) {
             x -= 8;
-            DrawText("\xE2\x86\x90", x - 10, y - 2, MENU_RED_DARK, MENU_EDGE);
-            DrawText("\xE2\x86\x92", x + TextWidth(value) + 2, y - 2, MENU_RED_DARK, MENU_EDGE);
+            labelRight = x - 12;
+            DrawText("\xE2\x86\x90", x - 10, y - 2, arrow, edge);
+            DrawText("\xE2\x86\x92", x + TextWidth(value) + 2, y - 2, arrow, edge);
         }
+        DrawClipped(sLabels[i][l], barX + 16, y - 2, labelRight, face, edge);
         if (i == ITEM_MASTER || i == ITEM_MUSIC || i == ITEM_SFX) {
             int amount = i == ITEM_MASTER ? gPortConfig.masterVolume :
                          i == ITEM_MUSIC ? gPortConfig.musicVolume : gPortConfig.sfxVolume;
@@ -5264,29 +5669,34 @@ static void DrawMenu(int l, int width, int height) {
             int available = SDL_min(48, end - start);
             if (available >= 12) {
                 int bx = end - available;
-                Fill(bx, y + 1, available, 6, MENU_RED_DARK);
-                Fill(bx + 1, y + 2, available - 2, 4, 0xFFDED8D8u);
-                Fill(bx + 1, y + 2, (available - 2) * amount / 100, 4, MENU_RED);
-                Fill(bx + 1, y + 2, (available - 2) * amount / 100, 1, 0xFFFFAAAAu);
+                Fill(bx, y + 1, available, 6, game ? (sel ? 0xFFFFFFFFu : 0xFF5A94C6u) : MENU_RED_DARK);
+                Fill(bx + 1, y + 2, available - 2, 4, game ? 0xFF000018u : 0xFFDED8D8u);
+                Fill(bx + 1, y + 2, (available - 2) * amount / 100, 4, game ? 0xFFFFB500u : MENU_RED);
+                Fill(bx + 1, y + 2, (available - 2) * amount / 100, 1, game ? 0xFFFFE890u : 0xFFFFAAAAu);
             }
         }
-        DrawText(value, x, y - 2, face, MENU_EDGE);
+        DrawText(value, x, y - 2, face, edge);
     }
-    if (VisibleBetween(i, PageEnd()) > 0)
+    if (VisibleBetween(i, PageEnd()) > 0 && game)
+        MiniArrow(width - 14, height - 9, 1, MENU_RED_DARK);
+    else if (VisibleBetween(i, PageEnd()) > 0)
         DrawText("\xE2\x86\x93", barX + barW - 8, top + rows * rowH - 2, MENU_INK, MENU_EDGE);
     HandDraw();
     if (sPage == PAGE_CONTROLS && sControlPad)
-        DrawControlDiagram(barX, top + rows * rowH + 2, barW, height - 15 - (top + rows * rowH + 2));
+        DrawControlDiagram(barX, top + rows * rowH - (game ? ROW_ABOVE : -2), barW,
+                           listEnd + (game ? 0 : -1) - (top + rows * rowH - (game ? ROW_ABOVE : -2)));
+    if (pageNote)
+        DrawWrapped(pageNote, barX, listEnd + 2, width - barX - 12, MENU_DIM, 1);
     if (sPage == PAGE_CHEATS && sCursor == ITEM_CHEAT_GBA_MAP)
         DrawGbaMapNote(l, width, height, barX + barW + 8);
     if (sPage == PAGE_CHEATS && sCursor == ITEM_CHEAT_TITLE_BRIGHTNESS && selY >= 0) {
         static const char* const note[LANG_COUNT] = {
-            "Restores the title's L/R brightness control. It compensated for the original GBA screen; modern displays do not need it. Always available in GBA Original.",
-            "Rétablit le réglage L/R du titre, prévu pour l'écran GBA d'origine. Inutile sur un écran moderne. Toujours disponible en mode GBA Original.",
-            "Stellt die L/R-Helligkeit im Titel wieder her. Sie glich den originalen GBA-Bildschirm aus; moderne Anzeigen benötigen sie nicht. Im GBA-Originalmodus immer verfügbar.",
-            "Ripristina la luminosità L/R del titolo, pensata per lo schermo GBA originale. Non serve sugli schermi moderni. Sempre disponibile in GBA Originale.",
-            "Restaura el brillo L/R del título. Compensaba la pantalla de la GBA original; no hace falta en pantallas modernas. Siempre disponible en GBA original.",
-            "タイトルのL/R明るさボタンを復元します。元のGBA画面用で、現代の画面では不要です。GBAオリジナルでは常に使えます。"
+            "Restores the title's " B_CARD_L "/" B_CARD_R " brightness control. It compensated for the original GBA screen; modern displays do not need it. Always available in GBA Original.",
+            "Rétablit le réglage " B_CARD_L "/" B_CARD_R " du titre, prévu pour l'écran GBA d'origine. Inutile sur un écran moderne. Toujours disponible en mode GBA Original.",
+            "Stellt die " B_CARD_L "/" B_CARD_R " Helligkeit im Titel wieder her. Sie glich den originalen GBA-Bildschirm aus; moderne Anzeigen benötigen sie nicht. Im GBA-Originalmodus immer verfügbar.",
+            "Ripristina la luminosità " B_CARD_L "/" B_CARD_R " del titolo, pensata per lo schermo GBA originale. Non serve sugli schermi moderni. Sempre disponibile in GBA Originale.",
+            "Restaura el brillo " B_CARD_L "/" B_CARD_R " del título. Compensaba la pantalla de la GBA original; no hace falta en pantallas modernas. Siempre disponible en GBA original.",
+            "タイトルの" B_CARD_L "/" B_CARD_R "明るさボタンを復元します。元のGBA画面用で、現代の画面では不要です。GBAオリジナルでは常に使えます。"
         };
         DrawNeedNote(note[l], width, height, barX + barW + 8, selY);
     }
@@ -5308,6 +5718,7 @@ static void DrawMenu(int l, int width, int height) {
         DrawNeedNote(sHdMediaHelp[l], width, height, barX + barW + 8, selY);
     if (sPage == PAGE_CONTROLS && sCursor == ITEM_PAD_LAYOUT)
         DrawNintendoNote(l, width, height, barX + barW + 8);
+    const char* warning = NULL;
     int zoom = sCursor == ITEM_BATTLE_ZOOM && gPortConfig.battleZoom ? gPortConfig.battleZoom : gPortConfig.zoom;
     if (NeedsLauncher(sCursor) && ItemVisible(sCursor) && selY >= 0)
         DrawNeedNoteInk(NeedsLauncher(sCursor) == NEED_JP ? sNeedJp[l] : sModeDescHdMissing[l], width, height, barX + barW + 8, selY, MENU_RED_DARK);
@@ -5323,8 +5734,7 @@ static void DrawMenu(int l, int width, int height) {
         DrawNeedNote(sFontNote[l], width, height, barX + barW + 8, selY);
     if (sPage == PAGE_MAIN && (sCursor == ITEM_ZOOM || sCursor == ITEM_BATTLE_ZOOM) &&
         ItemEnabled(sCursor) && PortConfigZoomHeavy(zoom))
-        /* a demanding zoom: say so where the help line is */
-        MenuButton(barX, height - 15, sZoomHeavy[l], '!');
+        warning = sZoomHeavy[l]; /* a demanding zoom: say so where the help line is */
 #ifdef VERSION_EU
     if (sPage == PAGE_MAIN && sCursor == ITEM_LANGUAGE && LanguageChosen() != (int)gLanguage) {
         /* in the language chosen: who picked it reads it */
@@ -5333,13 +5743,18 @@ static void DrawMenu(int l, int width, int height) {
             "Gilt ab dem nächsten Spielstart.", "Attivo al prossimo avvio del gioco.",
             "Se aplica al volver a abrir el juego."
         };
-        if (!game)
-            Fill(0, height - 16, width, 16, MENU_PAPER);
-        MenuButton(barX, height - 15, next[LanguageChosen()], '!');
+        warning = next[LanguageChosen()];
     }
 #endif
-    else
-        DrawText(sPage == PAGE_REMATCH ? sRematchHelp[l] : sPage == PAGE_CHEATS ? sCheatsHelp[l] : sPage == PAGE_CONTROLS ? (l == LANG_ES ? "←/→: teclado/mando; confirmar: asignar; Supr: borrar" : "Left/right: keyboard or gamepad; confirm: bind; Delete: clear") : sPage == PAGE_NEWGAME ? sHelpNg[l] : sHelp[l], barX, height - 13, MENU_DIM, MENU_PAPER);
+    if (warning && game) {
+        DrawGlyph('!', barX, height - 11, MENU_RED_DARK, MENU_EDGE);
+        DrawClipped(warning, barX + 8, height - 11, width - 20, MENU_RED_DARK, MENU_EDGE);
+    } else if (warning) {
+        MenuButton(barX, height - 15, warning, '!');
+    } else {
+        DrawHelp(sPage == PAGE_CONTROLS ? (sControlCapture ? sHelpCapture[sControlPad != 0][l] : sHelpControls[l])
+                                        : sPage == PAGE_NEWGAME ? sHelpNg[l] : sHelp[l], barX, width, height);
+    }
     if (sConfirm)
         DrawConfirm(l, width, height);
 }

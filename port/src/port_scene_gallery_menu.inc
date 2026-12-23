@@ -308,7 +308,11 @@ static int SceneMenuInput(const SDL_Event* ev) {
                 PortMenuSoundBegin();
                 PortLog("scene gallery: HD %s -> %d; returning to the list choice=%d tab=%d", movie, played, sSceneChoice, sSceneHd);
                 if (!played && sSceneHd == 2) SceneMarkBroken(movie);
-                if (!played && sSceneHd == 1) PortUiNotice(Lang() == LANG_ES ? "No se pudo abrir el vídeo HD" : "The HD video could not be opened");
+                if (!played && sSceneHd == 1) {
+                    static const char* const failed[LANG_COUNT] = { "The HD video could not be opened", "Impossible d'ouvrir la vidéo HD",
+                        "Das HD-Video ließ sich nicht öffnen", "Impossibile aprire il video HD", "No se pudo abrir el vídeo HD", "HDムービーをひらけません" };
+                    PortUiNotice(failed[Lang()]);
+                }
                 if (!played && sSceneHd == 2 && PortSceneGalleryPlay(eventId)) Close();
             } else if (sSceneHd != 1 && PortSceneGalleryPlay(eventId)) {
                 Close();
@@ -379,56 +383,61 @@ static void DrawSceneMenu(int l, int width, int height) {
     SceneHarness();
     static const char* const kTitle[LANG_COUNT] = { "Scenes", "Scènes", "Szenen", "Scene", "Escenas", "シーン" };
     static const char* const kUnlocked[LANG_COUNT] = {
-        "Unlocked scenes: %d/%d", "Scènes débloquées : %d/%d", "Freigeschaltete Szenen: %d/%d",
-        "Scene sbloccate: %d/%d", "Escenas desbloqueadas: %d/%d", "かいほうしたシーン: %d/%d" };
+        "Seen: %d/%d", "Vues : %d/%d", "Gesehen: %d/%d", "Viste: %d/%d", "Vistas: %d/%d", "みたシーン: %d/%d" };
     static const char* const kLocked[LANG_COUNT] = { "???", "???", "???", "???", "???", "???" };
     static const char* const kTabs[3][LANG_COUNT] = {
         { "GBA", "GBA", "GBA", "GBA", "GBA", "GBA" }, { "HD", "HD", "HD", "HD", "HD", "HD" },
         { "ReKHCoM", "ReKHCoM", "ReKHCoM", "ReKHCoM", "ReKHCoM", "ReKHCoM" } };
     static const char* const kHelp[LANG_COUNT] = {
-        "Up/down  A: watch  Y/L/R: tab  B: back", "Haut/bas  A : voir  Y/L/R : GBA/HD  B : retour",
-        "Auf/ab  A: ansehen  Y/L/R: tab  B: zurück", "Su/giù  A: guarda  Y/L/R: tab  B: indietro",
-        "Arriba/abajo  A: ver  Y/L/R: tab  B: volver", "うえ/した  A:みる  Y/L/R:タブ  B:もどる" };
+        B_UD " Select   " B_OK " Watch   " B_NO " Back", B_UD " Choisir   " B_OK " Voir   " B_NO " Retour",
+        B_UD " Wählen   " B_OK " Ansehen   " B_NO " Zurück", B_UD " Scegli   " B_OK " Guarda   " B_NO " Indietro",
+        B_UD " Elegir   " B_OK " Ver   " B_NO " Volver", B_UD " 選択   " B_OK " みる   " B_NO " 戻る" };
     static const char* const kNoHd[LANG_COUNT] = {
-        "Not imported (HD mod).", "Non importée (mod HD).", "Nicht importiert (HD-Mod).", "Non importata (mod HD).",
-        "No importada (mod HD).", "HD MODにありません。" };
+        "The HD version is not installed.", "La version HD n'est pas installée.", "Die HD-Fassung ist nicht installiert.",
+        "La versione HD non è installata.", "La versión HD no está instalada.", "HDムービーがありません。" };
     static const char* const kTitleOnly[LANG_COUNT] = {
-        "On this platform GBA replay starts from the title.", "Sur cette plateforme, les scènes GBA partent du titre.",
-        "GBA-Szenen starten hier vom Titelbildschirm.", "Qui le scene GBA partono dal titolo.",
-        "En esta plataforma las escenas GBA parten desde el título.", "GBAのシーンはタイトルからみられます。" };
+        "Watch it from the title screen's options.", "À voir depuis les options de l'écran titre.",
+        "Über die Optionen im Titelbildschirm ansehen.", "Guardala dalle opzioni della schermata del titolo.",
+        "Se ve desde las opciones de la pantalla de título.", "タイトル画面のオプションからみられます。" };
     extern int PortSceneGalleryAvailable(void);
     int nativeAvailable = PortSceneGalleryAvailable();
-    int count = SceneViewCount(), seen = 0, x = GameLook() ? 22 : 10, top = MENU_TOP + 34, right = width - 10, i, y;
+    int count = SceneViewCount(), seen = 0, game = GameLook(), x = game ? 22 : 10, right = width - (game ? 8 : 10), i, y;
+    int line1 = game ? 18 : MENU_TOP + 2, line2 = line1 + 13, top = game ? line2 + 19 : MENU_TOP + 34;
+    int pitch = game ? ROW_PITCH : 16;
     int cardW = SDL_min(170, width * 2 / 5), cardX = right - cardW;
     int listRight = cardX - 10;
-    int rows = SDL_max(1, (height - top - 30) / 16);
+    int rows = SDL_max(1, game ? (height - HELP_BAR - 15 - (top - ROW_ABOVE) + 3) / pitch : (height - top - 30) / pitch); /* a line under it for the note */
     char text[160];
     for (i = 0; i < count; i++)
         seen += PortSceneIsSeen(SceneAt(i, NULL));
-    SDL_snprintf(text, sizeof(text), "%s - %s - %s", kTitle[l], sSceneCharacter ? "Riku" : "Sora", kTabs[sSceneHd][l]);
-    if (GameLook()) GameBackdrop(width, height, 14 + TextWidth(text));
+    (void)SceneCharacterHelp; /* its names as words; the menu draws the buttons */
+    if (game) GameBackdrop(width, height, 14 + TextWidth(kTitle[l]));
     else Fill(0, 0, width, height, MENU_PAPER);
-    DrawText(text, GameLook() ? 8 : x, MENU_TITLE_Y, MENU_INK, MENU_EDGE);
+    DrawText(kTitle[l], game ? 8 : x, MENU_TITLE_Y, MENU_INK, MENU_EDGE);
+    /* whose scenes and which version: each between the two buttons that change it */
+    SDL_snprintf(text, sizeof(text), B_L2 " %s " B_R2 "   " B_L1 " %s " B_R1,
+                 l == LANG_JA ? (sSceneCharacter ? "リク" : "ソラ") : sSceneCharacter ? "Riku" : "Sora", kTabs[sSceneHd][l]);
+    DrawText(text, x, line1, MENU_INK, MENU_EDGE);
     SDL_snprintf(text, sizeof(text), kUnlocked[l], seen, count);
-    DrawText(text, x, MENU_TOP + 2, MENU_RED_DARK, MENU_EDGE);
-    SceneCharacterHelp(l, text, sizeof(text));
-    DrawText(text, x, MENU_TOP + 13, MENU_DIM, MENU_PAPER);
+    DrawText(text, x, line2, MENU_RED_DARK, MENU_EDGE);
     if (sSceneChoice >= count) sSceneChoice = SDL_max(0, count - 1);
     if (sSceneChoice < sSceneScroll) sSceneScroll = sSceneChoice;
     if (sSceneChoice >= sSceneScroll + rows) sSceneScroll = sSceneChoice - rows + 1;
-    for (i = sSceneScroll, y = top; i < count && i < sSceneScroll + rows; i++, y += 16) {
+    if (game && sSceneScroll > 0) MiniArrow(width - 14, 2, 0, MENU_RED_DARK);
+    if (game && sSceneScroll + rows < count) MiniArrow(width - 14, height - 9, 1, MENU_RED_DARK);
+    for (i = sSceneScroll, y = top; i < count && i < sSceneScroll + rows; i++, y += pitch) {
         const char* movie;
         int eventId = SceneAt(i, &movie), on = PortSceneIsSeen(eventId);
         int playable = on && (SceneProviderHd(i) ? SceneImportedAt(i) : nativeAvailable);
         char name[96];
         MenuBar(x, y, listRight - x, i == sSceneChoice);
-        Fill(x + 2, y + 1, 7, 7, playable ? MENU_RED : MENU_GREY);
+        if (!game) Fill(x + 2, y + 1, 7, 7, playable ? MENU_RED : MENU_GREY);
         if (on)
             SceneCopyText(name, sizeof(name), SceneLabel(i, l));
         SDL_snprintf(text, sizeof(text), "%02d  %s", i + 1, on ? name : kLocked[l]);
         /* Long names stay on their own row; the full selected name is repeated on the card below its still. */
-        SceneFitText(text, listRight - x - 20);
-        DrawText(text, x + 16, y - 2, playable ? MENU_INK : MENU_DIM, MENU_EDGE);
+        SceneFitText(text, listRight - x - (game ? 16 + ROW_INSET : 20));
+        DrawText(text, x + 16, y - 2, RowInk(i == sSceneChoice, playable), RowEdge(i == sSceneChoice));
     }
     {
         const char* movie;
@@ -441,11 +450,11 @@ static void DrawSceneMenu(int l, int width, int height) {
             char label[160];
             /* Keep the existing white menu card; no grey frame around the still. */
             Fill(cardX, top, cardW, ph + 60, MENU_PAPER);
-            MenuBar(cardX + 4, top + 2, cardW - 8, 1);
+            if (!game) MenuBar(cardX + 4, top + 2, cardW - 8, 1); /* in the game look the hand stays on the list */
             extern int PortSceneGalleryPreviewIsFallback(void);
             int previewHd = SceneProviderHd(sSceneChoice) && !PortSceneGalleryPreviewIsFallback();
             DrawText(SceneRiku(eventId) ? (previewHd ? "Riku - HD" : "Riku - GBA") : (previewHd ? "Sora - HD" : "Sora - GBA"),
-                     cardX + 16, top, MENU_INK, MENU_EDGE);
+                     cardX + (game ? 6 : 16), top, game ? MENU_RED_DARK : MENU_INK, MENU_EDGE);
             Fill(cardX + 6, top + 16, pw, ph, MENU_PAPER);
             if (preview) {
                 extern void PortSceneGalleryPreviewSize(int*, int*);
@@ -503,7 +512,7 @@ static void DrawSceneMenu(int l, int width, int height) {
                 note = kTitleOnly[l];
         }
         if (note)
-            DrawText(note, x, height - 22, MENU_DIM, MENU_PAPER);
+            DrawClipped(note, x, height - (game ? HELP_BAR + 12 : 25), right, MENU_DIM, MENU_PAPER);
     }
-    DrawText(kHelp[l], x, height - 11, MENU_DIM, MENU_PAPER);
+    DrawHelp(kHelp[l], x, width, height);
 }

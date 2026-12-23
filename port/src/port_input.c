@@ -70,10 +70,11 @@ static int sDeckCompactHeld, sDeckCompactPending;
    Keep only an ID, never a gamepad pointer across hotplug. */
 static SDL_JoystickID sPromptPad;
 static int sPromptKeyboard = 1;
+static int sPromptKeySeen; /* a real key was pressed: until then the first guess is the platform's */
 
 void PortPromptHandleEvent(const void* p) {
     const SDL_Event* ev=p;
-    if (ev->type == SDL_EVENT_KEY_DOWN && !ev->key.repeat) sPromptKeyboard=1;
+    if (ev->type == SDL_EVENT_KEY_DOWN && !ev->key.repeat) sPromptKeyboard=sPromptKeySeen=1;
     else if (ev->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
         sPromptKeyboard=0; sPromptPad=ev->gbutton.which;
     } else if (ev->type == SDL_EVENT_GAMEPAD_AXIS_MOTION && SDL_abs(ev->gaxis.value)>16000) {
@@ -83,6 +84,66 @@ void PortPromptHandleEvent(const void* p) {
 
 static SDL_Gamepad* PromptPad(void) {
     return sPromptPad ? SDL_GetGamepadFromID(sPromptPad) : NULL;
+}
+
+/* Tests: KHCOM_UI_PAD_ICONS=1 shows a pad's buttons without one, =2 those of a pad mapped by its letters (the R36H). */
+static int PromptForced(void) {
+    static int forced = -1;
+    if (forced < 0) {
+        const char* env = SDL_getenv("KHCOM_UI_PAD_ICONS");
+        forced = env ? SDL_atoi(env) : 0;
+    }
+    return forced;
+}
+
+int PortPromptMode(void) {
+    if (PromptForced() || PortFixed480p() || !sPromptKeyboard) return 1;
+    if (sPromptKeySeen) return 0;
+#if defined(__ANDROID__) || defined(__EMSCRIPTEN__) || defined(PORT_ANDROID64) || defined(PORT_TOUCH)
+    return 2;
+#elif defined(PORT_SDL_BRIDGE)
+    return 1; /* a console */
+#else
+    return 0;
+#endif
+}
+
+/* The handhelds' PortMaster mapping goes by the letters on the buttons (a:b1,b:b0,x:b2,y:b3), which are Nintendo's:
+   SDL's south is then the button on the right, its east the one below, its west the one above and its north the left. */
+static int PadMappedByLetters(void) {
+#ifndef PORT_SDL_BRIDGE
+    static SDL_JoystickID known;
+    static int letters = 1; /* the handheld's own buttons, until its pad can be asked */
+    SDL_JoystickID id = sPromptPad ? sPromptPad : known;
+#endif
+    if (PromptForced()) return PromptForced() == 2;
+    if (!PortFixed480p()) return 0;
+#ifdef PORT_SDL_BRIDGE
+    return 0;
+#else
+    if (!id) {
+        SDL_JoystickID* ids = SDL_GetGamepads(NULL);
+        if (ids) id = ids[0];
+        SDL_free(ids);
+    }
+    if (id && id != known) {
+        SDL_Gamepad* pad = SDL_GetGamepadFromID(id);
+        char* mapping = pad ? SDL_GetGamepadMapping(pad) : NULL;
+        if (mapping) {
+            letters = SDL_strstr(mapping, ",a:b1,") && SDL_strstr(mapping, ",b:b0,");
+            known = id;
+            SDL_free(mapping);
+        }
+    }
+    return letters;
+#endif
+}
+
+int PortPadPhysicalFace(int binding) {
+    static const unsigned char byLetters[4] = { 1, 0, 3, 2 };
+    if (binding < 0 || binding > 3) return 0;
+    if (KhPadIsNintendo(PromptPad(), gPortConfig.padLayout)) binding ^= 1;
+    return PadMappedByLetters() ? byLetters[binding] : binding;
 }
 
 static int PromptFamily(SDL_Gamepad* pad) {

@@ -18,6 +18,12 @@ unit=r'''#include <assert.h>
 #define MENU_INK 0xFF000000u
 #define MENU_SHADE 0xFFAAAAAAu
 #define MENU_GREY 0xFFBBBBBBu
+#define MENU_PAPER 0xFFFFFFFFu
+#define MENU_EDGE 0xFFD8D8D8u
+#define ROW_ABOVE 3
+static int sInWindow,sHandX,sHandY;
+static int GameLook(void){return 0;}
+static void Pill(int x,int y,int w,int h,int on){(void)x;(void)y;(void)w;(void)h;(void)on;}
 static uint32_t pixels[160][240];
 static struct {int originX,originY;} gPortScreen;
 static struct {int hdTitle;} gPortConfig;
