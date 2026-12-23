@@ -6,8 +6,8 @@ square, the underlines, the banners) keep their shape, with their gradients smoo
 orb from its rings. Output: port/assets/hd/title/words/<frame>.png (embedded, core_assets.py) and
 port/include/port/title_words_hd.inc / .h (their kHdSprites rows, group 7, and symbols).
 
-    python port/tools/title_words_src.py eu us                 (the cartridge's frames, build/title-words)
-    python port/tools/make_title_words.py
+    python port/tools/title_words_src.py eu us                 (the cartridge's frames, build/title-words; jp too)
+    python port/tools/make_title_words.py [eu us jp]          (the versions to draw again; the rest keep their files)
 """
 import json
 import sys
@@ -21,6 +21,7 @@ OUT = ROOT / 'port' / 'assets' / 'hd' / 'title' / 'words'
 INC = ROOT / 'port' / 'include' / 'port' / 'title_words_hd.inc'
 FONT = ROOT / 'port' / 'assets' / 'fonts' / 'KHMenu.otf'
 S = 8
+WORD_GAP = 5  # cartridge pixels
 
 LANGS = {'': 'en', 'French': 'fr', 'Spanish': 'es', 'Italian': 'it', 'German': 'de'}
 ENTRY = {
@@ -43,7 +44,7 @@ CREDIT = {
 PRESS = {'en': 'PRESS START', 'fr': 'APPUIE SUR START', 'es': 'PULSA START', 'it': 'PREMI START',
          'de': 'BITTE START DRÜCKEN'}
 # regions each symbol exists in (the English names are shared by EU and US)
-REGIONS = {'eu': 'VERSION_EU', 'us': 'VERSION_US'}
+REGIONS = {'eu': 'VERSION_EU', 'us': 'VERSION_US', 'jp': 'VERSION_JP'}
 
 
 def lerp(a, b, t):
@@ -200,7 +201,16 @@ def draw(frame, kind, lang, src, idx, pal, text_rows, tokens, keep_x=None, bg=No
         if not spans:
             raise SystemExit(f'{frame}: fewer words than {tokens}')
         spans = [(t,) + r for t, r in zip(tokens, spans)]
-    for tok, a, b in spans:
+    # KHMenu's letters fill their box to the edge: the cartridge's two-pixel space between words read as none
+    # ("NUEVAPARTIDA"); neighbouring words give up what a readable space lacks
+    edge = [[a * S, b * S] for _, a, b in spans]
+    if not (frame or '').startswith('gTitleDevelopedBy') and not bg:
+        for i in range(len(spans) - 1):
+            lack = WORD_GAP * S - (edge[i + 1][0] - edge[i][1])
+            if lack > 0 and len(spans[i][0]) > 1 and len(spans[i + 1][0]) > 1:
+                edge[i][1] -= lack // 2
+                edge[i + 1][0] += lack - lack // 2
+    for (tok, a, b), (px0, px1) in zip(spans, edge):
         ys = [y for y in range(h) for x in range(a, b) if text[y][x]]
         ty0, ty1 = min(ys), max(ys) + 1
         # its colour down the rows: the most common shown colour of each row's ink
@@ -216,7 +226,7 @@ def draw(frame, kind, lang, src, idx, pal, text_rows, tokens, keep_x=None, bg=No
         if bg or mono:  # letters of one colour (the shades were the pixel letters' edges)
             ink = [colour(x, y) for y in range(h) for x in range(w) if text[y][x]]
             rowc = [max(set(ink), key=ink.count)] * len(rowc)
-        m = font_word(tok, (b - a) * S, (ty1 - ty0) * S)
+        m = font_word(tok, px1 - px0, (ty1 - ty0) * S)
         fill = Image.new('RGBA', m.size)
         for py in range(m.height):
             u = (py + 0.5) / S - 0.5
@@ -225,7 +235,7 @@ def draw(frame, kind, lang, src, idx, pal, text_rows, tokens, keep_x=None, bg=No
             for px in range(m.width):
                 fill.putpixel((px, py), c[:3] + (255,))
         fill.putalpha(m)
-        hd.alpha_composite(fill, (a * S, ty0 * S))
+        hd.alpha_composite(fill, (px0, ty0 * S))
     return hd
 
 
@@ -255,26 +265,80 @@ def cursor(src, idx, pal, hd=None, top=0):
     return hd
 
 
+def kana(src, idx, x0, y0, y1, plain):
+    """Japan's katakana (KHMenu has none): the cartridge's strokes as smooth lines, over the bar redrawn without them.
+    x0: where the lettering may start; plain: the bar's index there. Returns the bar's src/idx and the strokes' mask."""
+    w, h = src.size
+    bar, bidx, ink = src.copy(), idx.copy(), Image.new('L', (w, h), 0)
+    last = max(x for x in range(w) if idx.getpixel((x, (y0 + y1) // 2)))
+    face = max((src.getpixel((x, y))[:3] for y in range(y0, y1) for x in range(x0, w) if idx.getpixel((x, y))), key=sum)
+    back = next((src.getpixel((x, y))[:3] for y in range(y0, y1) for x in range(x0, w)
+                 if plain is not None and idx.getpixel((x, y)) & 15 == plain), None)
+    for y in range(y0, y1):
+        for x in range(x0, last - 1 if back else w):
+            v, c = idx.getpixel((x, y)), src.getpixel((x, y))[:3]
+            if not v or (back and v & 15 == plain):
+                continue
+            # the half tones are the pixel strokes' smoothing: the share of the face's colour in them
+            k = 1.0 if not back else sum(abs(a - b) for a, b in zip(c, back)) / max(1, sum(abs(a - b) for a, b in zip(face, back)))
+            ink.putpixel((x, y), round(255 * min(1.0, k)))
+            if back:
+                bar.putpixel((x, y), back + (255,))
+                bidx.putpixel((x, y), v & 0xF0 | plain)
+    big = ink.resize((w * S, h * S), Image.BILINEAR).filter(ImageFilter.GaussianBlur(S * 0.3))
+    big = big.point(lambda v: max(0, min(255, (v - 105) * 5 + 128)))
+    fill = Image.new('RGBA', big.size, face + (255,))
+    fill.putalpha(big)
+    return bar, bidx, fill
+
+
 def main():
+    redraw = sys.argv[1:] or ['eu', 'us', 'jp']
     pal = {}  # the decoded frames already carry the palettes title.c loads (title_words_src.py)
     OUT.mkdir(parents=True, exist_ok=True)
     rows = {}
-    for v in ('eu', 'us'):
+    for v in ('eu', 'us', 'jp'):
         for line in (SRC / v / 'index.tsv').read_text().splitlines():
             sheet, frame, x0, y0, w, h = line.split('\t')
             n = int(frame[frame.rindex('Frame') + 5:])
             src = Image.open(SRC / v / f'{frame}.png').convert('RGBA')
             idx = Image.open(SRC / v / f'{frame}.idx.png')
-            if frame.startswith('gTitleMenuCursor'):
+            name = frame
+            if v == 'jp' and frame in rows and rows[frame][3:7] == [x0, y0, w, h] and \
+                    src.tobytes() == Image.open(SRC / 'us' / f'{frame}.png').convert('RGBA').tobytes():
+                rows[frame][7].add(v)  # the same picture in Japan's cartridge
+                continue
+            if frame.startswith(('gTitleMenuSelectedBar', 'gTitleGameStart')) and v != 'jp':
+                continue  # a plain bar: no words
+            if v == 'jp' and frame.startswith(('gTitleSoraLumi', 'gTitleRikuLumi')):
+                continue  # its brightness banners are lettered in kana: the cartridge's
+            if v not in redraw and v != 'jp' and (OUT / f'{frame}.png').is_file():
+                rows.setdefault(frame, [sheet, frame, name, x0, y0, w, h, set()])[7].add(v)
+                continue
+            if v == 'jp':
+                name = frame.replace('Frame', 'JapaneseFrame')
+                if frame.startswith('gTitleMenuEntry'):
+                    src, idx, over = kana(src, idx, 35, 19, 30, 7)
+                    hd = draw(frame, 0, 'en', src, idx, {}, (8, 17), ENTRY['en'][n].split(), keep_x=lambda x, y: x >= 15, mono=True)
+                elif frame.startswith('gTitleMenuSelectedBar'):
+                    src, idx, over = kana(src, idx, 35, 3, 14, 1)
+                    hd = draw(frame, 0, 'en', src, idx, {}, None, None)
+                elif frame.startswith('gTitleGameStart'):
+                    over = kana(src, idx, 0, 0, src.height, None)[2]
+                    hd = Image.new('RGBA', over.size, (0, 0, 0, 0))
+                else:
+                    raise SystemExit(f'{frame}: Japan draws it differently')
+                hd.alpha_composite(over)
+            elif frame.startswith('gTitleMenuCursor'):
                 hd = cursor(src, idx, pal.get(Sheet(frame), {}))
             elif frame.startswith('gTitleMenuSelectedEntry'):
                 lang = lang_of(frame, 'gTitleMenuSelectedEntry')
                 hd = draw(frame, 0, lang, src, idx, pal.get('gTitleMenuSelectedEntry', {}), (0, 9),
-                          ENTRY[lang][n].split())
+                          ENTRY[lang][n].split(), mono=True)
             elif frame.startswith('gTitleMenuEntry'):
                 lang = lang_of(frame, 'gTitleMenuEntry')
                 hd = draw(frame, 0, lang, src, idx, pal.get('gTitleMenuEntry', {}), (0, 9),
-                          ENTRY[lang][n].split(), keep_x=lambda x, y: x >= 15)
+                          ENTRY[lang][n].split(), keep_x=lambda x, y: x >= 15, mono=True)
             elif frame.startswith(('gTitleSoraLumi', 'gTitleRikuLumi')):
                 lang = lang_of(frame, frame[:14])
                 right = max(x for x in range(src.width) for y in range(2, 11) if idx.getpixel((x, y)) & 15 == 15)
@@ -297,15 +361,15 @@ def main():
                 hd = draw(frame, 0, lang, src, idx, {}, (0, 8), credit_tokens(CREDIT[lang], idx))
             else:
                 continue
-            hd.save(OUT / f'{frame}.png', optimize=True)
-            rows.setdefault(frame, [sheet, frame, x0, y0, w, h, set()])[6].add(v)
+            hd.save(OUT / f'{name}.png', optimize=True)
+            rows.setdefault(name, [sheet, frame, name, x0, y0, w, h, set()])[7].add(v)
     lines = ['/* HD title words (make_title_words.py): kHdSprites rows, group 7, pictures embedded in the game. */']
-    for sheet, frame, x0, y0, w, h, regions in rows.values():
+    for sheet, frame, name, x0, y0, w, h, regions in rows.values():
         cond = ' || '.join(f'defined({REGIONS[r]})' for r in sorted(regions))
-        lines += [f'#if {cond}', f'    {{ {sheet}, {frame}, "{frame}", {x0}, {y0}, {w}, {h}, 7 }},', '#endif']
+        lines += [f'#if {cond}', f'    {{ {sheet}, {frame}, "{name}", {x0}, {y0}, {w}, {h}, 7 }},', '#endif']
     INC.write_text('\n'.join(lines) + '\n', encoding='utf-8')
     head = ['/* HD title words (make_title_words.py): the cartridge symbols title_words_hd.inc matches. */']
-    for sheet, frame, x0, y0, w, h, regions in rows.values():
+    for sheet, frame, name, x0, y0, w, h, regions in rows.values():
         cond = ' || '.join(f'defined({REGIONS[r]})' for r in sorted(regions))
         head += [f'#if {cond}', f'extern const unsigned char {sheet}[];', f'extern const unsigned char {frame}[];',
                  '#endif']

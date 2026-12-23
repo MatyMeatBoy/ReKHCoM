@@ -5,12 +5,15 @@
 
 /* HD sprites (port_hdsprites.c): cartridge sprites drawn with imported Re:CoM art. */
 
+/* 1 when lettering is drawn in HD (HD text or the HD title on; port_config.c). */
+int PortHdWordsOn(void);
 /* 1-based id of the HD picture for these ROM tiles and frame, 0: none (option off or file missing). */
 int PortHdSpriteFind(const void* tiles, const void* frame);
 /* 1 when some frame of these ROM tiles has its HD picture (the option on, the file there). */
 int PortHdSpriteAny(const void* tiles);
 /* 1 when this frame's HD drawing is to be logged (KHCOM_HDDRAWLOG, test_hd_menus.py). */
 int PortHdDrawLogged(void);
+void PortHdWordsRows(float top, float height, float scaled); /* the picture as drawn: the title words keep to its rows */
 /* Show this HD picture this frame at (x, y) of the GBA screen, though no OAM entry draws it (a menu title the menu
    keeps as a BG copy, its tiles released), in a fade (dark: to black, white: to white, 0..255). */
 void PortHdStillSprite(const void* tiles, const void* frame, int x, int y, int dark, int white);

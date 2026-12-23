@@ -65,6 +65,8 @@ def handheld_title_art(game):
         poster.write_bytes(resized_png(poster.read_bytes(), POSTER))
         count += 1
     for word in sorted((title / 'words').glob('*.png')):
+        if word.name.startswith('gTitleMenuCursor'):
+            continue  # the menus' lamp is cut from its 128x128 frames (port_hdsprites.c MenuLightReady)
         with Image.open(word) as im:
             size = third(im.size)
         word.write_bytes(resized_png(word.read_bytes(), size))

@@ -57,3 +57,4 @@ shot_*.bmp
 
 # test launchers belong to a local work copy, never to the repository root
 /*.bat
+/iconos/

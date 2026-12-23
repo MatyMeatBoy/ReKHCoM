@@ -5,7 +5,7 @@
 int PortHdTextUiGlyphReady(SDL_Renderer* renderer, int code, float scale) {
     HdFont* font;
     HdGlyph* glyph;
-    if (!gPortConfig.hdTitle || !renderer || scale <= 0) return 0;
+    if (!PortHdWordsOn() || !renderer || scale <= 0) return 0;
     font = FontForScale(scale, 3);
     if (!font->font) return 0;
     glyph = code > 255 ? GlyphJp(renderer, font, (uint16_t)code) : Glyph(renderer, font, code);
@@ -20,14 +20,14 @@ int PortHdTextUiGlyphReady(SDL_Renderer* renderer, int code, float scale) {
 }
 
 /* Port-owned settings and new-game panels: the same embedded KHMenu and
-   portable glyph cache as the game's HD text, independent of hd_text. */
+   portable glyph cache as the game's HD text (PortHdWordsOn). */
 void PortHdTextUiGlyph(SDL_Renderer* renderer, int code, float x, float y, float scale, float cell,
                        uint32_t face, uint32_t shadow) {
     HdFont* font;
     HdGlyph* glyph;
     PortTextGlyph unit = {0};
     float offset = SDL_max(1.0f, scale * 0.5f);
-    if (!gPortConfig.hdTitle || scale <= 0) return;
+    if (!PortHdWordsOn() || scale <= 0) return;
     font = FontForScale(scale, 3);
     if (!font->font) return;
     glyph = code > 255 ? GlyphJp(renderer, font, (uint16_t)code) : Glyph(renderer, font, code);
@@ -47,7 +47,7 @@ void PortHdTextUiGlyph(SDL_Renderer* renderer, int code, float x, float y, float
 int PortHdTextUiInk(SDL_Renderer* renderer, int code, float scale, int* left) {
     HdFont* font;
     HdGlyph* glyph;
-    if (!gPortConfig.hdTitle || scale <= 0 || code > 255) return 0;
+    if (!PortHdWordsOn() || scale <= 0 || code > 255) return 0;
     font = FontForScale(scale, 3);
     if (!font->font) return 0;
     glyph = Glyph(renderer, font, code);
@@ -60,7 +60,7 @@ int PortHdTextUiInk(SDL_Renderer* renderer, int code, float scale, int* left) {
 float PortHdTextUiAdvance(SDL_Renderer* renderer, int code, float scale) {
     HdFont* font;
     HdGlyph* glyph;
-    if (!gPortConfig.hdTitle || scale <= 0) return 0;
+    if (!PortHdWordsOn() || scale <= 0) return 0;
     font = FontForScale(scale, 3);
     if (!font->font) return 0;
     glyph = code > 255 ? GlyphJp(renderer, font, (uint16_t)code) : Glyph(renderer, font, code);

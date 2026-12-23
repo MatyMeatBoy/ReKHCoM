@@ -21,7 +21,9 @@ unit=r'''#include <assert.h>
 static uint32_t pixels[160][240];
 static struct {int originX,originY;} gPortScreen;
 static struct {int hdTitle;} gPortConfig;
+static int PortHdWordsOn(void){return gPortConfig.hdTitle;}
 static int textY;
+static uint32_t *sHdUiFrame, *sFb=&pixels[0][0];
 static const char* sTitleHint[]={"SELECT OPTIONS"};
 static int TextWidth(const char* text){(void)text;return 100;}
 static void Fill(int x,int y,int w,int h,uint32_t c){for(int j=y;j<y+h;j++)for(int i=x;i<x+w;i++)pixels[j][i]=c;}
@@ -39,7 +41,7 @@ unit+=r'''
 int main(void){
  for(int hd=0;hd<=1;hd++){
   for(int y=0;y<160;y++)for(int x=0;x<240;x++)pixels[y][x]=0xFFFFFFFFu;
-  gPortConfig.hdTitle=hd;DrawTitleHint(0);
+  gPortConfig.hdTitle=hd;sHdUiFrame=hd?sFb:0;DrawTitleHint(0);
   int signX=240-6-(100+23),lampBottom=-1,lineBottom=-1;
   for(int y=0;y<30;y++){
    if(pixels[y][signX]==MENU_INK)lampBottom=y;

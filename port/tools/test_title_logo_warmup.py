@@ -20,6 +20,7 @@ unit=r'''#include <assert.h>
 typedef void SDL_Renderer;
 #define SDL_strncmp strncmp
 static struct {int hdTitle;} gPortConfig;
+static int PortHdWordsOn(void){return gPortConfig.hdTitle;}
 static SDL_Renderer *sRenderer;
 static struct {const char* name;int group;} kHdSprites[]={'''+defs+r'''};
 #define HD_SPRITE_COUNT (sizeof(kHdSprites)/sizeof(kHdSprites[0]))

@@ -31,6 +31,8 @@ const unsigned char gSynthesisHdIdentities[SYNTHESIS_HD_COUNT] = {0};
 static int Load(int i);
 #define LoadCounted Load /* the stutter view's counting wrapper: the production loader */
 static struct {int hdCards,hdTitle;} gPortConfig={1,1};
+static int PortHdWordsOn(void){return gPortConfig.hdTitle;}
+static int PortTitleShown(void){return 0;}
 static int mainThread=1;
 #if __STDC_HOSTED__
 static int SDL_IsMainThread(void){return mainThread;}

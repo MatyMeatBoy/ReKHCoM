@@ -16,6 +16,8 @@ unit = r'''
 #include <stdio.h>
 typedef struct HdSpriteDef {const void*tiles;const void*frame;int group;} HdSpriteDef;
 static struct {int hdCards,hdTitle;} gPortConfig={1,0};
+static int PortHdWordsOn(void){return gPortConfig.hdTitle;}
+static int PortTitleShown(void){return 0;}
 static int tiles,frame,other;
 static const HdSpriteDef kHdSprites[]={{&tiles,0,5},{&tiles,&frame,5},{&other,&frame,5}};
 #define HD_SPRITE_COUNT 3

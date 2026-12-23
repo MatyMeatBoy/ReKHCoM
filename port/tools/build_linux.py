@@ -271,6 +271,9 @@ def install_common_assets(dest):
     shutil.copytree(ROOT / 'port/assets/gallery', dest / 'assets/gallery', dirs_exist_ok=True)
     shutil.copyfile(ROOT / 'port/assets/icon.bmp', dest / 'assets/icon.bmp')
     shutil.copyfile(ROOT / 'port/assets/icon.png', dest / 'ReKHCoM.png')
+    for icon in sorted((ROOT / 'iconos').glob('icon-*.png')):
+        (dest / 'assets/iconos').mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(icon, dest / 'assets/iconos' / icon.name)
     for name in ('README.md', 'CHANGELOG.md', 'LICENSE.md'):
         shutil.copyfile(ROOT / name, dest / name)
 

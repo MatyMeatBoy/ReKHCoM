@@ -22,7 +22,9 @@ class HandheldHdTest(unittest.TestCase):
             game = Path(folder)
             png(game / 'assets/hd/title/art/sora.png', (1080, 1303))
             png(game / 'assets/hd/title/words/gTitlePressStartFrame0.png', (1920, 128))
+            png(game / 'assets/hd/title/words/gTitleMenuCursorFrame0.png', (128, 128))
             self.assertEqual(handheld_hd.handheld_title_art(game), 2)
+            self.assertEqual(Image.open(game / 'assets/hd/title/words/gTitleMenuCursorFrame0.png').size, (128, 128))
             self.assertEqual(Image.open(game / 'assets/hd/title/art/sora.png').size, (650, 784))
             self.assertEqual(Image.open(game / 'assets/hd/title/words/gTitlePressStartFrame0.png').size, (640, 43))
 

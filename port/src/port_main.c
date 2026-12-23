@@ -50,6 +50,7 @@ extern int PortBridgeVideoCaps(void);
 #endif
 #include "port/port_version.h"
 #include "mode.h"
+#include "game_state.h"
 #include "fade.h"
 #include "port/port_startup_screen.h"
 #include "port/port_aspect.h"
@@ -429,6 +430,13 @@ void PortVideoApplyConfig(void) {
 }
 
 static SDL_ScaleMode sPictureScaleMode = SDL_SCALEMODE_NEAREST; /* sTexture's scaling, for the layers over it */
+
+int PortTitleShown(void) {
+    extern Mode gModeTitle;
+    return gCurrentMode == &gModeTitle;
+}
+
+int PortTitleOfRiku(void) { return (gGameState.flags & GAME_FLAG_RIKU_TITLE) != 0; }
 
 int PortHdStartupScreen(void) {
     extern Mode gModeCopyright1, gModeCopyright2;
@@ -3744,6 +3752,13 @@ titleStillDrawn:
     if (!menuCanvas) {
         PIECE_CK(11);
         /* HD sprites of the game's picture (the title's logo), with the game's fade */
+        /* SDL's software renderer (the handhelds') draws the picture in whole pixels, 426 rows for 426.67 */
+        static int wholeRows = -1;
+        if (wholeRows < 0) {
+            const char* name = SDL_GetRendererName(sRenderer);
+            wholeRows = name && !SDL_strcmp(name, SDL_SOFTWARE_RENDERER);
+        }
+        PortHdWordsRows(dst.y, wholeRows ? SDL_floorf(dst.h) : dst.h, lcdSourceH * worldScale);
         uint16_t bld = *(volatile uint16_t*)(uintptr_t)(GBA_IO + 0x50);
         int effect = (bld >> 6) & 3, amount = SDL_min(*(volatile uint16_t*)(uintptr_t)(GBA_IO + 0x54) & 31, 16);
 { uint64_t _pt = SDL_GetPerformanceCounter();
@@ -4058,7 +4073,7 @@ titleStillDrawn:
         DrawStartupFade(sStartupSkipColor, sStartupSkipAlpha);
         DrawStartupFade(StartupFadeColor(), StartupFadeAlpha());
     }
-    if (gPortConfig.hdTitle) {
+    if (PortHdWordsOn()) {
         extern void PortUiHdDraw(SDL_Renderer*, float, float, float);
 { uint64_t _pt = SDL_GetPerformanceCounter();
         PortUiHdDraw(sRenderer, worldX, worldY, worldScale);
@@ -5598,7 +5613,7 @@ int main(int argc, char** argv) {
 
     /* The first Options frame must not decode its poster or register/rasterize
        fonts. Do this once before the game starts, using the active output. */
-    if (gPortConfig.hdTitle) {
+    if (PortHdWordsOn()) {
         extern void PortHdTextWarmUi(SDL_Renderer*, float);
         int w = 0, h = 0;
         SDL_FRect at;

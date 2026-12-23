@@ -383,71 +383,71 @@ extern const unsigned char gTitleDevelopedByItalianFrame0[];
 extern const unsigned char gTitleDevelopedByGermanTiles[];
 extern const unsigned char gTitleDevelopedByGermanFrame0[];
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
 extern const unsigned char gTitleDevelopedByTiles[];
 extern const unsigned char gTitleDevelopedByFrame0[];
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
 extern const unsigned char gTitlePressStartTiles[];
 extern const unsigned char gTitlePressStartFrame0[];
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
 extern const unsigned char gTitlePressStartTiles[];
 extern const unsigned char gTitlePressStartFrame1[];
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
 extern const unsigned char gTitlePressStartTiles[];
 extern const unsigned char gTitlePressStartFrame2[];
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
 extern const unsigned char gTitlePressStartTiles[];
 extern const unsigned char gTitlePressStartFrame3[];
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
 extern const unsigned char gTitlePressStartTiles[];
 extern const unsigned char gTitlePressStartFrame4[];
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
 extern const unsigned char gTitleMenuCursorTiles[];
 extern const unsigned char gTitleMenuCursorFrame0[];
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
 extern const unsigned char gTitleMenuCursorTiles[];
 extern const unsigned char gTitleMenuCursorFrame1[];
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
 extern const unsigned char gTitleMenuCursorTiles[];
 extern const unsigned char gTitleMenuCursorFrame2[];
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
 extern const unsigned char gTitleMenuCursorTiles[];
 extern const unsigned char gTitleMenuCursorFrame3[];
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
 extern const unsigned char gTitleMenuCursorTiles[];
 extern const unsigned char gTitleMenuCursorFrame4[];
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
 extern const unsigned char gTitleMenuSelectedEntryTiles[];
 extern const unsigned char gTitleMenuSelectedEntryFrame0[];
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
 extern const unsigned char gTitleMenuSelectedEntryTiles[];
 extern const unsigned char gTitleMenuSelectedEntryFrame1[];
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
 extern const unsigned char gTitleMenuSelectedEntryTiles[];
 extern const unsigned char gTitleMenuSelectedEntryFrame2[];
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
 extern const unsigned char gTitleMenuSelectedEntryTiles[];
 extern const unsigned char gTitleMenuSelectedEntryFrame3[];
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
 extern const unsigned char gTitleMenuSelectedEntryTiles[];
 extern const unsigned char gTitleMenuSelectedEntryFrame4[];
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
 extern const unsigned char gTitleMenuSelectedEntryTiles[];
 extern const unsigned char gTitleMenuSelectedEntryFrame5[];
 #endif
@@ -498,4 +498,56 @@ extern const unsigned char gTitleRikuLumiFrame1[];
 #if defined(VERSION_EU) || defined(VERSION_US)
 extern const unsigned char gTitleRikuLumiTiles[];
 extern const unsigned char gTitleRikuLumiFrame2[];
+#endif
+#if defined(VERSION_JP)
+extern const unsigned char gTitleGameStartTiles[];
+extern const unsigned char gTitleGameStartFrame0[];
+#endif
+#if defined(VERSION_JP)
+extern const unsigned char gTitleMenuSelectedBarTiles[];
+extern const unsigned char gTitleMenuSelectedBarFrame0[];
+#endif
+#if defined(VERSION_JP)
+extern const unsigned char gTitleMenuSelectedBarTiles[];
+extern const unsigned char gTitleMenuSelectedBarFrame1[];
+#endif
+#if defined(VERSION_JP)
+extern const unsigned char gTitleMenuSelectedBarTiles[];
+extern const unsigned char gTitleMenuSelectedBarFrame2[];
+#endif
+#if defined(VERSION_JP)
+extern const unsigned char gTitleMenuSelectedBarTiles[];
+extern const unsigned char gTitleMenuSelectedBarFrame3[];
+#endif
+#if defined(VERSION_JP)
+extern const unsigned char gTitleMenuSelectedBarTiles[];
+extern const unsigned char gTitleMenuSelectedBarFrame4[];
+#endif
+#if defined(VERSION_JP)
+extern const unsigned char gTitleMenuSelectedBarTiles[];
+extern const unsigned char gTitleMenuSelectedBarFrame5[];
+#endif
+#if defined(VERSION_JP)
+extern const unsigned char gTitleMenuEntryTiles[];
+extern const unsigned char gTitleMenuEntryFrame0[];
+#endif
+#if defined(VERSION_JP)
+extern const unsigned char gTitleMenuEntryTiles[];
+extern const unsigned char gTitleMenuEntryFrame1[];
+#endif
+#if defined(VERSION_JP)
+extern const unsigned char gTitleMenuEntryTiles[];
+extern const unsigned char gTitleMenuEntryFrame2[];
+#endif
+#if defined(VERSION_JP)
+extern const unsigned char gTitleMenuEntryTiles[];
+extern const unsigned char gTitleMenuEntryFrame3[];
+#endif
+#if defined(VERSION_JP)
+extern const unsigned char gTitleMenuEntryTiles[];
+extern const unsigned char gTitleMenuEntryFrame4[];
+#endif
+#if defined(VERSION_JP)
+extern const unsigned char gTitleMenuEntryTiles[];
+extern const unsigned char gTitleMenuEntryFrame5[];
 #endif

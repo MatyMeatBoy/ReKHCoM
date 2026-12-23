@@ -95,7 +95,7 @@ def create_package(runtime, archive, sdl_license, readelf):
                 archive.unlink()
                 raise
     with archive.open('rb') as stream:
-        print(hashlib.file_digest(stream, 'sha256').hexdigest(), archive)
+        print(hashlib.sha256(stream.read()).hexdigest(), archive)
 
 
 def main():

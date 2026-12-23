@@ -27,6 +27,12 @@
 
 #ifdef VERSION_EU
 
+#ifdef PLATFORM_PC
+#include "game_state.h"
+extern int gPortStartupLanguage;
+int PortSystemLanguage(void);
+#endif
+
 enum LangState {
     LANG_STATE_FADE_IN,
     LANG_STATE_SELECT,
@@ -56,6 +62,21 @@ void mode_lang_0(s32 arg) {
     sLangWork->state = LANG_STATE_FADE_IN;
     sLangWork->flags = 0;
     SaveLoadHeader();
+#ifdef PLATFORM_PC
+    sLangWork->language = gLanguage; /* the header's, before the cursor moves to the system's */
+    if (gPortConfig.gameLanguage == 0 && gPortStartupLanguage < LANGUAGE_ENGLISH) {
+        int i, played = (gGameState.flags & (GAME_FLAG_SORA_CLEAR | GAME_FLAG_RIKU_CLEAR)) != 0;
+        for (i = 0; i < 4; i++)
+            played |= gGameState.fileSummaries[i].level != 0;
+        if (played && gLanguage <= LANGUAGE_SPANISH) {
+            /* saved games from before the choice was kept: their language, without asking */
+            gPortConfig.gameLanguage = (int)gLanguage + 1;
+            PortConfigSave();
+        } else if (PortSystemLanguage() >= 0) {
+            gLanguage = PortSystemLanguage(); /* only the cursor's place */
+        }
+    }
+#endif
 
     switch (gLanguage) {
     case LANGUAGE_ENGLISH:
@@ -79,14 +100,15 @@ void mode_lang_0(s32 arg) {
         break;
     }
 
+#ifndef PLATFORM_PC
     sLangWork->language = gLanguage;
+#endif
 #ifdef PLATFORM_PC
     {
         /* the language is already known (--language from the launcher or the
            web page, or game_language, kept when the player first chose): the
            screen confirms it as the player would (the save header keeps it)
            and leaves through its own fade-out, without being shown */
-        extern int gPortStartupLanguage;
         int known = gPortStartupLanguage >= LANGUAGE_ENGLISH ? gPortStartupLanguage : gPortConfig.gameLanguage - 1;
         if (known >= LANGUAGE_ENGLISH && known <= LANGUAGE_SPANISH) {
             gLanguage = known;
@@ -138,6 +160,12 @@ void mode_lang_1() {
         } else if (GetKeysPressed() & B_BUTTON) {
             sLangWork->state = LANG_STATE_FADE_OUT;
             m4aSongNumStart(SONG_SYS_CANSEL);
+#ifdef PLATFORM_PC
+            if (sLangWork->language != gLanguage)
+                SaveWriteHeader(-1); /* the cursor started on the system's: the title reads the header again */
+            gPortConfig.gameLanguage = (int)gLanguage + 1; /* asked once: leaving keeps the one marked at the start */
+            PortConfigSave();
+#endif
         }
 
         break;

@@ -4,11 +4,12 @@
 #define PORT_HD_TEXT_CAN_WARM(font, code, jp) 1
 #endif
 int PortCodepointToSjis(unsigned cp);
+int PortHdWordsOn(void);
 void PortHdTextWarmUi(SDL_Renderer* renderer, float scale) {
     static const unsigned arrows[] = {0x2190, 0x2191, 0x2192, 0x2193};
     HdFont* font;
     int code;
-    if (!gPortConfig.hdTitle || !renderer || scale <= 0) return;
+    if (!PortHdWordsOn() || !renderer || scale <= 0) return;
     font = FontForScale(scale, 3);
     if (!font->font) return;
     for (code = 32; code < 256; code++)

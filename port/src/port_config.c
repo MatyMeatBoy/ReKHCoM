@@ -608,6 +608,13 @@ int PortHdHudPackPresent(void) {
     return present;
 }
 
+/* HD lettering: the title's words, the port's own menus and its signs. The HD text option turns it on as the HD title
+   does: the words are the game's own pictures and fonts, nothing imported (user 23/12: with HD text on and no Re:CoM
+   import, "Press Start", the credit and the title's menu stayed in the cartridge's pixels). */
+int PortHdWordsOn(void) {
+    return gPortConfig.hdTitle || gPortConfig.hdText;
+}
+
 int PortAssetPresent(int asset) {
     extern int PortUndubAvailable(void);
     static const char* const files[PORT_ASSET_COUNT][2] = {
@@ -687,9 +694,41 @@ void PortApplyGraphicsMode(int mode) {
     gPortConfig.gbaBorder = classic ? (gPortConfig.gbaBorder ? gPortConfig.gbaBorder : 1) : 0;
 }
 
+/* The system's language as gLanguage has it (English 0, French, German, Italian, Spanish), or -1: only where the first
+   start's language screen puts its cursor. */
+int PortSystemLanguage(void) {
+#ifdef _WIN32
+    __declspec(dllimport) unsigned short __stdcall GetUserDefaultUILanguage(void);
+    switch (GetUserDefaultUILanguage() & 0x3FF) {
+        case 0x09: return 0;
+        case 0x0C: return 1;
+        case 0x07: return 2;
+        case 0x10: return 3;
+        case 0x0A: return 4;
+    }
+#else
+    static const char codes[][3] = { "en", "fr", "de", "it", "es" };
+    static const char* const names[] = { "LC_ALL", "LC_MESSAGES", "LANG" };
+    for (int n = 0; n < 3; n++) {
+        const char* v = SDL_getenv(names[n]);
+        if (!v || !*v) continue;
+        for (int i = 0; i < 5; i++)
+            if (!SDL_strncmp(v, codes[i], 2)) return i;
+        return -1;
+    }
+#endif
+    return -1;
+}
+
+/* Written beside and then put in its place: a cut while saving leaves the settings (and the chosen language) whole. */
 void PortConfigSave(void) {
-    FILE* f = fopen(PortConfigPath("kh_com.ini"), "w");
+    char path[1024], part[1032];
+    FILE* f;
     size_t i;
+
+    SDL_strlcpy(path, PortConfigPath("kh_com.ini"), sizeof(path));
+    SDL_snprintf(part, sizeof(part), "%s.tmp", path);
+    f = fopen(part, "w");
 
     if (f == NULL)
         return;
@@ -699,7 +738,23 @@ void PortConfigSave(void) {
         fprintf(f, "%s=%d\n", sKeys[i].name, *sKeys[i].value);
     if (gPortConfig.onlineName[0])
         fprintf(f, "online_name=%s\n", gPortConfig.onlineName);
-    fclose(f);
+    {
+        int bad = fflush(f) != 0 || ferror(f);
+        if (fclose(f) != 0 || bad) {
+            remove(part);
+            return;
+        }
+    }
+#ifdef _WIN32
+    {
+        __declspec(dllimport) int __stdcall MoveFileExA(const char*, const char*, unsigned long);
+        if (!MoveFileExA(part, path, 1 /* MOVEFILE_REPLACE_EXISTING */))
+            remove(part);
+    }
+#else
+    if (rename(part, path) != 0)
+        remove(part);
+#endif
 #ifdef __EMSCRIPTEN__
     EM_ASM({ if(Module.persistSoon)Module.persistSoon(); });
 #endif

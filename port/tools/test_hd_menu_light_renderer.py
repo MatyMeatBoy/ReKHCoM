@@ -29,6 +29,7 @@ unit = r'''#include <assert.h>
 #include "third_party/stb_image.h"
 static const char* assetRoot;
 static struct {int hdTitle;} gPortConfig={1};
+static int PortHdWordsOn(void){return gPortConfig.hdTitle;}
 static int PortSmoothScaleMode(void) {return SDL_SCALEMODE_LINEAR;}
 static void* TitleWordAsset(const char* name,size_t* size) {
     char path[2048];snprintf(path,sizeof(path),"%s/%s.png",assetRoot,name);

@@ -141,7 +141,7 @@ static int GroupOn(int group) {
             return mode && !SDL_strcmp(mode, "mode_battle");
         }
         return 0;
-    case 7: return gPortConfig.hdTitle; /* the title's words, ours (embedded: TitleWordAsset) */
+    case 7: return PortHdWordsOn(); /* the title's words, ours (embedded: TitleWordAsset) */
     default: return 0;
     }
 }
@@ -355,18 +355,27 @@ static int SpriteReady(int i) {
     return 1;
 }
 
+int PortTitleShown(void); /* port_main.c */
+int PortTitleOfRiku(void);
+
 int PortHdSpriteFind(const void* tiles, const void* frame) {
     int i, shared = -1;
-    /* every OAM part of every frame asks: with HD off (the HUD pack's option too) it must cost nothing */
-    if (!tiles || (!HD_HUD_ON && !gPortConfig.hdTitle))
+    /* every OAM part of every frame asks: with HD off (the HUD pack's option too) it must cost nothing; with HD text
+       alone only the title has pictures (its words) */
+    if (!tiles || (!HD_HUD_ON && !gPortConfig.hdTitle && !(PortTitleShown() && PortHdWordsOn())))
         return 0;
     PortHdNormalizeEuBossStock(&tiles, &frame);
     for (i = 0; i < HD_SPRITE_COUNT; i++) {
         const HdSpriteDef* d = &kHdSprites[i];
         if (d->tiles != tiles || !GroupOn(d->group))
             continue;
-        if (d->frame == frame)
+        if (d->frame == frame) {
+#ifdef VERSION_JP
+            /* the selected entry's bar with its katakana is painted in Sora's red: Riku's title keeps the cartridge's */
+            if (d->group == 7 && tiles == gTitleMenuSelectedBarTiles && PortTitleOfRiku()) return 0;
+#endif
             return SpriteReady(i) ? i + 1 : 0;
+        }
         if (!d->frame && shared < 0) shared = i;
     }
     /* A missing exact replacement keeps its native pixels. A shared image
@@ -809,10 +818,11 @@ int PortHdTitleArtReady(float* aspect) {
    and title assets use the existing bounded cache; cards stay on demand. */
 void PortHdMenuAssetsWarm(SDL_Renderer* renderer) {
     int i;
-    if (!gPortConfig.hdTitle || !renderer) return;
+    if (!PortHdWordsOn() || !renderer) return;
     sRenderer = renderer;
-    PortHdTitleArtReady(NULL);
     MenuLightReady(renderer);
+    if (!gPortConfig.hdTitle) return; /* HD text alone: the poster and the logo stay the cartridge's */
+    PortHdTitleArtReady(NULL);
     /* Skipping the title's intro exposes its logo parts together. Decode
        that fixed imported set before game audio starts, through the normal
        bounded cache/readiness path. Cards and menu words remain on demand. */
@@ -1083,6 +1093,23 @@ void PortHdSpriteHudOwner(int slot) {
     if (!SDL_strncmp(kHdSprites[q->id].name, prefix, sizeof(prefix) - 1)) q->hudOwner = slot + 1;
 }
 
+/* The picture's height in whole pixels can be a little less than its rows times the scale (426 for 426.67 at 640x480):
+   by the title's last rows the HD words had come a pixel lower than the cartridge's bar beside them, a white slit
+   between the bar and its black line. The words follow the picture's own rows. */
+static float sWordsTop, sWordsRatio = 1.0f;
+
+void PortHdWordsRows(float top, float height, float scaled) {
+    sWordsTop = top;
+    sWordsRatio = scaled > 0 && height > scaled * 0.98f && height < scaled - 0.01f ? height / scaled : 1.0f;
+}
+
+static float WordsRow(const HdSpriteDraw* q, float y) {
+    if (kHdSprites[q->id].group != 7 || sWordsRatio >= 1.0f) return y;
+    /* Press Start's line is the bar's own: never under it */
+    return sWordsTop + (y - sWordsTop) * sWordsRatio -
+           (SDL_strncmp(kHdSprites[q->id].name, "gTitlePressStart", 16) ? 0.0f : 0.25f);
+}
+
 #if defined(PORT_LINUX) && __STDC_HOSTED__
 /* Box average of an RGBA picture to dw x dh, weighted by alpha (no dark fringe at the edges). */
 static uint32_t kRecip[64]; /* 65536 / n, rounded up (BoxScale's alpha) */
@@ -1260,7 +1287,7 @@ static int PackRuns(HdSpriteState* st, const unsigned char* px, int w, int h) {
 static void PieceOrigin(const HdSpriteDraw* q, float ox, float oy, float scale, int* x, int* y) {
     const float pw = (q->x[1] - q->x[0]) / (q->u1 - q->u0), ph = (q->y[3] - q->y[0]) / (q->v1 - q->v0);
     *x = (int)SDL_roundf(ox + (q->x[0] - q->u0 * pw) * scale);
-    *y = (int)SDL_roundf(oy + (q->y[0] - q->v0 * ph) * scale);
+    *y = (int)SDL_roundf(WordsRow(q, oy + (q->y[0] - q->v0 * ph) * scale));
 }
 #endif
 
@@ -1317,7 +1344,7 @@ static int QuadPath(SDL_Texture* t, const HdSpriteDraw* q, float ox, float oy, f
            edges stay shared. */
         for (k = 0; k < 4; k++) {
             v[k].position.x = SDL_roundf(v[k].position.x);
-            v[k].position.y = SDL_roundf(v[k].position.y);
+            v[k].position.y = SDL_roundf(t == sArt || t == sArtWhite ? v[k].position.y : WordsRow(q, v[k].position.y));
         }
         if (SDL_GetCurrentRenderOutputSize(sRenderer, &ow, &oh) && ow > 0 && oh > 0) {
             float x0 = v[0].position.x, x1 = v[1].position.x, y0 = v[0].position.y, y1 = v[3].position.y;
@@ -1557,7 +1584,7 @@ static int MenuLightPaint(SDL_Renderer* renderer, const float* x, const float* y
 int PortHdMenuLightDraw(SDL_Renderer* renderer, float x, float y, float size, uint64_t ticks, float shade, float white) {
     float xx[4] = {x,x+size,x+size,x}, yy[4] = {y,y,y+size,y+size};
     static const float u[4] = {0,1,1,0}, v[4] = {0,0,1,1};
-    return gPortConfig.hdTitle && size > 0 && MenuLightPaint(renderer, xx, yy, u, v, ticks, shade, white, 1);
+    return PortHdWordsOn() && size > 0 && MenuLightPaint(renderer, xx, yy, u, v, ticks, shade, white, 1);
 }
 
 static void SpriteMenuLight(SDL_Renderer* renderer, const HdSpriteDraw* q, float ox, float oy,
@@ -2099,7 +2126,7 @@ void PortHdSpritesDraw(SDL_Renderer* renderer, int layer, float ox, float oy, fl
         uint32_t partKey;
         int box[4];
         partCached = PartCacheDraw(renderer, layer, ox, oy, scale, darken, brighten, covered, 1, &partKey, box);
-    } else if (layer != 1 && gPortConfig.hdTitle && sDrawCount[layer] <= PART_CACHE_MAX) { /* shared HUD too: only title parts qualify */
+    } else if (layer != 1 && PortHdWordsOn() && sDrawCount[layer] <= PART_CACHE_MAX) { /* shared HUD too: only title parts qualify */
         const uint64_t t0 = SDL_GetPerformanceCounter();
         partCached = PartCacheDraw(renderer, layer, ox, oy, scale, darken, brighten, covered, 0, NULL, NULL);
         sPartTicks += SDL_GetPerformanceCounter() - t0;

@@ -64,6 +64,12 @@ extern int PortRematchStart(int i);
 extern void PortDebugModeEnter(void);
 #ifdef VERSION_EU
 extern uint32_t gLanguage;
+extern int gPortStartupLanguage;
+/* each in its own language, in gLanguage's order */
+static const char* const sLanguageNames[5] = { "English", "Français", "Deutsch", "Italiano", "Español" };
+static int LanguageChosen(void) {
+    return gPortConfig.gameLanguage ? gPortConfig.gameLanguage - 1 : gLanguage < 5 ? (int)gLanguage : 0;
+}
 #endif
 const uint16_t* PortLatinGlyphWidths(void);
 void PortInputSuppressUntilRelease(void);
@@ -122,6 +128,7 @@ enum {
     ITEM_SFX,
     ITEM_UNDUB,
     ITEM_HEAD_GENERAL, /* section heading, not selectable */
+    ITEM_LANGUAGE,     /* the European game's language (game_language), from the next start */
     ITEM_SAVEBANK,
     ITEM_DISCORD,
     ITEM_HIDE_TITLE_HINT,
@@ -346,6 +353,11 @@ static int ItemVisible(int item) {
         case ITEM_CHEAT_REBEL:
         case ITEM_CHEAT_REBEL_LIST: { extern int PortRebelUnlocked(void); return PortRebelUnlocked(); }
         case ITEM_QUIT: return QUIT_ROW;
+#ifdef VERSION_EU
+        case ITEM_LANGUAGE: return gPortStartupLanguage < 0; /* the launcher's choice wins where it passes one */
+#else
+        case ITEM_LANGUAGE: return 0; /* one language in the cartridge */
+#endif
         case ITEM_CRT_OUTPUT: return gPortConfig.viewMode == PORT_VIEW_CRT;
         /* in HD text now (user 25/10): the subtitles always with it, the font from its row (A) */
         case ITEM_HDFONT:
@@ -444,6 +456,7 @@ static const char* const sLabels[ITEM_COUNT][LANG_COUNT] = {
     { "Japanese voices", "Voix japonaises", "Japanische Stimmen",
       "Voci giapponesi", "Voces japonesas", "日本語ボイス" },
     { "General", "Général", "Allgemein", "Generale", "General", "きほん" },
+    { "Language", "Langue", "Sprache", "Lingua", "Idioma", "言語" },
     { "Save bank", "Banque de sauvegarde", "Speicherbank", "Banco di salvataggio", "Banco de partidas",
       "セーブバンク" },
     { "Discord status", "Statut Discord", "Discord-Status", "Stato Discord", "Estado en Discord", "Discordステータス" },
@@ -941,9 +954,13 @@ static uint32_t Mix(uint32_t a, uint32_t b, int t) {
 /* The port's own menus keep native layout, but rasterize their font at output
    resolution with HUD HD. Record paint order so modal panels and fades also
    cover/shade text that has already been queued. */
+int PortHdWordsOn(void); /* port_config.c */
 static struct { int code, x, y, alive, pw, run; uint32_t face, shadow; } sHdUiGlyphs[2048];
 static int sHdUiCount, sHdUiRun, sHdUiInText;
 static uint32_t* sHdUiFrame;
+/* where the last queue was drawn: TextWidth measures the next one's HD letters with it */
+static SDL_Renderer* sHdUiRenderer;
+static float sHdUiScale;
 
 /* The panel's picture with the HUD HD: the HD title's illustration (the poster) under the canvas where the cartridge's
    debug-menu Sora is; the canvas leaves those pixels clear (its veil over the list stays, as translucent white). */
@@ -963,16 +980,19 @@ int PortUiHdArtUnder(SDL_Renderer* renderer, float x, float y, float scale) {
 /* a queued glyph's HD advance; the cartridge font's (scaled) for the arrows and kana, which the HD face draws
    full-width (an em each), and where it has none; and for spaces: KHMenu's is a third of the pixel font's, which
    ran words together ("Colores LCD", "Cinemáticas HD") once each text was fitted to its box */
-static float Advance(SDL_Renderer* renderer, int i, float scale) {
+static float CodeAdvance(SDL_Renderer* renderer, int code, int pw, float scale) {
     extern float PortHdTextUiAdvance(SDL_Renderer*, int, float);
     extern int PortHdTextUiInk(SDL_Renderer*, int, float, int*);
-    int left, ink = sHdUiGlyphs[i].code == ' ' ? 0 : PortHdTextUiInk(renderer, sHdUiGlyphs[i].code, scale, &left);
-    float a = sHdUiGlyphs[i].code > 255 || sHdUiGlyphs[i].code == ' ' ? 0
-              : PortHdTextUiAdvance(renderer, sHdUiGlyphs[i].code, scale);
+    int left, ink = code == ' ' ? 0 : PortHdTextUiInk(renderer, code, scale, &left);
+    float a = code > 255 || code == ' ' ? 0 : PortHdTextUiAdvance(renderer, code, scale);
     if (ink > 0) /* optical spacing: its ink and the pixel font's one-pixel gap (KHMenu's own side bearings are
                     uneven: a wide L, a tight C, "LCD" read as "L CD") */
         return ink + scale;
-    return a > 0 ? a : sHdUiGlyphs[i].pw * scale;
+    return a > 0 ? a : pw * scale;
+}
+
+static float Advance(SDL_Renderer* renderer, int i, float scale) {
+    return CodeAdvance(renderer, sHdUiGlyphs[i].code, sHdUiGlyphs[i].pw, scale);
 }
 
 /* where a glyph's pen goes so its ink starts at x (Advance's optical spacing) */
@@ -987,7 +1007,9 @@ void PortUiHdDraw(SDL_Renderer* renderer, float x, float y, float scale) {
     extern int PortHdMenuLightDraw(SDL_Renderer*, float, float, float, uint64_t, float, float);
     extern uint64_t PortUiMenuLightTicks(void);
     int i, j, k;
-    if (!gPortConfig.hdTitle) return;
+    if (!PortHdWordsOn()) return;
+    sHdUiRenderer = renderer;
+    sHdUiScale = scale;
     /* each text in the box its pixel letters take, spaced by KHMenu's own advances (stretched or tightened to that
        box: left and right ends where the cartridge font has them, columns stay aligned) */
     for (i = 0; i < sHdUiCount; i = j) {
@@ -1084,12 +1106,19 @@ static int GlyphWidth(int code) {
     return PortLatinGlyphWidths()[code & 255];
 }
 
+/* In a panel drawn with the HD letters, the room they really take: KHMenu is a little wider than the pixel font, and
+   its text ran past the white plate and the underline measured for the pixel one ("SELECT OPCIONES", user 23/12). */
 static int TextWidth(const char* s) {
-    int w = 0;
+    int w = 0, hd = sHdUiFrame && sFb == sHdUiFrame && sHdUiRenderer && sHdUiScale > 0;
+    float ink = 0;
 
-    while (*s)
-        w += GlyphWidth(NextChar(&s));
-    return w;
+    while (*s) {
+        int c = NextChar(&s), pw = GlyphWidth(c);
+        w += pw;
+        if (hd)
+            ink += CodeAdvance(sHdUiRenderer, c, pw, sHdUiScale);
+    }
+    return hd ? SDL_max(w, (int)SDL_ceilf(ink / sHdUiScale)) : w;
 }
 
 /* The font's glyphs occupy rows 3..12 of their 16x16 cell; y is the top of
@@ -1187,7 +1216,13 @@ static int DrawText(const char* s, int x, int y, uint32_t face, uint32_t shadow)
     return x;
 }
 
-int PortUiTextWidth(const char* text) { return TextWidth(text); }
+/* for the layers drawn with the pixel font: its own width */
+int PortUiTextWidth(const char* text) {
+    int w = 0;
+    while (*text)
+        w += GlyphWidth(NextChar(&text));
+    return w;
+}
 
 int PortUiRenderTextLine(uint32_t* pixels, int width, int height, const char* text, uint32_t color) {
     uint32_t* previous = sFb;
@@ -1568,6 +1603,11 @@ static void ValueText(int item, char* out, size_t size) {
         case ITEM_UNSTOCK:
             SDL_strlcpy(out, sOnOff[gPortConfig.unstockButton != 0][l], size);
             break;
+#ifdef VERSION_EU
+        case ITEM_LANGUAGE:
+            SDL_strlcpy(out, sLanguageNames[LanguageChosen()], size);
+            break;
+#endif
         case ITEM_SAVEBANK:
             SDL_snprintf(out, size, "%d / %d", gPortConfig.saveBank, PORT_SAVE_BANKS);
             break;
@@ -1899,6 +1939,11 @@ static void Change(int item, int dir) {
         case ITEM_UNSTOCK:
             gPortConfig.unstockButton = !gPortConfig.unstockButton;
             break;
+#ifdef VERSION_EU
+        case ITEM_LANGUAGE:
+            gPortConfig.gameLanguage = (LanguageChosen() + (dir < 0 ? 4 : 1)) % 5 + 1;
+            break;
+#endif
         case ITEM_SAVEBANK: {
             /* each bank has its own settings (user 25/10): kh_com.ini is always the bank in use's, the others wait in
                kh_com_bank<N>.ini; a bank never used starts with the first start's questions */
@@ -3223,8 +3268,8 @@ static void DrawTitleHint(int l) {
     /* The HD lamp is eleven rows high. Share its bottom row with the
        underline, as Press Start does; move the ink with that baseline so
        its existing one-row clearance stays intact. GBA keeps its geometry. */
-    MenuBarBase(x, y, w, 1, gPortConfig.hdTitle ? 11 : 10);
-    DrawText(text, x + 19, y - (gPortConfig.hdTitle ? 0 : 1), MENU_INK, 0xFFD8D8D8u);
+    MenuBarBase(x, y, w, 1, PortHdWordsOn() ? 11 : 10);
+    DrawText(text, x + 19, y - (PortHdWordsOn() ? 0 : 1), MENU_INK, 0xFFD8D8D8u);
 }
 
 /* A value without its explanation in brackets, for the narrow list. */
@@ -5000,7 +5045,7 @@ static void DrawMenu(int l, int width, int height) {
         int ah = height, aw = (GBA_SCREEN_W - MENU_ART_X) * height / GBA_SCREEN_H;
         int ax0 = width - aw;
         extern int PortHdTitleArtReady(float*);
-        int hd = sHdUiFrame && PortHdTitleArtReady(NULL);
+        int hd = sHdUiFrame && gPortConfig.hdTitle && PortHdTitleArtReady(NULL);
         static int fastArt = -1;
         if (fastArt < 0) fastArt = SDL_getenv("KHCOM_UI_FAST_ART") != NULL;
         if (fastArt && aw > 0 && aw <= PORT_MAX_W && ah > 0) {
@@ -5022,13 +5067,14 @@ static void DrawMenu(int l, int width, int height) {
             sHdArt[0] = ax0; sHdArt[1] = 0; sHdArt[2] = aw; sHdArt[3] = ah;
         }
     }
-    /* keep the list readable where it runs over the picture */
+    /* keep the list readable where it runs over the picture, the arrow under it included */
+    int veilH = top + rows * rowH + (VisibleBetween(sScroll, PageEnd()) > rows ? 9 : 0);
     for (x = barX + barW - 24; x < barX + barW + 16; x++)
         if (x >= artX + MENU_ART_X)
-            Shade(x, 0, 1, top + rows * rowH, 0xFFFFFFFFu,
+            Shade(x, 0, 1, veilH, 0xFFFFFFFFu,
                   SDL_clamp(256 - (x - (barX + barW)) * 16, 0, 230));
     if (barX + barW - 24 > artX + MENU_ART_X)
-        Shade(artX + MENU_ART_X, 0, barX + barW - 24 - (artX + MENU_ART_X), top + rows * rowH, 0xFFFFFFFFu, 230);
+        Shade(artX + MENU_ART_X, 0, barX + barW - 24 - (artX + MENU_ART_X), veilH, 0xFFFFFFFFu, 230);
 
     DrawText(sPage == PAGE_HD_MEDIA ? sLabels[ITEM_HD_SUBTITLES][l] : sPage == PAGE_REMATCH ? sRematchTitle[l] : sPage == PAGE_CHEATS ? sCheatsTitle[l] : sPage == PAGE_PS2 ? sPs2Title[l] : sPage == PAGE_CONTROLS ? (l == LANG_ES ? (sControlPad ? "Controles - Mando" : "Controles - Teclado") : (sControlPad ? "Controls - Gamepad" : "Controls - Keyboard")) : sPage == PAGE_NEWGAME ? sNgTitle[l] : sTitle[l], barX, MENU_TITLE_Y, MENU_INK, 0xFFD8D8D8u);
     if (sScroll > PageFirst())
@@ -5138,6 +5184,18 @@ static void DrawMenu(int l, int width, int height) {
         ItemEnabled(sCursor) && PortConfigZoomHeavy(zoom))
         /* a demanding zoom: say so where the help line is */
         MenuButton(barX, height - 15, sZoomHeavy[l], '!');
+#ifdef VERSION_EU
+    if (sPage == PAGE_MAIN && sCursor == ITEM_LANGUAGE && LanguageChosen() != (int)gLanguage) {
+        /* in the language chosen: who picked it reads it */
+        static const char* const next[5] = {
+            "Applies the next time you start the game.", "Appliqué au prochain lancement du jeu.",
+            "Gilt ab dem nächsten Spielstart.", "Attivo al prossimo avvio del gioco.",
+            "Se aplica al volver a abrir el juego."
+        };
+        Fill(0, height - 16, width, 16, 0xFFFFFFFFu);
+        MenuButton(barX, height - 15, next[LanguageChosen()], '!');
+    }
+#endif
     else
         DrawText(sPage == PAGE_REMATCH ? sRematchHelp[l] : sPage == PAGE_CHEATS ? sCheatsHelp[l] : sPage == PAGE_CONTROLS ? (l == LANG_ES ? "←/→: teclado/mando; confirmar: asignar; Supr: borrar" : "Left/right: keyboard or gamepad; confirm: bind; Delete: clear") : sPage == PAGE_NEWGAME ? sHelpNg[l] : sHelp[l], barX, height - 13, MENU_DIM, 0xFFFFFFFFu);
     if (sConfirm)
@@ -5596,7 +5654,7 @@ void PortUiDraw(uint32_t* frame, int width, int height) {
     QuitTrack();
 
     sHdUiCount = 0;
-    sHdUiFrame = gPortConfig.hdTitle ? frame : NULL; /* the panels and the notices over the game (SELECT Options...) */
+    sHdUiFrame = PortHdWordsOn() ? frame : NULL; /* the panels and the notices over the game (SELECT Options...) */
     sHdArt[2] = 0;
     sFb = frame;
     sFbW = width;

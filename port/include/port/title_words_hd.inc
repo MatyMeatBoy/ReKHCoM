@@ -287,55 +287,55 @@
 #if defined(VERSION_EU)
     { gTitleDevelopedByGermanTiles, gTitleDevelopedByGermanFrame0, "gTitleDevelopedByGermanFrame0", -64, 0, 128, 16, 7 },
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
     { gTitleDevelopedByTiles, gTitleDevelopedByFrame0, "gTitleDevelopedByFrame0", -64, 0, 120, 16, 7 },
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
     { gTitlePressStartTiles, gTitlePressStartFrame0, "gTitlePressStartFrame0", -120, -16, 240, 16, 7 },
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
     { gTitlePressStartTiles, gTitlePressStartFrame1, "gTitlePressStartFrame1", -120, -16, 240, 16, 7 },
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
     { gTitlePressStartTiles, gTitlePressStartFrame2, "gTitlePressStartFrame2", -120, -16, 240, 16, 7 },
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
     { gTitlePressStartTiles, gTitlePressStartFrame3, "gTitlePressStartFrame3", -120, -16, 240, 16, 7 },
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
     { gTitlePressStartTiles, gTitlePressStartFrame4, "gTitlePressStartFrame4", -120, -16, 240, 16, 7 },
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
     { gTitleMenuCursorTiles, gTitleMenuCursorFrame0, "gTitleMenuCursorFrame0", 0, 0, 16, 16, 7 },
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
     { gTitleMenuCursorTiles, gTitleMenuCursorFrame1, "gTitleMenuCursorFrame1", 0, 0, 16, 16, 7 },
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
     { gTitleMenuCursorTiles, gTitleMenuCursorFrame2, "gTitleMenuCursorFrame2", 0, 0, 16, 16, 7 },
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
     { gTitleMenuCursorTiles, gTitleMenuCursorFrame3, "gTitleMenuCursorFrame3", 0, 0, 16, 16, 7 },
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
     { gTitleMenuCursorTiles, gTitleMenuCursorFrame4, "gTitleMenuCursorFrame4", 0, 0, 16, 16, 7 },
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
     { gTitleMenuSelectedEntryTiles, gTitleMenuSelectedEntryFrame0, "gTitleMenuSelectedEntryFrame0", 16, 0, 104, 16, 7 },
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
     { gTitleMenuSelectedEntryTiles, gTitleMenuSelectedEntryFrame1, "gTitleMenuSelectedEntryFrame1", 16, 0, 104, 16, 7 },
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
     { gTitleMenuSelectedEntryTiles, gTitleMenuSelectedEntryFrame2, "gTitleMenuSelectedEntryFrame2", 16, 0, 104, 16, 7 },
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
     { gTitleMenuSelectedEntryTiles, gTitleMenuSelectedEntryFrame3, "gTitleMenuSelectedEntryFrame3", 16, 0, 104, 16, 7 },
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
     { gTitleMenuSelectedEntryTiles, gTitleMenuSelectedEntryFrame4, "gTitleMenuSelectedEntryFrame4", 16, 0, 104, 16, 7 },
 #endif
-#if defined(VERSION_EU) || defined(VERSION_US)
+#if defined(VERSION_EU) || defined(VERSION_JP) || defined(VERSION_US)
     { gTitleMenuSelectedEntryTiles, gTitleMenuSelectedEntryFrame5, "gTitleMenuSelectedEntryFrame5", 16, 0, 104, 16, 7 },
 #endif
 #if defined(VERSION_EU) || defined(VERSION_US)
@@ -373,4 +373,43 @@
 #endif
 #if defined(VERSION_EU) || defined(VERSION_US)
     { gTitleRikuLumiTiles, gTitleRikuLumiFrame2, "gTitleRikuLumiFrame2", -104, 0, 104, 16, 7 },
+#endif
+#if defined(VERSION_JP)
+    { gTitleGameStartTiles, gTitleGameStartFrame0, "gTitleGameStartJapaneseFrame0", -8, 0, 64, 8, 7 },
+#endif
+#if defined(VERSION_JP)
+    { gTitleMenuSelectedBarTiles, gTitleMenuSelectedBarFrame0, "gTitleMenuSelectedBarJapaneseFrame0", 0, 8, 128, 16, 7 },
+#endif
+#if defined(VERSION_JP)
+    { gTitleMenuSelectedBarTiles, gTitleMenuSelectedBarFrame1, "gTitleMenuSelectedBarJapaneseFrame1", 0, 8, 128, 16, 7 },
+#endif
+#if defined(VERSION_JP)
+    { gTitleMenuSelectedBarTiles, gTitleMenuSelectedBarFrame2, "gTitleMenuSelectedBarJapaneseFrame2", 0, 8, 128, 16, 7 },
+#endif
+#if defined(VERSION_JP)
+    { gTitleMenuSelectedBarTiles, gTitleMenuSelectedBarFrame3, "gTitleMenuSelectedBarJapaneseFrame3", 0, 8, 128, 16, 7 },
+#endif
+#if defined(VERSION_JP)
+    { gTitleMenuSelectedBarTiles, gTitleMenuSelectedBarFrame4, "gTitleMenuSelectedBarJapaneseFrame4", 0, 8, 128, 16, 7 },
+#endif
+#if defined(VERSION_JP)
+    { gTitleMenuSelectedBarTiles, gTitleMenuSelectedBarFrame5, "gTitleMenuSelectedBarJapaneseFrame5", 0, 8, 128, 16, 7 },
+#endif
+#if defined(VERSION_JP)
+    { gTitleMenuEntryTiles, gTitleMenuEntryFrame0, "gTitleMenuEntryJapaneseFrame0", 0, -8, 128, 32, 7 },
+#endif
+#if defined(VERSION_JP)
+    { gTitleMenuEntryTiles, gTitleMenuEntryFrame1, "gTitleMenuEntryJapaneseFrame1", 0, -8, 128, 32, 7 },
+#endif
+#if defined(VERSION_JP)
+    { gTitleMenuEntryTiles, gTitleMenuEntryFrame2, "gTitleMenuEntryJapaneseFrame2", 0, -8, 128, 32, 7 },
+#endif
+#if defined(VERSION_JP)
+    { gTitleMenuEntryTiles, gTitleMenuEntryFrame3, "gTitleMenuEntryJapaneseFrame3", 0, -8, 128, 32, 7 },
+#endif
+#if defined(VERSION_JP)
+    { gTitleMenuEntryTiles, gTitleMenuEntryFrame4, "gTitleMenuEntryJapaneseFrame4", 0, -8, 128, 32, 7 },
+#endif
+#if defined(VERSION_JP)
+    { gTitleMenuEntryTiles, gTitleMenuEntryFrame5, "gTitleMenuEntryJapaneseFrame5", 0, -8, 128, 32, 7 },
 #endif
