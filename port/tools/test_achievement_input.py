@@ -16,6 +16,7 @@ enum {PAGE_MAIN,PAGE_CHEATS,PAGE_ACHIEVEMENTS,ITEM_CHEAT_REBEL_LIST,ITEM_ACHIEVE
 static int sPage,sCursor,sScroll,sAchievementChoice,sAchievementScroll,sAchievementView,sAchievementList,sMenuLightStart;
 static int PortRecomListCount(void){return 1;}
 static int PortRecomActive(void){return 0;}
+static int PortAchievementListStep(int list,int dir){(void)dir;return list>=2?(list==2?3:2):!list;}
 static void PortAchievementsListRefresh(void){}
 static int MenuLightNow(void){return 0;}
 static int AchievementMenuRows(int* indices,int* earned){*earned=0;return 0;}

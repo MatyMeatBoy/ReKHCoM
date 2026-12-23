@@ -3,9 +3,11 @@
  *  - the official set again, evaluated the same way into achievements_recom_eu.dat; the ones about a world or a
  *    boss (completing one, defeating one, its challenges) count only when the whole game was played on Proud;
  *  - the mode's own: each story finished per difficulty (a higher one also earns the lower ones) and both on Proud.
+ * Retired as a whole once RetroAchievements 19290 has data (ra_sections.inc); its files are then left as they are.
  * Normal progress pauses with modifiers; Rebel Re:CoM uses its own evaluator and files. */
 #ifdef KH_OFFLINE_EVAL
 #include "../achievements/recom_set.inc"
+typedef char RecomOwnCountCheck[RECOM_EXTRA_COUNT == KH_RECOM_OWN_COUNT - KH_OFFICIAL_COUNT ? 1 : -1];
 typedef struct RecomProgress {
     KhOfflineState progress;
     char path[1200], extraPath[1200];
@@ -97,6 +99,7 @@ static void RecomEvent(const rc_runtime_event_t* event) {
 
 static void RecomInit(void) {
     int i;
+    if (KhRecomOwnRetired()) return;
     for (sRecomBank = 0; sRecomBank < 2; ++sRecomBank) {
         snprintf(sRecomPath, sizeof(sRecomPath), "%s", PortConfigPath(sRecomBank ?
             "achievements_rebel_recom_eu.dat" : "achievements_recom_eu.dat"));
@@ -121,7 +124,9 @@ static int sRecomCredits; /* 0 none, else the movie */
 void PortAchievementsMovie(int movieId) {
     extern int PortSceneGalleryActive(void);
     if (PortSceneGalleryActive()) return;
-    if (movieId == 4 || movieId == 5) sRecomCredits = movieId;
+    if (movieId != 4 && movieId != 5) return;
+    sRecomCredits = movieId;
+    SectionStoryEnded(movieId);
 }
 
 static void RecomStoryFrame(void) {
@@ -136,7 +141,7 @@ static void RecomStoryFrame(void) {
 
 static void RecomFrame(int evaluate, int rebel) {
     sRecomBank = rebel ? 1 : 0;
-    if (!evaluate) { sRecomCredits = 0; return; }
+    if (!evaluate || KhRecomOwnRetired()) { sRecomCredits = 0; return; }
     if (sRecomReady) rc_runtime_do_frame(&sRecomRuntime, RecomEvent, OfflinePeek, NULL, NULL);
     RecomStoryFrame();
 }

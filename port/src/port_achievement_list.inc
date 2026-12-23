@@ -39,8 +39,60 @@ int PortAchievementsListGet(int index, PortAchievementInfo* out) {
     return 1;
 }
 /* The Re:CoM list: the official set as earned in Re:CoM games (Proud noted where it is needed), then the mode's own */
+#ifdef KH_OFFLINE_EVAL
+static int SectionListGet(int section, int bank, int index, PortAchievementInfo* out, int* badgeIndex) {
+    const KhRaSection* s = KhSectionAt(section);
+    const KhOfficialAchievement* a;
+    int l = ACHIEVEMENT_TEXT_LANGUAGE;
+    if (!out || !s || !SectionChecked(section) || index < 0 || index >= s->count) return 0;
+    a = &s->set[index];
+    memset(out, 0, sizeof(*out));
+    SDL_strlcpy(out->title, KhOfficialText(a, l, 0), sizeof(out->title));
+    SDL_strlcpy(out->description, KhOfficialText(a, l, 1), sizeof(out->description));
+    out->points = a->points;
+    out->state = SectionUnlocked(section, bank, index);
+    if (badgeIndex) *badgeIndex = s->cell + index;
+    return 1;
+}
+#endif
+/* The other lists of ra_sections.h, by section number. */
+int PortSectionListCount(int section) {
+#ifdef KH_OFFLINE_EVAL
+    return section > 0 && section < KH_SECTION_COUNT && SectionChecked(section) ? KhSectionAt(section)->count : 0;
+#else
+    (void)section;
+    return 0;
+#endif
+}
+int PortSectionListGet(int section, int index, PortAchievementInfo* out, int* badgeIndex) {
+#ifdef KH_OFFLINE_EVAL
+    return SectionListGet(section, 0, index, out, badgeIndex);
+#else
+    (void)section; (void)index; (void)out; (void)badgeIndex;
+    return 0;
+#endif
+}
+const char* PortSectionName(int section, int spanish) { return KhSectionAt(section) ? KhSectionAt(section)->name[spanish != 0] : ""; }
+const char* PortSectionNote(int section, int spanish) { return KhSectionAt(section) ? KhSectionAt(section)->note[spanish != 0] : ""; }
+int PortSectionIsRecom(int section) { return KhSectionAt(section) && KhSectionAt(section)->mode == KH_MODE_RECOM; }
+
+/* The menu's lists: 0 the official set, 1 Re:CoM's, 2 and 3 the same in Rebel mode, -n section n. The one after (or
+   before) `list`; with only 0 and 1 it goes from one to the other. */
+int PortAchievementListStep(int list, int dir) {
+    static const int kOrder[] = { 0, -KH_SECTION_40413, 1, -KH_SECTION_25006, -KH_SECTION_21479 };
+    int shown[5], count = 0, at = 0, i;
+    if (list >= 2) return list == 2 ? 3 : 2;
+    for (i = 0; i < 5; ++i) {
+        if (kOrder[i] < 0 && !PortSectionListCount(-kOrder[i])) continue;
+        if (kOrder[i] == list) at = count;
+        shown[count++] = kOrder[i];
+    }
+    return shown[(at + (dir < 0 ? count - 1 : 1)) % count];
+}
+
 int PortRecomListCount(void) {
 #ifdef KH_OFFLINE_EVAL
+    if (KhRecomOwnRetired()) return PortSectionListCount(KH_SECTION_19290);
     return KhOfficialCount() + PortRecomExtraCount();
 #else
     return 0;
@@ -49,6 +101,7 @@ int PortRecomListCount(void) {
 static int RecomListGet(int index, PortAchievementInfo* out, int* badgeIndex, int rebel) {
 #ifdef KH_OFFLINE_EVAL
     int l = ACHIEVEMENT_TEXT_LANGUAGE;
+    if (KhRecomOwnRetired()) return SectionListGet(KH_SECTION_19290, rebel, index, out, badgeIndex);
     if (!out || index < 0 || index >= PortRecomListCount()) return 0;
     if (l < 0 || l > 5) l = 0;
     memset(out, 0, sizeof(*out));

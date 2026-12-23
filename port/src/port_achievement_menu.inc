@@ -1,5 +1,5 @@
 static int sAchievementChoice, sAchievementScroll, sAchievementView;
-static int sAchievementList; /* 0 official, 1 Re:CoM, 2 Rebel CoM, 3 Rebel Re:CoM (from Cheats) */
+static int sAchievementList; /* 0 official, 1 Re:CoM, 2 Rebel CoM, 3 Rebel Re:CoM (from Cheats), -n section n (ra_sections.h) */
 int PortRebelEarned(int index);
 int PortRecomActive(void);
 /* The set's badges: assets/achievements/badges.png, one atlas (10 per row in
@@ -52,7 +52,7 @@ static void AchievementMenuBadge(const PortAchievementInfo* info, int index, int
         if (info->state != 1) r = g = b = (r * 77 + g * 150 + b * 29) >> 8;
         Pixel(x + px, y + py, 0xFF000000u | r << 16 | g << 8 | b);
     }
-    if (sAchievementList && kMenuRecomFrame / 10 < sAchievementAtlasRows) {
+    if ((sAchievementList > 0 || PortSectionIsRecom(-sAchievementList)) && kMenuRecomFrame / 10 < sAchievementAtlasRows) {
         /* the Re:CoM list's gold filigree around the badge: its cell drawn at 80 px (1.25x), solid where it shows */
         for (py = 0; py < 80; ++py) for (px = 0; px < 80; ++px) {
             const unsigned char* p = sAchievementAtlas +
@@ -70,9 +70,11 @@ static void AchievementMenuBadge(const PortAchievementInfo* info, int index, int
 /* Read-only, portable list inside Options. Account controls stay in launcher. */
 /* the list shown, row i: its text and badge (-1 none) */
 static int AchievementMenuCount(void) {
+    if (sAchievementList < 0) return PortSectionListCount(-sAchievementList);
     return (sAchievementList == 1 || sAchievementList == 3) ? PortRecomListCount() : PortAchievementsListCount();
 }
 static int AchievementMenuGet(int i, PortAchievementInfo* info, int* badge) {
+    if (sAchievementList < 0) return PortSectionListGet(-sAchievementList, i, info, badge);
     if (sAchievementList == 1) return PortRecomListGet(i, info, badge);
     if (sAchievementList >= 2) { /* the official set, as Rebel mode earned it */
         int ok = sAchievementList == 3 ? PortRebelRecomListGet(i, info, badge) : PortAchievementsListGet(i, info);
@@ -147,12 +149,12 @@ static int AchievementMenuInput(const SDL_Event* ev) {
         /* L2 / R2 change the list too (user 25/10): once per press */
         int t = ev->gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, was = sAchievementTriggerHeld[t];
         sAchievementTriggerHeld[t] = KhPadAxisHeld(ev->gaxis.value, 0, was);
-        if (sAchievementTriggerHeld[t] && !was) list = 1;
+        if (sAchievementTriggerHeld[t] && !was) list = t ? 1 : -1;
     }
     if (back && sAchievementList >= 2) { sPage = PAGE_CHEATS; sCursor = ITEM_CHEAT_REBEL_LIST; sScroll = 0; return 1; }
     if (back) { sPage = PAGE_MAIN; sCursor = ITEM_ACHIEVEMENTS_MENU; sScroll = 0; return 1; }
     if (list && PortRecomListCount() > 0) {
-        sAchievementList = sAchievementList >= 2 ? (sAchievementList == 2 ? 3 : 2) : !sAchievementList;
+        sAchievementList = PortAchievementListStep(sAchievementList, list);
         sAchievementChoice = sAchievementScroll = 0;
     }
     if (filter) { sAchievementView = Wrap(sAchievementView + filter, 3); sAchievementChoice = sAchievementScroll = 0; }
@@ -178,10 +180,13 @@ static void DrawAchievementMenu(int l, int width, int height) {
     int x = GameLook() ? 22 : 10, top = MENU_TOP + 25, rows = SDL_max(1, (height - top - 94) / 16), i, y;
     int right = width - 10;
     PortAchievementInfo info;
-    char text[160];
+    char text[160], section[96];
     if (GameLook()) GameBackdrop(width, height, width);
     else Fill(0, 0, width, height, MENU_PAPER);
-    const char* title = sAchievementList == 3 ? (es ? "Logros · Rebelde Re:CoM" : "Achievements · Rebel Re:CoM")
+    if (sAchievementList < 0)
+        SDL_snprintf(section, sizeof(section), "%s · %s", es ? "Logros" : "Achievements", PortSectionName(-sAchievementList, es));
+    const char* title = sAchievementList < 0 ? section
+             : sAchievementList == 3 ? (es ? "Logros · Rebelde Re:CoM" : "Achievements · Rebel Re:CoM")
              : sAchievementList == 2 ? (es ? "Logros · Rebelde CoM" : "Achievements · Rebel CoM")
              : sAchievementList ? (es ? "Logros · Re:Chain of Memories" : "Achievements · Re:Chain of Memories")
                               : (es ? "Logros · Chain of Memories" : "Achievements · Chain of Memories");
@@ -226,7 +231,8 @@ static void DrawAchievementMenu(int l, int width, int height) {
     }
     {
 #ifdef VERSION_EU
-        const char* note = sAchievementList >= 2 ? (es ? "Con trucos; solo en este equipo, nunca en RetroAchievements" :
+        const char* note = sAchievementList < 0 ? PortSectionNote(-sAchievementList, es)
+                         : sAchievementList >= 2 ? (es ? "Con trucos; solo en este equipo, nunca en RetroAchievements" :
                                                        "With cheats; on this device only, never on RetroAchievements")
                          : sAchievementList ? (es ? "Partidas Re:CoM; solo en este equipo, nunca en línea" :
                                                     "Re:CoM games; kept on this device, never online")

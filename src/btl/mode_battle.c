@@ -31,8 +31,17 @@
 #include "gba/io_reg.h"
 #include "macros.h"
 
+#ifdef PLATFORM_PC
+/* the battle being fought, -1 none (port_achievements_sections.inc) */
+static int sPortBattleId = -1;
+int PortBattleId(void) {
+    return sPortBattleId;
+}
+#endif
+
 void mode_battle_0(u32 mode) {
 #ifdef PLATFORM_PC
+    sPortBattleId = (int)mode;
     PortSetBattleView(1); /* the stage repeats sideways in the wide margins */
 #endif
     BtlWork** dest;
@@ -419,6 +428,7 @@ void mode_battle_1() {
 
 void mode_battle_2() {
 #ifdef PLATFORM_PC
+    sPortBattleId = -1;
     PortSetBattleView(0);
 #endif
     gGameState.flags &= ~GAME_FLAG_FIRST_STRIKE;

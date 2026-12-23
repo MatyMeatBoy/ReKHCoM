@@ -95,7 +95,8 @@ def main():
         out.paste(b, (k * 64, ROW * 64))
     out.paste(frame_layer().resize((64, 64), Image.LANCZOS), (7 * 64, ROW * 64))
     out.save(src, optimize=True)
-    print(src, out.size)
+    from gen_ra_section import build_atlas
+    print(src, build_atlas(src.parents[4]), 'rows')  # the other lists' badges below (port/achievements/ra_sets)
 
 
 if __name__ == '__main__':

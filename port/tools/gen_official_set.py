@@ -100,7 +100,7 @@ def main():
         atlas.paste(badge, ((i % 10) * 64, (i // 10) * 64), badge)
     out = ROOT / 'port/assets/achievements/badges.png'
     out.parent.mkdir(parents=True, exist_ok=True)
-    atlas.save(out, optimize=True)
+    atlas.save(out, optimize=True)  # then gen_recom_badges.py: it puts back the rows below
     print(f'{len(catalog)} achievements, {sum(a["points"] for a in catalog)} points, atlas {out.stat().st_size} bytes')
 
 

@@ -197,8 +197,68 @@ static void PageOfficialAchievements() {
     ImGui::EndChild();
 }
 
+/* One of the lists of achievements/ra_sections.h with data of its own: its name, what counts and its total from the
+   table, its progress from the file the game writes. */
+static void PageSectionAchievements(int section, bool rebel = false) {
+    static KhSectionState state;
+    static Uint64 readAt;
+    static int shownList = -1;
+    const KhRaSection* s = KhSectionAt(section);
+    const char* file = rebel ? s->rebelFile : s->file;
+    if (!file) return;
+    if (shownList != section * 2 + rebel || SDL_GetTicks() - readAt > 1000) { /* the game may be writing it */
+        KhSectionLoad(section, &state, (sRoot / file).u8string().c_str());
+        shownList = section * 2 + rebel; readAt = SDL_GetTicks();
+    }
+    const int lang = sSpanish ? 4 : 0;
+    ImGui::PushID(section * 2 + rebel);
+    BeginCard("section-catalog");
+    Eyebrow(s->name[sSpanish ? 1 : 0]);
+    ImGui::PushFont(sFontSmall);
+    ImGui::TextWrapped("%s", s->note[sSpanish ? 1 : 0]);
+    ImGui::TextWrapped("RetroAchievements %u · %s", (unsigned)s->raId, s->authors);
+    if (rebel) ImGui::TextWrapped("%s", T("En modo rebelde: progreso separado de la lista normal y de CoM.",
+        "In Rebel mode: progress is separate from the normal list and CoM."));
+    ImGui::PopFont();
+    unsigned earned = 0, points = 0, total = 0;
+    for (int i = 0; i < s->count; ++i) {
+        total += s->set[i].points;
+        if (state.when[i]) { ++earned; points += s->set[i].points; }
+    }
+    char progress[120];
+    std::snprintf(progress, sizeof(progress), T("%u / %d · %u / %u puntos", "%u / %d · %u / %u points"), earned, s->count, points, total);
+    ImGui::Spacing();
+    ImGui::ProgressBar((float)earned / s->count, ImVec2(-1, Px(24)), progress);
+    ImGui::Spacing();
+    AchievementFilters();
+    bool table = ImGui::BeginTable("section-achievement-grid", ImGui::GetContentRegionAvail().x >= Px(850) ? 2 : 1,
+        ImGuiTableFlags_SizingStretchSame | ImGuiTableFlags_PadOuterX);
+    int shown = 0;
+    for (int i = 0; i < s->count; ++i) {
+        const KhOfficialAchievement* a = &s->set[i];
+        bool unlocked = state.when[i] != 0;
+        const char* title = KhOfficialText(a, lang, 0);
+        const char* description = KhOfficialText(a, lang, 1);
+        if (!AchievementMatches(title, description, unlocked)) continue;
+        char detail[120];
+        std::snprintf(detail, sizeof(detail), a->points == 1 ? T("%u punto · %s", "%u point · %s") : T("%u puntos · %s", "%u points · %s"),
+            a->points, unlocked ? T("Conseguido", "Unlocked") : T("No conseguido", "Locked"));
+        ImVec2 uv0, uv1;
+        GLuint badge = OfficialAchievementBadge(s->cell + i, unlocked, &uv0, &uv1);
+        if (table) ImGui::TableNextColumn();
+        AchievementRow((int)a->id, title, description, unlocked, detail, badge, uv0, uv1,
+                       rebel ? 2 : s->mode == KH_MODE_RECOM ? 1 : 0);
+        ++shown;
+    }
+    if (table) ImGui::EndTable();
+    if (!shown) ImGui::TextDisabled("%s", T("No hay logros con ese filtro.", "No achievements match this filter."));
+    ImGui::EndChild();
+    ImGui::PopID();
+}
+
 /* The Re:CoM list: games of the Re:CoM version earn it instead of the official one; kept on this computer only. */
 static void PageRecomAchievements(bool rebel = false) {
+    if (KhRecomOwnRetired()) { PageSectionAchievements(KH_SECTION_19290, rebel); return; }
     const int bank = rebel ? 1 : 0;
     KhOfflineState& progressState = rebel ? sRebelRecomProgress : sRecomProgress;
     unsigned long long* extraState = rebel ? sRebelRecomExtraWhen : sRecomExtraWhen;
@@ -332,15 +392,21 @@ static void PageRebelAchievements() {
 }
 
 /* Official / Re:CoM (/ Rebel mode): the lists as tabs, drawn like Settings' (the launcher's buttons with the game's square) */
-static int sAchievementList = -1; /* 0 official, 1 Re:CoM, 2 Rebel mode; -1 not chosen yet */
+static int sAchievementList = -1; /* 0 official, 1 Re:CoM, 2 Rebel mode, 3... the special lists with data; -1 not chosen yet */
+static const int kSpecialSections[3] = { KH_SECTION_40413, KH_SECTION_25006, KH_SECTION_21479 };
 static void AchievementListTabs() {
-    const char* names[3] = { T("Oficiales", "Official"), T("Re:CoM", "Re:CoM"), T("Modo rebelde", "Rebel mode") };
+    const char* names[6] = { T("Oficiales", "Official"), T("Re:CoM", "Re:CoM"), T("Modo rebelde", "Rebel mode") };
+    bool shown[6] = { true, true, RebelListExists() };
     ImDrawList* dl = ImGui::GetWindowDrawList();
-    int tabs = RebelListExists() ? 3 : 2;
+    for (int i = 0; i < 3; i++) {
+        names[3 + i] = KhSectionAt(kSpecialSections[i])->name[sSpanish ? 1 : 0];
+        shown[3 + i] = KhSectionVisible(kSpecialSections[i]) != 0;
+    }
     if (sAchievementList < 0)
         sAchievementList = SDL_getenv("DECOMPUI_ACHIEVEMENT_LIST") ? SDL_atoi(SDL_getenv("DECOMPUI_ACHIEVEMENT_LIST")) : 0;
-    if (sAchievementList >= tabs) sAchievementList = 0;
-    for (int i = 0; i < tabs; i++) {
+    if (sAchievementList < 0 || sAchievementList >= 6 || !shown[sAchievementList]) sAchievementList = 0;
+    for (int i = 0; i < 6; i++) {
+        if (!shown[i]) continue;
         bool active = sAchievementList == i;
         if (i) ImGui::SameLine(0, Px(6));
         ImGui::PushStyleColor(ImGuiCol_Button, active ? kPanelHover : kControl);
@@ -414,7 +480,8 @@ static void PageAchievements() {
         ImGui::Spacing();
     }
     AchievementListTabs();
-    if (sAchievementList == 2) PageRebelAchievements();
+    if (sAchievementList >= 3) PageSectionAchievements(kSpecialSections[sAchievementList - 3]);
+    else if (sAchievementList == 2) PageRebelAchievements();
     else if (sAchievementList == 1) PageRecomAchievements();
     else PageOfficialAchievements();
 }
