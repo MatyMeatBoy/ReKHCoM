@@ -875,6 +875,12 @@ int PortHarnessMode(const char* name, int arg) {
         }
         return 1;
     }
+    /* gimmick: the battle's gimmick card, as if used: it breaks Oogie Boogie's three dice and opens his gate */
+    if (strcmp(name, "gimmick") == 0) {
+        if (gBtlWork != NULL)
+            gBtlWork->gimmickFlags |= 1;
+        return 1;
+    }
     /* playerkill: the player takes a hit worth all its HP through the same
        damage route, so the battle is lost as a real hit would lose it */
     if (strcmp(name, "playerkill") == 0 && gBtlWork != NULL && gBtlWork->actor != NULL
