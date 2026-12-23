@@ -398,20 +398,21 @@ static void DrawSceneMenu(int l, int width, int height) {
         "En esta plataforma las escenas GBA parten desde el título.", "GBAのシーンはタイトルからみられます。" };
     extern int PortSceneGalleryAvailable(void);
     int nativeAvailable = PortSceneGalleryAvailable();
-    int count = SceneViewCount(), seen = 0, x = 10, top = MENU_TOP + 34, right = width - 10, i, y;
+    int count = SceneViewCount(), seen = 0, x = GameLook() ? 22 : 10, top = MENU_TOP + 34, right = width - 10, i, y;
     int cardW = SDL_min(170, width * 2 / 5), cardX = right - cardW;
     int listRight = cardX - 10;
     int rows = SDL_max(1, (height - top - 30) / 16);
     char text[160];
     for (i = 0; i < count; i++)
         seen += PortSceneIsSeen(SceneAt(i, NULL));
-    Fill(0, 0, width, height, 0xFFFFFFFFu);
     SDL_snprintf(text, sizeof(text), "%s - %s - %s", kTitle[l], sSceneCharacter ? "Riku" : "Sora", kTabs[sSceneHd][l]);
-    DrawText(text, x, MENU_TITLE_Y, MENU_INK, 0xFFD8D8D8u);
+    if (GameLook()) GameBackdrop(width, height, 14 + TextWidth(text));
+    else Fill(0, 0, width, height, MENU_PAPER);
+    DrawText(text, GameLook() ? 8 : x, MENU_TITLE_Y, MENU_INK, MENU_EDGE);
     SDL_snprintf(text, sizeof(text), kUnlocked[l], seen, count);
-    DrawText(text, x, MENU_TOP + 2, MENU_RED_DARK, 0xFFD8D8D8u);
+    DrawText(text, x, MENU_TOP + 2, MENU_RED_DARK, MENU_EDGE);
     SceneCharacterHelp(l, text, sizeof(text));
-    DrawText(text, x, MENU_TOP + 13, MENU_DIM, 0xFFFFFFFFu);
+    DrawText(text, x, MENU_TOP + 13, MENU_DIM, MENU_PAPER);
     if (sSceneChoice >= count) sSceneChoice = SDL_max(0, count - 1);
     if (sSceneChoice < sSceneScroll) sSceneScroll = sSceneChoice;
     if (sSceneChoice >= sSceneScroll + rows) sSceneScroll = sSceneChoice - rows + 1;
@@ -427,7 +428,7 @@ static void DrawSceneMenu(int l, int width, int height) {
         SDL_snprintf(text, sizeof(text), "%02d  %s", i + 1, on ? name : kLocked[l]);
         /* Long names stay on their own row; the full selected name is repeated on the card below its still. */
         SceneFitText(text, listRight - x - 20);
-        DrawText(text, x + 16, y - 2, playable ? MENU_INK : MENU_DIM, 0xFFD8D8D8u);
+        DrawText(text, x + 16, y - 2, playable ? MENU_INK : MENU_DIM, MENU_EDGE);
     }
     {
         const char* movie;
@@ -439,13 +440,13 @@ static void DrawSceneMenu(int l, int width, int height) {
             int pw = cardW - 12, ph = SDL_min(pw * 9 / 16, height - top - 72), px, py;
             char label[160];
             /* Keep the existing white menu card; no grey frame around the still. */
-            Fill(cardX, top, cardW, ph + 60, 0xFFFFFFFFu);
+            Fill(cardX, top, cardW, ph + 60, MENU_PAPER);
             MenuBar(cardX + 4, top + 2, cardW - 8, 1);
             extern int PortSceneGalleryPreviewIsFallback(void);
             int previewHd = SceneProviderHd(sSceneChoice) && !PortSceneGalleryPreviewIsFallback();
             DrawText(SceneRiku(eventId) ? (previewHd ? "Riku - HD" : "Riku - GBA") : (previewHd ? "Sora - HD" : "Sora - GBA"),
-                     cardX + 16, top, MENU_INK, 0xFFD8D8D8u);
-            Fill(cardX + 6, top + 16, pw, ph, 0xFFFFFFFFu);
+                     cardX + 16, top, MENU_INK, MENU_EDGE);
+            Fill(cardX + 6, top + 16, pw, ph, MENU_PAPER);
             if (preview) {
                 extern void PortSceneGalleryPreviewSize(int*, int*);
                 int sourceW, sourceH, drawW, drawH, drawX, drawY;
@@ -489,7 +490,7 @@ static void DrawSceneMenu(int l, int width, int height) {
                     {
                         char saved = *end;
                         *end = 0;
-                        DrawText(line, cardX + 6, yy, MENU_INK, 0xFFD8D8D8u);
+                        DrawText(line, cardX + 6, yy, MENU_INK, MENU_EDGE);
                         *end = saved;
                         line = saved == ' ' ? end + 1 : end;
                     }
@@ -502,7 +503,7 @@ static void DrawSceneMenu(int l, int width, int height) {
                 note = kTitleOnly[l];
         }
         if (note)
-            DrawText(note, x, height - 22, MENU_DIM, 0xFFFFFFFFu);
+            DrawText(note, x, height - 22, MENU_DIM, MENU_PAPER);
     }
-    DrawText(kHelp[l], x, height - 11, MENU_DIM, 0xFFFFFFFFu);
+    DrawText(kHelp[l], x, height - 11, MENU_DIM, MENU_PAPER);
 }

@@ -440,9 +440,9 @@ static const char* const sLabels[ITEM_COUNT][LANG_COUNT] = {
     { "Fullscreen", "Plein écran", "Vollbild", "Schermo intero", "Pantalla completa", "フルスクリーン" },
     { "Fullscreen resolution", "Résolution plein écran", "Vollbild-Auflösung", "Risoluzione a schermo intero",
       "Resolución en pantalla completa", "フルスクリーン解像度" },
-    { "VSync / VRR", "VSync / VRR", "VSync / VRR", "VSync / VRR", "VSync / VRR", "VSync / VRR" },
+    { "Vertical sync", "Synchro verticale", "Vertikale Synchronisation", "Sincronia verticale", "Sincronía vertical", "垂直同期" },
     { "Filter", "Filtre", "Filter", "Filtro", "Filtro", "フィルター" },
-    { "Scanlines", "Lignes de balayage", "Scanlines", "Linee di scansione", "Scanlines", "スキャンライン" },
+    { "TV lines", "Lignes de télé", "TV-Zeilen", "Linee TV", "Líneas de televisor", "スキャンライン" },
     { "LCD pixel grid", "Grille LCD", "LCD-Pixelraster", "Griglia pixel LCD", "Cuadrícula LCD", "LCDピクセルグリッド" },
     { "GBA LCD colours", "Couleurs LCD GBA", "GBA-LCD-Farben", "Colori LCD GBA", "Colores LCD GBA", "GBAカラー" },
     { "Border", "Bordure", "Rahmen", "Cornice", "Borde", "わく" },
@@ -482,7 +482,7 @@ static const char* const sLabels[ITEM_COUNT][LANG_COUNT] = {
     { "Re:CoM mode", "Mode Re:CoM", "Re:CoM-Modus", "Modalità Re:CoM", "Modo Re:CoM", "Re:CoMモード" },
     { "Re:CoM settings", "Réglages Re:CoM", "Re:CoM-Einstellungen", "Impostazioni Re:CoM", "Ajustes Re:CoM",
       "Re:CoMオプション" },
-    { "Experimental", "Expérimental", "Experimentell", "Sperimentale", "Experimentales", "実験的機能" },
+    { "Other settings", "Autres réglages", "Weitere Einstellungen", "Altre impostazioni", "Otros ajustes", "その他の設定" },
     { "Scene framing", "Cadrage des scènes", "Szenenausschnitt", "Inquadratura scene", "Encuadre de escenas", "シーンの表示" },
     { "Battle zoom", "Zoom en combat", "Kampfzoom", "Zoom battaglia", "Zoom en combate", "バトルズーム" },
     { "Audio filter", "Filtre audio", "Audiofilter", "Filtro audio", "Filtro de audio", "オーディオフィルター" },
@@ -938,6 +938,24 @@ static int NextChar(const char** s) {
 #endif
     return c < 256 ? (int)c : '?';
 }
+
+/* Two looks, each the cartridge's own where the menu opens: over the title, its white signs (and the art of its debug
+   menu); from the game on, the field menu's: black with blue bars, a header tab, pills, the pointing hand, and the
+   black message window for what asks or tells. */
+static int GameLook(void) {
+    extern int PortGameLook(void); /* port_main.c */
+    return PortGameLook();
+}
+#define MENU_LOOK(title, game) (GameLook() ? (game) : (title))
+#define MENU_PAPER MENU_LOOK(0xFFFFFFFFu, 0xFF000000u)
+#define MENU_EDGE MENU_LOOK(0xFFD8D8D8u, 0xFF101848u) /* the letters' shadow */
+#define MENU_INK MENU_LOOK(0xFF080808u, 0xFFF8F8F8u)
+#define MENU_GREY MENU_LOOK(0xFFB5ADADu, 0xFF2050D8u)
+#define MENU_SHADE 0xFFB5B5B5u
+#define MENU_RED 0xFFFF1000u
+#define MENU_RED_DARK MENU_LOOK(0xFF9C1000u, 0xFFF8C848u) /* headings and arrows */
+#define MENU_DIM MENU_LOOK(0xFF9C9494u, 0xFF7088B8u)
+#define MENU_FRAME MENU_LOOK(0xFFB5ADADu, 0xFFA0A0A0u) /* the message window's edge */
 
 static void Pixel(int x, int y, uint32_t c) {
     if (x >= 0 && y >= 0 && x < sFbW && y < sFbH)
@@ -1490,7 +1508,7 @@ static void ValueText(int item, char* out, size_t size) {
             SDL_strlcpy(out, sOnOff[gPortConfig.integerZoom != 0][l], size);
             break;
         case ITEM_VSYNC:
-            SDL_strlcpy(out, gPortConfig.vsync==2 ? "VRR" : gPortConfig.vsync==1 ? "VSync" : sOnOff[0][l], size);
+            SDL_strlcpy(out, gPortConfig.vsync==2 ? "VRR" : gPortConfig.vsync==1 ? sOnOff[1][l] : sOnOff[0][l], size);
             break;
         case ITEM_SCANLINES:
             if (gPortConfig.scanlines == 0)
@@ -2431,7 +2449,9 @@ static void Close(void) {
     PortInputSuppressUntilRelease();
 }
 
-/* The save file was damaged (port/save_guard.h): what was loaded instead. */
+/* The save file was damaged (port/save_guard.h): what was loaded instead, as one more sign of the title's. */
+static const char* sSaveSign;
+static int sSaveSignFrames;
 void PortUiSaveDamaged(int recovered) {
     static const char* const text[2][LANG_COUNT] = {
         { "Damaged save kept aside", "Sauvegarde endommagée mise de côté", "Defekter Spielstand beiseitegelegt",
@@ -2439,8 +2459,8 @@ void PortUiSaveDamaged(int recovered) {
         { "Damaged save: previous one loaded", "Sauvegarde endommagée : copie chargée", "Spielstand defekt: Kopie geladen",
           "Salvataggio danneggiato: caricata la copia", "Partida dañada: cargada la copia", "セーブデータのコピーをロード" },
     };
-    PortUiNotice(text[recovered != 0][Lang()]);
-    sNoticeFrames = 600; /* the logo comes first: still there at PRESS START */
+    sSaveSign = text[recovered != 0][Lang()];
+    sSaveSignFrames = 600; /* the logo comes first: still there at PRESS START */
 }
 
 /* A step of the main zoom from the keyboard (+/-) or Select + Up/Down, with a notice. dir < 0: closer. */
@@ -3026,12 +3046,6 @@ extern uint16_t gDebugMenuBgPalette[];
 void LZ77UnCompWram(const void* src, void* dst);
 
 #define MENU_ART_X 114 /* the picture starts right of the debug menu's bars */
-#define MENU_INK 0xFF080808u
-#define MENU_GREY 0xFFB5ADADu
-#define MENU_SHADE 0xFFB5B5B5u
-#define MENU_RED 0xFFFF1000u
-#define MENU_RED_DARK 0xFF9C1000u
-#define MENU_DIM 0xFF9C9494u
 /* Japanese glyphs fill the whole 16-pixel cell (Latin ones 10 rows): the
    title and the list start a little lower. */
 #ifdef VERSION_JP
@@ -3155,8 +3169,96 @@ static void MenuLight(int x, int y) {
     }
 }
 
+extern uint8_t gMapMenuCursorTiles[];
+extern uint16_t gMapMenuCursorPalette[];
+extern uint16_t* gMapMenuCursorFrames[];
+extern uint16_t gMapMenuCursorAnim2[];
+static int sHandX, sHandY = -1, sInWindow;
+
+/* The field menu's hand, from the cartridge's own frames and timing. Drawn last: it is taller than a row. */
+static void HandDraw(void) {
+    static const uint8_t shapeW[3][4] = { { 1, 2, 4, 8 }, { 2, 4, 4, 8 }, { 1, 1, 2, 4 } };
+    static const uint8_t shapeH[3][4] = { { 1, 2, 4, 8 }, { 1, 1, 2, 4 }, { 2, 4, 4, 8 } };
+    const uint16_t* anim = gMapMenuCursorAnim2;
+    const uint16_t* record;
+    int count = anim[2], total = 0, frame = 0, i, tick, px, py;
+
+    if (sHandY < 0 || !GameLook())
+        return;
+    for (i = 0; i < count; i++) total += anim[4 + i * 2];
+    tick = total > 0 ? (int)(MenuLightNow() % (unsigned)total) : 0;
+    for (i = 0; i < count; i++) {
+        frame = anim[3 + i * 2];
+        if (tick < anim[4 + i * 2]) break;
+        tick -= anim[4 + i * 2];
+    }
+    record = gMapMenuCursorFrames[frame & 3];
+    for (i = 0; i < record[0]; i++) {
+        const uint16_t* obj = record + 1 + i * 3;
+        int shape = obj[0] >> 14, size = obj[1] >> 14, tile = obj[2] & 1023;
+        int ox = obj[1] & 511, oy = obj[0] & 255, w, h;
+        if (shape > 2) continue;
+        w = shapeW[shape][size]; h = shapeH[shape][size];
+        if (ox > 255) ox -= 512;
+        if (oy > 127) oy -= 256;
+        for (py = 0; py < h * 8; py++)
+            for (px = 0; px < w * 8; px++) {
+                int sx = obj[1] & 0x1000 ? w * 8 - 1 - px : px, sy = obj[1] & 0x2000 ? h * 8 - 1 - py : py;
+                int at = (tile + (sy / 8) * w + sx / 8) * 32 + (sy & 7) * 4 + (sx & 7) / 2;
+                int index = (gMapMenuCursorTiles[at] >> ((sx & 1) * 4)) & 15;
+                uint16_t c = gMapMenuCursorPalette[index];
+                unsigned r = c & 31, g = (c >> 5) & 31, b = (c >> 10) & 31;
+                if (index)
+                    Pixel(sHandX + ox + px, sHandY + oy + py, 0xFF000000u | ((r << 3 | r >> 2) << 16) |
+                          ((g << 3 | g >> 2) << 8) | (b << 3 | b >> 2));
+            }
+    }
+    sHandY = -1;
+}
+
+/* A field menu command: a pill with cut ends, blue, or orange under the hand. */
+static void Pill(int x, int y, int w, int h, int selected) {
+    int i;
+    for (i = 0; i < h; i++) {
+        int cut = SDL_abs(i * 2 - (h - 1)) / 2, edge = i == 0 || i == h - 1;
+        int k = 256 - SDL_abs(i * 2 - (h - 1)) * 256 / h;
+        Fill(x + cut, y + i, w - cut * 2, 1,
+             edge ? (selected ? 0xFFF8A828u : 0xFF1838A0u)
+                  : selected ? Mix(0xFFA81800u, 0xFFE84010u, k) : Mix(0xFF000848u, 0xFF081880u, k));
+        if (!edge) {
+            Fill(x + cut, y + i, 1, 1, selected ? 0xFFF8D860u : 0xFF2858D0u);
+            Fill(x + w - cut - 1, y + i, 1, 1, selected ? 0xFFF8D860u : 0xFF2858D0u);
+        }
+    }
+}
+
+/* The screen behind the list: the field menu's bars and, over the top one, the header tab. */
+static void GameBackdrop(int width, int height, int titleW) {
+    int i;
+    Fill(0, 0, width, height, 0xFF000000u);
+    Fill(0, 0, width, 7, 0xFF000C40u);
+    Fill(0, 7, width, 1, 0xFF2050F0u);
+    Fill(0, height - 15, width, 1, 0xFF2050F0u);
+    Fill(0, height - 14, width, 14, 0xFF000C40u);
+    for (i = 0; i < 13; i++) {
+        int tip = 6 - SDL_abs(i - 6);
+        Fill(0, i, titleW + tip + 1, 1, 0xFFF8F8F8u);
+        if (i > 0 && i < 12)
+            Fill(0, i, titleW + tip - 1, 1, 0xFF1038A8u);
+    }
+}
+
 /* One row: t is the top of its square, the bar runs from x to x + w. */
 static void MenuBarBase(int x, int t, int w, int selected, int height) {
+    if (GameLook()) {
+        if (!sInWindow)
+            Pill(x, t - 2, w, 14, selected);
+        if (selected) {
+            sHandX = x - (sInWindow ? 2 : 17);
+            sHandY = t - 4;
+        }
+        return;
+    }
     if (!selected) {
         Fill(x, t, 10, 10, MENU_GREY);
         Fill(x, t + 8, w, 2, MENU_GREY);
@@ -3197,7 +3299,7 @@ static void GbaKey(int code, int cx, int cy) {
     char label[32];
     if(action>=0 && PortControllerActionLabel(action,label,sizeof(label))) {
         if(!DrawPromptGlyph(PortControllerActionGlyph(action),cx-6,cy-5))
-            DrawText(label,cx-TextWidth(label)/2,cy-5,MENU_RED_DARK,0xFFD8D8D8u);
+            DrawText(label,cx-TextWidth(label)/2,cy-5,MENU_RED_DARK,MENU_EDGE);
         return;
     }
 
@@ -3256,17 +3358,23 @@ static void MenuButton(int x, int y, const char* text, int key) {
     int glyph=mapped?PortControllerActionGlyph(key=='A'?PORT_ACT_A:PORT_ACT_B):0;
     if (mapped) keyW=TextWidth(prompt)+4;
     if (glyph) keyW=16;
-    int w = TextWidth(text) + 20 + keyW;
+    int w = TextWidth(text) + (GameLook() ? 11 : 20) + keyW;
 
-    Shade(x - 3, y - 2, w + 6, 14, 0xFFFFFFFFu, 224);
-    MenuBar(x, y, w, 1);
+    if (GameLook()) {
+        Fill(x - 3, y - 2, w + 6, 14, MENU_FRAME);
+        Fill(x - 2, y - 1, w + 4, 12, MENU_PAPER);
+        x -= 9; /* no light before the text */
+    } else {
+        Shade(x - 3, y - 2, w + 6, 14, MENU_PAPER, 224);
+        MenuBar(x, y, w, 1);
+    }
     if (glyph)
         DrawPromptGlyph(glyph,x+15,y);
     else if (mapped)
-        DrawText(prompt,x+15,y,MENU_RED_DARK,0xFFD8D8D8u);
+        DrawText(prompt,x+15,y,MENU_RED_DARK,MENU_EDGE);
     else if (key)
-        DrawGlyph(key, x + 15, y, MENU_RED_DARK, 0xFFD8D8D8u);
-    DrawText(text, x + 16 + keyW, y, MENU_INK, 0xFFD8D8D8u);
+        DrawGlyph(key, x + 15, y, MENU_RED_DARK, MENU_EDGE);
+    DrawText(text, x + 16 + keyW, y, MENU_INK, MENU_EDGE);
 }
 
 /* Match the title's PULSA START sign: uppercase text, eight native pixels
@@ -3276,12 +3384,21 @@ static void DrawTitleHint(int l) {
     int w = TextWidth(text) + 23;
     int x = gPortScreen.originX + GBA_SCREEN_W - 6 - w;
     int y = gPortScreen.originY + 6;
-    Shade(x - 3, y - 2, w + 6, 14, 0xFFFFFFFFu, 224);
+    Shade(x - 3, y - 2, w + 6, 14, MENU_PAPER, 224);
     /* The HD lamp is eleven rows high. Share its bottom row with the
        underline, as Press Start does; move the ink with that baseline so
        its existing one-row clearance stays intact. GBA keeps its geometry. */
     MenuBarBase(x, y, w, 1, PortHdWordsOn() ? 11 : 10);
-    DrawText(text, x + 19, y - (PortHdWordsOn() ? 0 : 1), MENU_INK, 0xFFD8D8D8u);
+    DrawText(text, x + 19, y - (PortHdWordsOn() ? 0 : 1), MENU_INK, MENU_EDGE);
+}
+
+/* Between the title's own two signs, with their light and line. */
+static void DrawSaveSign(void) {
+    int w = SDL_min(TextWidth(sSaveSign) + 23, GBA_SCREEN_W - 12);
+    int x = gPortScreen.originX + 6, y = gPortScreen.originY + GBA_SCREEN_H - 30;
+    Shade(x - 3, y - 2, w + 6, 14, 0xFFFFFFFFu, 224);
+    MenuBarBase(x, y, w, 1, PortHdWordsOn() ? 11 : 10);
+    DrawText(sSaveSign, x + 19, y - (PortHdWordsOn() ? 0 : 1), MENU_INK, MENU_EDGE);
 }
 
 /* A value without its explanation in brackets, for the narrow list. */
@@ -3802,7 +3919,7 @@ static int DrawWrapped(const char* text, int x, int y, int maxW, uint32_t color,
         n = SDL_min((int)(best - p), (int)sizeof(line) - 1);
         SDL_memcpy(line, p, (size_t)n);
         line[n] = 0;
-        if (draw) DrawText(line, x, y + lines * 11, color, 0xFFD8D8D8u);
+        if (draw) DrawText(line, x, y + lines * 11, color, MENU_EDGE);
         lines++;
         p = *best == ' ' ? best + 1 : best;
     }
@@ -3964,23 +4081,24 @@ static void DrawWizard(int l, int width, int height) {
             Fill(0, 0, width, height, 0xFF000000u);
         }
     }
-    Fill(x0 - 2, y0 - 2, panelW + 4, h + 4, MENU_GREY);
-    Fill(x0, y0, panelW, h, 0xFFFFFFFFu);
-    DrawText(ask, x0 + 8, y0 + 4, MENU_RED_DARK, 0xFFD8D8D8u);
+    Fill(x0 - 2, y0 - 2, panelW + 4, h + 4, MENU_FRAME);
+    Fill(x0, y0, panelW, h, MENU_PAPER);
+    sInWindow = 1;
+    DrawText(ask, x0 + 8, y0 + 4, MENU_RED_DARK, MENU_EDGE);
     Fill(x0 + 8, y0 + 17, panelW - 16, 1, MENU_GREY);
     y = y0 + 22;
     for (i = 0; i < rows; i++) {
         int sel = i == sWizCursor;
         MenuBar(x0 + 8, y + 2, panelW - 16, sel);
-        DrawText(labels[i], x0 + 24, y, dim[i] ? MENU_DIM : MENU_INK, 0xFFD8D8D8u);
+        DrawText(labels[i], x0 + 24, y, dim[i] ? MENU_DIM : MENU_INK, MENU_EDGE);
         if (values[i]) {
             int vx = x0 + panelW - 12 - TextWidth(values[i]);
             if (sel && !dim[i]) {
                 vx -= 8;
-                DrawText("\xE2\x86\x90", vx - 10, y, MENU_RED_DARK, 0xFFD8D8D8u);
-                DrawText("\xE2\x86\x92", vx + TextWidth(values[i]) + 2, y, MENU_RED_DARK, 0xFFD8D8D8u);
+                DrawText("\xE2\x86\x90", vx - 10, y, MENU_RED_DARK, MENU_EDGE);
+                DrawText("\xE2\x86\x92", vx + TextWidth(values[i]) + 2, y, MENU_RED_DARK, MENU_EDGE);
             }
-            DrawText(values[i], vx, y, dim[i] ? MENU_DIM : MENU_INK, 0xFFD8D8D8u);
+            DrawText(values[i], vx, y, dim[i] ? MENU_DIM : MENU_INK, MENU_EDGE);
         }
         y += 14;
         if (!compact || sel) {
@@ -3994,7 +4112,9 @@ static void DrawWizard(int l, int width, int height) {
                     MENU_DIM, 1);
     DrawText(sWizStep == WIZ_VERSION || sWizStep == WIZ_MODE || sWizStep == WIZ_ASSETS ? sWizHelpFirst[l] : sWizHelp[l],
              x0 + 8, y0 + h - 12,
-             MENU_DIM, 0xFFFFFFFFu);
+             MENU_DIM, MENU_PAPER);
+    sInWindow = 0;
+    HandDraw();
 }
 
 #include "port_control_diagram.inc"
@@ -4028,7 +4148,7 @@ static void NoteHeartless(int x, int y, int gone) {
             if (k == ' ')
                 continue;
             if (gone == 1)
-                Shade(x + c * 2, y + r * 2, 2, 2, 0xFFFFFFFFu, 120);
+                Shade(x + c * 2, y + r * 2, 2, 2, MENU_PAPER, 120);
             else if (gone == 2) {
                 Fill(x + c * 2, y + r * 2, 2, 2, k == 'o' ? 0xFFF8D020u : 0xFF181018u);
                 Shade(x + c * 2, y + r * 2, 2, 2, 0xFFC8A078u, 150);
@@ -4054,13 +4174,13 @@ static void NoteDiagram(int x, int y, int w, int h, int gba, int l) { /* gba: 0 
     Fill(gx + gw / 2 - 3, gy + gh / 2 - 6, 6, 12, 0xFFC82818u); /* Sora */
     NoteHeartless(hx, hy, gba);
     if (gba == 1) { /* the pop: a small burst where it was */
-        Fill(hx + 4, hy - 3, 2, 2, 0xFFFFFFFFu);
-        Fill(hx - 3, hy + 6, 2, 2, 0xFFFFFFFFu);
-        Fill(hx + 11, hy + 6, 2, 2, 0xFFFFFFFFu);
-        Fill(hx + 4, hy + 15, 2, 2, 0xFFFFFFFFu);
+        Fill(hx + 4, hy - 3, 2, 2, MENU_PAPER);
+        Fill(hx - 3, hy + 6, 2, 2, MENU_PAPER);
+        Fill(hx + 11, hy + 6, 2, 2, MENU_PAPER);
+        Fill(hx + 4, hy + 15, 2, 2, MENU_PAPER);
     }
     DrawText(sGbaMapNoteCaption[gba][l], x + (w - TextWidth(sGbaMapNoteCaption[gba][l])) / 2, y + h + 2,
-             MENU_INK, 0xFFD8D8D8u);
+             MENU_INK, MENU_EDGE);
 }
 
 static void DrawGbaMapNote(int l, int width, int height, int left) {
@@ -4075,8 +4195,8 @@ static void DrawGbaMapNote(int l, int width, int height, int left) {
     h = 22 + lines * 11 + 8 + dh + 16;
     y0 = SDL_max(MENU_TOP, (height - h) / 2 - 6);
     Fill(x0 - 2, y0 - 2, panelW + 4, h + 4, MENU_GREY);
-    Fill(x0, y0, panelW, h, 0xFFFFFFFFu);
-    DrawText(sLabels[ITEM_CHEAT_GBA_MAP][l], x0 + 8, y0 + 4, MENU_RED_DARK, 0xFFD8D8D8u);
+    Fill(x0, y0, panelW, h, MENU_PAPER);
+    DrawText(sLabels[ITEM_CHEAT_GBA_MAP][l], x0 + 8, y0 + 4, MENU_RED_DARK, MENU_EDGE);
     Fill(x0 + 8, y0 + 17, panelW - 16, 1, MENU_GREY);
     DrawWrapped(sGbaMapNote[l], x0 + 8, y0 + 21, textW, MENU_INK, 1);
     NoteDiagram(x0 + 8, y0 + 22 + lines * 11 + 8, dw, dh, 0, l);
@@ -4115,8 +4235,8 @@ static void DrawNintendoNote(int l, int width, int height, int left) {
     h = 22 + lines * 11 + 6;
     y0 = SDL_max(MENU_TOP, (height - h) / 2 - 6);
     Fill(x0 - 2, y0 - 2, panelW + 4, h + 4, MENU_GREY);
-    Fill(x0, y0, panelW, h, 0xFFFFFFFFu);
-    DrawText(sLabels[ITEM_PAD_LAYOUT][l], x0 + 8, y0 + 4, MENU_RED_DARK, 0xFFD8D8D8u);
+    Fill(x0, y0, panelW, h, MENU_PAPER);
+    DrawText(sLabels[ITEM_PAD_LAYOUT][l], x0 + 8, y0 + 4, MENU_RED_DARK, MENU_EDGE);
     Fill(x0 + 8, y0 + 17, panelW - 16, 1, MENU_GREY);
     DrawWrapped(sNintendoNote[l], x0 + 8, y0 + 21, textW, MENU_INK, 1);
 }
@@ -4376,17 +4496,17 @@ static void DrawLobbyName(int l, int width, int height) {
     y0 = SDL_max(2, (height - h) / 2);
     Fill(0, 0, width, height, 0xFF000000u);
     Fill(x0 - 2, y0 - 2, panelW + 4, h + 4, MENU_GREY);
-    Fill(x0, y0, panelW, h, 0xFFFFFFFFu);
-    DrawText(sLobbyNameTitle[l], x0 + 8, y0 + 4, MENU_RED_DARK, 0xFFD8D8D8u);
+    Fill(x0, y0, panelW, h, MENU_PAPER);
+    DrawText(sLobbyNameTitle[l], x0 + 8, y0 + 4, MENU_RED_DARK, MENU_EDGE);
     Fill(x0 + 8, y0 + 17, panelW - 16, 1, MENU_GREY);
     y = y0 + 22;
     y += DrawWrapped(sLobbyNameNote[l], x0 + 8, y, panelW - 16, MENU_DIM, 1) * 11 + 4;
     Fill(x0 + 8, y, panelW - 16, 16, MENU_GREY);
-    Fill(x0 + 9, y + 1, panelW - 18, 14, sLobbyNameOffered ? 0xFFEDEDEDu : 0xFFFFFFFFu);
-    x = DrawText(sLobbyName, x0 + 13, y + 2, MENU_INK, 0xFFD8D8D8u);
+    Fill(x0 + 9, y + 1, panelW - 18, 14, sLobbyNameOffered ? 0xFFEDEDEDu : MENU_PAPER);
+    x = DrawText(sLobbyName, x0 + 13, y + 2, MENU_INK, MENU_EDGE);
     if ((SDL_GetTicks() / 500) & 1)
         Fill(x + 1, y + 3, 1, 10, MENU_INK);
-    DrawText(sLobbyNameHelp[l], x0 + 8, y0 + h - 12, MENU_DIM, 0xFFFFFFFFu);
+    DrawText(sLobbyNameHelp[l], x0 + 8, y0 + h - 12, MENU_DIM, MENU_PAPER);
 }
 
 static void DrawLobby(int l, int width, int height) {
@@ -4412,14 +4532,14 @@ static void DrawLobby(int l, int width, int height) {
     colLevel = colRegion - 10 - SDL_max(TextWidth(sLobbyColumns[1][l]), TextWidth("99"));
     Fill(0, 0, width, height, 0xFF000000u);
     Fill(x0 - 2, y0 - 2, panelW + 4, h + 4, MENU_GREY);
-    Fill(x0, y0, panelW, h, 0xFFFFFFFFu);
-    DrawText(sLobbyTitle[l], x0 + 8, y0 + 4, MENU_RED_DARK, 0xFFD8D8D8u);
+    Fill(x0, y0, panelW, h, MENU_PAPER);
+    DrawText(sLobbyTitle[l], x0 + 8, y0 + 4, MENU_RED_DARK, MENU_EDGE);
     /* who plays: the name and the loaded file's level, on the title's line */
     if (PortLobbyMyLevel() > 0)
         SDL_snprintf(text, sizeof(text), "%s  %s %d", PortLobbyPlayerName(), sLobbyLevelShort[l], PortLobbyMyLevel());
     else
         SDL_strlcpy(text, PortLobbyPlayerName(), sizeof(text));
-    DrawText(text, x0 + panelW - 8 - TextWidth(text), y0 + 4, MENU_DIM, 0xFFFFFFFFu);
+    DrawText(text, x0 + panelW - 8 - TextWidth(text), y0 + 4, MENU_DIM, MENU_PAPER);
     Fill(x0 + 8, y0 + 17, panelW - 16, 1, MENU_GREY);
     y = y0 + 21;
     /* the state line: signed out, no server, asking, or what the list holds */
@@ -4431,14 +4551,14 @@ static void DrawLobby(int l, int width, int height) {
         SDL_strlcpy(status, sLobbyAsking[l], sizeof(status));
     else
         SDL_snprintf(status, sizeof(status), sLobbyShowing[l], n, count, sLobbyFilterNames[sLobbyFilter][l]);
-    DrawText(status, x0 + 8, y, ready < 0 ? MENU_RED_DARK : MENU_DIM, 0xFFFFFFFFu);
+    DrawText(status, x0 + 8, y, ready < 0 ? MENU_RED_DARK : MENU_DIM, MENU_PAPER);
     y += 12;
     /* the table: its header, then the rooms */
     Fill(x0 + 8, y, panelW - 16, 12, MENU_INK);
-    DrawText(sLobbyColumns[0][l], x0 + 12, y + 1, 0xFFFFFFFFu, MENU_INK);
-    DrawText(sLobbyColumns[1][l], colLevel, y + 1, 0xFFFFFFFFu, MENU_INK);
-    DrawText(sLobbyColumns[2][l], colRegion, y + 1, 0xFFFFFFFFu, MENU_INK);
-    DrawText(sLobbyColumns[3][l], colPlayers, y + 1, 0xFFFFFFFFu, MENU_INK);
+    DrawText(sLobbyColumns[0][l], x0 + 12, y + 1, MENU_PAPER, MENU_INK);
+    DrawText(sLobbyColumns[1][l], colLevel, y + 1, MENU_PAPER, MENU_INK);
+    DrawText(sLobbyColumns[2][l], colRegion, y + 1, MENU_PAPER, MENU_INK);
+    DrawText(sLobbyColumns[3][l], colPlayers, y + 1, MENU_PAPER, MENU_INK);
     y += 13;
     tableTop = y;
     Fill(x0 + 8, tableTop, panelW - 16, tableH, 0xFFF4F2F2u);
@@ -4449,11 +4569,11 @@ static void DrawLobby(int l, int width, int height) {
     Fill(x0 + 8, tableTop + tableH, panelW - 16, 1, MENU_GREY);
     if (ready > 0 && n == 0 && count >= 0)
         DrawText(sLobbyEmpty[l], x0 + (panelW - TextWidth(sLobbyEmpty[l])) / 2, tableTop + tableH / 2 - 6, MENU_DIM,
-                 0xFFFFFFFFu);
+                 MENU_PAPER);
     for (i = 0; i < LOBBY_VISIBLE && sLobbyScroll + i < n; i++) {
         int index = sLobbyScroll + i, room = shown[index], region = PortLobbyRoomRegion(room);
         int sel = !sLobbyOnBar && index == sLobbyCursor, other = region != PortLobbyRegion();
-        uint32_t ink = sel ? 0xFFFFFFFFu : other ? MENU_DIM : MENU_INK, shade = sel ? MENU_INK : 0xFFF4F2F2u;
+        uint32_t ink = sel ? MENU_PAPER : other ? MENU_DIM : MENU_INK, shade = sel ? MENU_INK : 0xFFF4F2F2u;
         int ry = tableTop + i * rowH;
         if (sel)
             Fill(x0 + 9, ry, panelW - 18, rowH, MENU_RED_DARK);
@@ -4491,10 +4611,10 @@ static void DrawLobby(int l, int width, int height) {
         }
         Fill(bx, y, barW, 16, sel ? MENU_INK : MENU_GREY);
         Fill(bx + 1, y + 1, barW - 2, 14, sel ? MENU_RED_DARK : 0xFFEDEDEDu);
-        DrawText(label, bx + (barW - TextWidth(label)) / 2, y + 2, sel ? 0xFFFFFFFFu : off ? MENU_DIM : MENU_INK,
-                 sel ? MENU_INK : 0xFFD8D8D8u);
+        DrawText(label, bx + (barW - TextWidth(label)) / 2, y + 2, sel ? MENU_PAPER : off ? MENU_DIM : MENU_INK,
+                 sel ? MENU_INK : MENU_EDGE);
     }
-    DrawText(sLobbyHelp[l], x0 + 8, y0 + h - 12, MENU_DIM, 0xFFFFFFFFu);
+    DrawText(sLobbyHelp[l], x0 + 8, y0 + h - 12, MENU_DIM, MENU_PAPER);
 }
 
 /* ---- the big confirmation over Options: back to the title, or a mode's presets (asked twice) ---- */
@@ -4841,17 +4961,17 @@ static void DrawFontChoice(int l, int width, int height) {
     y0 = SDL_max(2, (height - h) / 2);
     Shade(0, 0, width, height, 0xFF000000u, 160);
     Fill(x0 - 2, y0 - 2, panelW + 4, h + 4, MENU_GREY);
-    Fill(x0, y0, panelW, h, 0xFFFFFFFFu);
-    DrawText(kAsk[l], x0 + 8, y0 + 4, MENU_RED_DARK, 0xFFD8D8D8u);
+    Fill(x0, y0, panelW, h, MENU_PAPER);
+    DrawText(kAsk[l], x0 + 8, y0 + 4, MENU_RED_DARK, MENU_EDGE);
     Fill(x0 + 8, y0 + 17, panelW - 16, 1, MENU_GREY);
     for (i = 0, y = y0 + 22; i < 2; i++, y += rowH) {
         int sel = i == sConfirmCursor;
         MenuBar(x0 + 8, y, panelW - 16, sel);
-        DrawText(kNames[i][l], x0 + 24, y - 2, MENU_INK, 0xFFD8D8D8u);
+        DrawText(kNames[i][l], x0 + 24, y - 2, MENU_INK, MENU_EDGE);
         Fill(x0 + 10, y + 13, panelW - 20, 26, sel ? 0xFF606878u : 0xFF8890A0u); /* a dark strip: the sample reads as in a box */
         DrawFontSample(i, x0 + 12, y + 13, panelW - 24, 26);
     }
-    DrawText(kNote[l], x0 + 8, y0 + h - 13, MENU_DIM, 0xFFFFFFFFu);
+    DrawText(kNote[l], x0 + 8, y0 + h - 13, MENU_DIM, MENU_PAPER);
 }
 
 static void DrawConfirm(int l, int width, int height) {
@@ -4949,12 +5069,13 @@ static void DrawConfirm(int l, int width, int height) {
     x0 = (width - panelW) / 2;
     y0 = SDL_max(2, (height - h) / 2);
     Shade(0, 0, width, height, 0xFF000000u, 160); /* the options stay behind */
-    Fill(x0 - 2, y0 - 2, panelW + 4, h + 4, MENU_GREY);
-    Fill(x0, y0, panelW, h, 0xFFFFFFFFu);
+    Fill(x0 - 2, y0 - 2, panelW + 4, h + 4, MENU_FRAME);
+    Fill(x0, y0, panelW, h, MENU_PAPER);
+    sInWindow = 1;
     DrawWrapped(ask, x0 + 8, y0 + 4, panelW - 16, MENU_RED_DARK, 1);
     Fill(x0 + 8, y0 + titleH - 5, panelW - 16, 1, MENU_GREY);
     y = y0 + titleH;
-    DrawGlyph('!', x0 + 10, y, MENU_RED_DARK, 0xFFD8D8D8u);
+    DrawGlyph('!', x0 + 10, y, MENU_RED_DARK, MENU_EDGE);
     DrawWrapped(warn, x0 + 24, y, panelW - 32, MENU_RED_DARK, 1);
     y += warnH;
     if (badgeH) {
@@ -4972,7 +5093,7 @@ static void DrawConfirm(int l, int width, int height) {
                     Fill(cx + size - 1 - d, y + d, 1, 1, MENU_RED_DARK);
                 }
         }
-        DrawText(">", bx + row + 8, y + (size - 10) / 2, MENU_RED_DARK, 0xFFD8D8D8u);
+        DrawText(">", bx + row + 8, y + (size - 10) / 2, MENU_RED_DARK, MENU_EDGE);
         y += badgeH;
     }
     for (i = 0; i < rows; i++) {
@@ -4983,7 +5104,9 @@ static void DrawConfirm(int l, int width, int height) {
         if (subs[i] && (!compact || sel))
             y += DrawWrapped(subs[i], x0 + 24, y, textW, sel && !off ? MENU_INK : MENU_DIM, 1) * 11 + 4;
     }
-    DrawText(sWizHelp[l], x0 + 8, y0 + h - 12, MENU_DIM, 0xFFFFFFFFu);
+    DrawText(sWizHelp[l], x0 + 8, y0 + h - 12, MENU_DIM, MENU_PAPER);
+    sInWindow = 0;
+    HandDraw();
 }
 
 /* beside a greyed row: a small white sign with the red "!" saying what the launcher must bring first */
@@ -4996,9 +5119,9 @@ static void DrawNeedNoteInk(const char* text, int width, int height, int left, i
     h = lines * 11 + 8;
     y0 = SDL_clamp(rowY - 4, 2, height - h - 18);
     Fill(x0 - 1, y0 - 1, panelW + 2, h + 2, MENU_GREY);
-    Fill(x0, y0, panelW, h, 0xFFFFFFFFu);
+    Fill(x0, y0, panelW, h, MENU_PAPER);
     Fill(x0, y0, 3, h, MENU_RED_DARK); /* a sign's edge, not a row's bar */
-    DrawGlyph('!', x0 + 8, y0 + 3, MENU_RED_DARK, 0xFFD8D8D8u);
+    DrawGlyph('!', x0 + 8, y0 + 3, MENU_RED_DARK, MENU_EDGE);
     DrawWrapped(text, x0 + 20, y0 + 3, textW, ink, 1);
 }
 
@@ -5007,7 +5130,7 @@ static void DrawNeedNote(const char* text, int width, int height, int left, int 
 }
 
 static void DrawMenu(int l, int width, int height) {
-    int rows, i, x, y, labelW = 0, valueW = 0, barX = 10, barW, top = MENU_TOP, artX, selY = -1;
+    int rows, i, x, y, labelW = 0, valueW = 0, game = GameLook(), barX = game ? 22 : 10, barW, top = MENU_TOP + (game ? 3 : 0), artX = width, selY = -1;
     int rowH = sPage == PAGE_CONTROLS && sControlPad ? 14 : 16;
     char value[64];
     int focus = sPage * 1024 + (sPage == PAGE_NEWGAME ? sWizStep * 16 + sWizCursor : sCursor);
@@ -5016,8 +5139,8 @@ static void DrawMenu(int l, int width, int height) {
         sMenuLightStart = MenuLightNow();
     }
 
-    if (sPage == PAGE_ACHIEVEMENTS) { DrawAchievementMenu(l, width, height); return; }
-    if (sPage == PAGE_SCENES) { DrawSceneMenu(l, width, height); return; }
+    if (sPage == PAGE_ACHIEVEMENTS) { DrawAchievementMenu(l, width, height); HandDraw(); return; }
+    if (sPage == PAGE_SCENES) { DrawSceneMenu(l, width, height); HandDraw(); return; }
     if (sPage == PAGE_LOBBY) { DrawLobby(l, width, height); return; }
     if (sPage == PAGE_NEWGAME) {
         DrawWizard(l, width, height);
@@ -5049,11 +5172,15 @@ static void DrawMenu(int l, int width, int height) {
         sScroll++;
 
     /* white, the picture at the bottom right */
-    Fill(0, 0, width, height, 0xFFFFFFFFu);
+    const char* title = sPage == PAGE_HD_MEDIA ? sLabels[ITEM_HD_SUBTITLES][l] : sPage == PAGE_REMATCH ? sRematchTitle[l] : sPage == PAGE_CHEATS ? sCheatsTitle[l] : sPage == PAGE_PS2 ? sPs2Title[l] : sPage == PAGE_CONTROLS ? (l == LANG_ES ? (sControlPad ? "Controles - Mando" : "Controles - Teclado") : (sControlPad ? "Controls - Gamepad" : "Controls - Keyboard")) : sPage == PAGE_NEWGAME ? sNgTitle[l] : sTitle[l];
+    if (game)
+        GameBackdrop(width, height, 14 + TextWidth(title));
+    else
+        Fill(0, 0, width, height, MENU_PAPER);
     /* the picture as tall as the screen (it was a fixed 160 lines, small on
        a large window), sampled pixel by pixel; artX/artY stay the left/top
        of an unscaled picture so the list's shading below still lines up */
-    {
+    if (!game) {
         int ah = height, aw = (GBA_SCREEN_W - MENU_ART_X) * height / GBA_SCREEN_H;
         int ax0 = width - aw;
         extern int PortHdTitleArtReady(float*);
@@ -5081,16 +5208,16 @@ static void DrawMenu(int l, int width, int height) {
     }
     /* keep the list readable where it runs over the picture, the arrow under it included */
     int veilH = top + rows * rowH + (VisibleBetween(sScroll, PageEnd()) > rows ? 9 : 0);
-    for (x = barX + barW - 24; x < barX + barW + 16; x++)
+    for (x = barX + barW - 24; !game && x < barX + barW + 16; x++)
         if (x >= artX + MENU_ART_X)
-            Shade(x, 0, 1, veilH, 0xFFFFFFFFu,
+            Shade(x, 0, 1, veilH, MENU_PAPER,
                   SDL_clamp(256 - (x - (barX + barW)) * 16, 0, 230));
-    if (barX + barW - 24 > artX + MENU_ART_X)
-        Shade(artX + MENU_ART_X, 0, barX + barW - 24 - (artX + MENU_ART_X), veilH, 0xFFFFFFFFu, 230);
+    if (!game && barX + barW - 24 > artX + MENU_ART_X)
+        Shade(artX + MENU_ART_X, 0, barX + barW - 24 - (artX + MENU_ART_X), veilH, MENU_PAPER, 230);
 
-    DrawText(sPage == PAGE_HD_MEDIA ? sLabels[ITEM_HD_SUBTITLES][l] : sPage == PAGE_REMATCH ? sRematchTitle[l] : sPage == PAGE_CHEATS ? sCheatsTitle[l] : sPage == PAGE_PS2 ? sPs2Title[l] : sPage == PAGE_CONTROLS ? (l == LANG_ES ? (sControlPad ? "Controles - Mando" : "Controles - Teclado") : (sControlPad ? "Controls - Gamepad" : "Controls - Keyboard")) : sPage == PAGE_NEWGAME ? sNgTitle[l] : sTitle[l], barX, MENU_TITLE_Y, MENU_INK, 0xFFD8D8D8u);
+    DrawText(title, game ? 8 : barX, MENU_TITLE_Y, MENU_INK, MENU_EDGE);
     if (sScroll > PageFirst())
-        DrawText("\xE2\x86\x91", barX + barW - 8, 2, MENU_INK, 0xFFD8D8D8u);
+        DrawText("\xE2\x86\x91", barX + barW - 8, 2, MENU_INK, MENU_EDGE);
     selY = -1;
     for (i = sScroll, y = top; y < top + rows * rowH && i < PageEnd(); i++, y += rowH) {
         int on = ItemEnabled(i), sel = i == sCursor;
@@ -5102,7 +5229,7 @@ static void DrawMenu(int l, int width, int height) {
 
         if (IsHeading(i)) {
             /* a section heading: red text and a thin line, no square */
-            int end = DrawText(sLabels[i][l], barX, y - 1, MENU_RED_DARK, 0xFFD8D8D8u);
+            int end = DrawText(sLabels[i][l], barX, y - 1, MENU_RED_DARK, MENU_EDGE);
             end = SDL_max(end, barX + TextWidth(sLabels[i][l])); /* the HD letters can be wider than the cartridge's */
             Fill(end + 6, y + 4, barX + barW - end - 6, 1, MENU_GREY);
             continue;
@@ -5110,7 +5237,7 @@ static void DrawMenu(int l, int width, int height) {
         MenuBar(barX, y, barW, sel);
         if (sel)
             selY = y;
-        DrawText(sLabels[i][l], barX + 16, y - 2, face, 0xFFD8D8D8u);
+        DrawText(sLabels[i][l], barX + 16, y - 2, face, MENU_EDGE);
         if (i == ITEM_CLOSE || i == ITEM_PS2_BACK || i == ITEM_CHEATS_BACK || i == ITEM_REMATCH_BACK ||
             i == ITEM_CONTROLS_BACK || i == ITEM_NG_START)
             continue;
@@ -5121,13 +5248,13 @@ static void DrawMenu(int l, int width, int height) {
             int nudge = (int)((SDL_GetTicks() / 100) % 4); /* the real clock: the game is paused here */
             nudge = nudge == 3 ? 1 : nudge;
             GbaKey('A', x - 11, y + 2);
-            DrawText(value, x - 2 + nudge, y - 2, MENU_INK, 0xFFD8D8D8u);
+            DrawText(value, x - 2 + nudge, y - 2, MENU_INK, MENU_EDGE);
             continue;
         }
         if (sel && on) {
             x -= 8;
-            DrawText("\xE2\x86\x90", x - 10, y - 2, MENU_RED_DARK, 0xFFD8D8D8u);
-            DrawText("\xE2\x86\x92", x + TextWidth(value) + 2, y - 2, MENU_RED_DARK, 0xFFD8D8D8u);
+            DrawText("\xE2\x86\x90", x - 10, y - 2, MENU_RED_DARK, MENU_EDGE);
+            DrawText("\xE2\x86\x92", x + TextWidth(value) + 2, y - 2, MENU_RED_DARK, MENU_EDGE);
         }
         if (i == ITEM_MASTER || i == ITEM_MUSIC || i == ITEM_SFX) {
             int amount = i == ITEM_MASTER ? gPortConfig.masterVolume :
@@ -5143,10 +5270,11 @@ static void DrawMenu(int l, int width, int height) {
                 Fill(bx + 1, y + 2, (available - 2) * amount / 100, 1, 0xFFFFAAAAu);
             }
         }
-        DrawText(value, x, y - 2, face, 0xFFD8D8D8u);
+        DrawText(value, x, y - 2, face, MENU_EDGE);
     }
     if (VisibleBetween(i, PageEnd()) > 0)
-        DrawText("\xE2\x86\x93", barX + barW - 8, top + rows * rowH - 2, MENU_INK, 0xFFD8D8D8u);
+        DrawText("\xE2\x86\x93", barX + barW - 8, top + rows * rowH - 2, MENU_INK, MENU_EDGE);
+    HandDraw();
     if (sPage == PAGE_CONTROLS && sControlPad)
         DrawControlDiagram(barX, top + rows * rowH + 2, barW, height - 15 - (top + rows * rowH + 2));
     if (sPage == PAGE_CHEATS && sCursor == ITEM_CHEAT_GBA_MAP)
@@ -5205,12 +5333,13 @@ static void DrawMenu(int l, int width, int height) {
             "Gilt ab dem nächsten Spielstart.", "Attivo al prossimo avvio del gioco.",
             "Se aplica al volver a abrir el juego."
         };
-        Fill(0, height - 16, width, 16, 0xFFFFFFFFu);
+        if (!game)
+            Fill(0, height - 16, width, 16, MENU_PAPER);
         MenuButton(barX, height - 15, next[LanguageChosen()], '!');
     }
 #endif
     else
-        DrawText(sPage == PAGE_REMATCH ? sRematchHelp[l] : sPage == PAGE_CHEATS ? sCheatsHelp[l] : sPage == PAGE_CONTROLS ? (l == LANG_ES ? "←/→: teclado/mando; confirmar: asignar; Supr: borrar" : "Left/right: keyboard or gamepad; confirm: bind; Delete: clear") : sPage == PAGE_NEWGAME ? sHelpNg[l] : sHelp[l], barX, height - 13, MENU_DIM, 0xFFFFFFFFu);
+        DrawText(sPage == PAGE_REMATCH ? sRematchHelp[l] : sPage == PAGE_CHEATS ? sCheatsHelp[l] : sPage == PAGE_CONTROLS ? (l == LANG_ES ? "←/→: teclado/mando; confirmar: asignar; Supr: borrar" : "Left/right: keyboard or gamepad; confirm: bind; Delete: clear") : sPage == PAGE_NEWGAME ? sHelpNg[l] : sHelp[l], barX, height - 13, MENU_DIM, MENU_PAPER);
     if (sConfirm)
         DrawConfirm(l, width, height);
 }
@@ -5641,21 +5770,25 @@ static void DrawScenePause(int l, int width, int height) {
     sScenePauseRect[1] = y0 - 2;
     sScenePauseRect[2] = panelW + 4;
     sScenePauseRect[3] = h + 4;
-    Fill(x0 - 2, y0 - 2, panelW + 4, h + 4, MENU_GREY);
-    Fill(x0, y0, panelW, h, 0xFFFFFFFFu);
-    DrawText(title, x0 + 8, y0 + 4, MENU_RED_DARK, 0xFFD8D8D8u);
+    Fill(x0 - 2, y0 - 2, panelW + 4, h + 4, MENU_FRAME);
+    Fill(x0, y0, panelW, h, MENU_PAPER);
+    sInWindow = 1;
+    DrawText(title, x0 + 8, y0 + 4, MENU_RED_DARK, MENU_EDGE);
     Fill(x0 + 8, y0 + 17, panelW - 16, 1, MENU_GREY);
     for (i = 0, y = y0 + 22; i < 2; i++, y += 16) {
         int on = sSceneStep == 1 || i == 0 || sSceneSkippable;
         MenuBar(x0 + 8, y + 2, panelW - 16, i == sSceneCursor);
-        DrawText(rows[i], x0 + 24, y, on ? MENU_INK : MENU_DIM, 0xFFD8D8D8u);
+        DrawText(rows[i], x0 + 24, y, on ? MENU_INK : MENU_DIM, MENU_EDGE);
     }
+    sInWindow = 0;
+    HandDraw();
 }
 
 /* 1 if PortUiDraw writes on the frame this time (port_main.c presents the PPU's frame without a copy otherwise):
    the options, the scene pause, the skip prompt or the title hint. Keep in step with PortUiDraw below. */
 int PortUiDrawsOnFrame(void) {
-    return sScenePause || sOpen || (sSkipPrompt && !sSkipOwnLayer) || sTitleHintFrames > 0;
+    return sScenePause || sOpen || (sSkipPrompt && !sSkipOwnLayer) || sTitleHintFrames > 0 ||
+           sSaveSignFrames > 0;
 }
 
 void PortUiDraw(uint32_t* frame, int width, int height) {
@@ -5709,6 +5842,10 @@ void PortUiDraw(uint32_t* frame, int width, int height) {
         if (sTitleHintFrames > 0) {
             sTitleHintFrames--;
             if (!gPortConfig.hideTitleHint) DrawTitleHint(l);
+        }
+        if (sSaveSignFrames > 0) {
+            sSaveSignFrames--;
+            if (!GameLook()) DrawSaveSign();
         }
         return;
     }

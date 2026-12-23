@@ -436,6 +436,13 @@ int PortTitleShown(void) {
     return gCurrentMode == &gModeTitle;
 }
 
+/* Our menus and notices: 0 over the title and what comes before it (its white signs), 1 from the game on (port_ui.c). */
+int PortGameLook(void) {
+    extern Mode gModeTitle, gModeLang, gModeCopyright1, gModeCopyright2;
+    return gCurrentMode != NULL && gCurrentMode != &gModeTitle && gCurrentMode != &gModeLang &&
+           gCurrentMode != &gModeCopyright1 && gCurrentMode != &gModeCopyright2;
+}
+
 int PortTitleOfRiku(void) { return (gGameState.flags & GAME_FLAG_RIKU_TITLE) != 0; }
 
 int PortHdStartupScreen(void) {

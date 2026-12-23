@@ -43,7 +43,7 @@ static void AchievementMenuBadge(const PortAchievementInfo* info, int index, int
     int px, py;
     AchievementAtlasReady();
     if (!sAchievementAtlas || index < 0 || index / 10 >= sAchievementAtlasRows) {
-        DrawText("?", x + 28, y + 24, MENU_DIM, 0xFFFFFFFFu);
+        DrawText("?", x + 28, y + 24, MENU_DIM, MENU_PAPER);
         return;
     }
     for (py = 0; py < 64; ++py) for (px = 0; px < 64; ++px) {
@@ -168,27 +168,28 @@ static int AchievementMenuInput(const SDL_Event* ev) {
 static void AchievementMenuText(const char* text, int x, int y, int right, uint32_t colour) {
     while (*text) {
         int code = NextChar(&text), advance = GlyphWidth(code);
-        if (x + advance > right - 10 && *text) { DrawText("...", x, y, colour, 0xFFD8D8D8u); return; }
-        DrawGlyph(code, x, y, colour, 0xFFD8D8D8u); x += advance;
+        if (x + advance > right - 10 && *text) { DrawText("...", x, y, colour, MENU_EDGE); return; }
+        DrawGlyph(code, x, y, colour, MENU_EDGE); x += advance;
     }
 }
 static void DrawAchievementMenu(int l, int width, int height) {
     static const char* const filters[2][3] = {{"All", "Locked", "Unlocked"}, {"Todos", "No conseguidos", "Conseguidos"}};
     int indices[256], earned, count = AchievementMenuRows(indices, &earned), es = l == LANG_ES;
-    int x = 10, top = MENU_TOP + 23, rows = SDL_max(1, (height - top - 94) / 16), i, y;
+    int x = GameLook() ? 22 : 10, top = MENU_TOP + 25, rows = SDL_max(1, (height - top - 94) / 16), i, y;
     int right = width - 10;
     PortAchievementInfo info;
     char text[160];
-    Fill(0, 0, width, height, 0xFFFFFFFFu);
+    if (GameLook()) GameBackdrop(width, height, width);
+    else Fill(0, 0, width, height, MENU_PAPER);
     const char* title = sAchievementList == 3 ? (es ? "Logros · Rebelde Re:CoM" : "Achievements · Rebel Re:CoM")
              : sAchievementList == 2 ? (es ? "Logros · Rebelde CoM" : "Achievements · Rebel CoM")
              : sAchievementList ? (es ? "Logros · Re:Chain of Memories" : "Achievements · Re:Chain of Memories")
                               : (es ? "Logros · Chain of Memories" : "Achievements · Chain of Memories");
     if (PortRecomListCount() > 0) {
-        int left = DrawText("L2 < ", x, MENU_TITLE_Y, MENU_RED_DARK, 0xFFD8D8D8u);
+        int left = DrawText("L2 < ", x, MENU_TITLE_Y, MENU_RED_DARK, MENU_EDGE);
         int end = right - TextWidth(" > R2");
         AchievementMenuText(title, left, MENU_TITLE_Y, end, MENU_INK);
-        DrawText(" > R2", end, MENU_TITLE_Y, MENU_RED_DARK, 0xFFD8D8D8u);
+        DrawText(" > R2", end, MENU_TITLE_Y, MENU_RED_DARK, MENU_EDGE);
     } else {
         AchievementMenuText(title, x, MENU_TITLE_Y, right, MENU_INK);
     }
@@ -204,10 +205,10 @@ static void DrawAchievementMenu(int l, int width, int height) {
         /* A filled red mark denotes earned; grey remains locked/unknown. */
         Fill(x + 2, y + 1, 7, 7, info.state == 1 ? MENU_RED : MENU_GREY);
         SDL_snprintf(text, sizeof(text), "%s", info.state ? (es ? "Conseguido" : "Unlocked") : (es ? "No conseguido" : "Locked"));
-        DrawText(text, right - TextWidth(text) - 4, y - 2, info.state == 1 ? MENU_RED_DARK : MENU_DIM, 0xFFD8D8D8u);
+        DrawText(text, right - TextWidth(text) - 4, y - 2, info.state == 1 ? MENU_RED_DARK : MENU_DIM, MENU_EDGE);
         AchievementMenuText(info.title, x + 16, y - 2, right - TextWidth(text) - 12, info.state == 1 ? MENU_INK : MENU_DIM);
     }
-    if (!count) DrawText(es ? "Sin resultados" : "No matches", x + 16, top, MENU_DIM, 0xFFFFFFFFu);
+    if (!count) DrawText(es ? "Sin resultados" : "No matches", x + 16, top, MENU_DIM, MENU_PAPER);
     if (count) {
         const char* p;
         int dx = x, dy = height - 88;
@@ -220,7 +221,7 @@ static void DrawAchievementMenu(int l, int width, int height) {
             int code = NextChar(&p), advance = GlyphWidth(code);
             if (dx + advance > descriptionRight) { dx = x; dy += 11; }
             if (dy >= height - 25) break;
-            DrawGlyph(code, dx, dy, MENU_INK, 0xFFD8D8D8u); dx += advance;
+            DrawGlyph(code, dx, dy, MENU_INK, MENU_EDGE); dx += advance;
         }
     }
     {
