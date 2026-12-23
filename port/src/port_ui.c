@@ -350,6 +350,7 @@ static int ItemVisible(int item) {
     if (IsHeading(item) && item < ITEM_CLOSE)
         return SectionShown(item);
     switch (item) {
+        case ITEM_CHEAT_REBEL_HEADING:
         case ITEM_CHEAT_REBEL:
         case ITEM_CHEAT_REBEL_LIST: { extern int PortRebelUnlocked(void); return PortRebelUnlocked(); }
         case ITEM_QUIT: return QUIT_ROW;
@@ -1178,17 +1179,30 @@ static int GlyphWidth(int code) {
 
 /* In a panel drawn with the HD letters, the room they really take: KHMenu is a little wider than the pixel font, and
    its text ran past the white plate and the underline measured for the pixel one ("SELECT OPCIONES", user 23/12). */
+static int HdLetters(void) {
+    return sHdUiFrame && sFb == sHdUiFrame && sHdUiRenderer && sHdUiScale > 0;
+}
+/* one stretch of letters between buttons: the wider of its pixel font and its HD letters */
+static int StretchWidth(int w, float ink) {
+    return HdLetters() ? SDL_max(w, (int)SDL_ceilf(ink / sHdUiScale)) : w;
+}
 static int TextWidth(const char* s) {
-    int w = 0, hd = sHdUiFrame && sFb == sHdUiFrame && sHdUiRenderer && sHdUiScale > 0;
+    int total = 0, w = 0, hd = HdLetters();
     float ink = 0;
 
     while (*s) {
         int c = NextChar(&s), pw = GlyphWidth(c);
+        if (c & UI_ICON) {
+            total += StretchWidth(w, ink) + pw;
+            w = 0;
+            ink = 0;
+            continue;
+        }
         w += pw;
         if (hd)
             ink += CodeAdvance(sHdUiRenderer, c, pw, sHdUiScale);
     }
-    return hd ? SDL_max(w, (int)SDL_ceilf(ink / sHdUiScale)) : w;
+    return total + StretchWidth(w, ink);
 }
 
 /* The font's glyphs occupy rows 3..12 of their 16x16 cell; y is the top of
@@ -1275,12 +1289,19 @@ static void DrawGlyph(int code, int x, int y, uint32_t face, uint32_t shadow) {
 }
 
 static int DrawText(const char* s, int x, int y, uint32_t face, uint32_t shadow) {
+    int from = x, hd = HdLetters();
+    float ink = 0;
     sHdUiRun++;
     sHdUiInText = 1;
     while (*s) {
         int c = NextChar(&s);
+        if (!(c & UI_ICON) && hd)
+            ink += CodeAdvance(sHdUiRenderer, c, GlyphWidth(c), sHdUiScale);
         if (c & UI_ICON) {
+            x = from + StretchWidth(x - from, ink); /* after the letters as they are really drawn, never over the last */
             DrawIcon(c, x, y);
+            from = x + GlyphWidth(c);
+            ink = 0;
             sHdUiRun++; /* what follows is a text of its own */
             sHdUiInText = 1;
         } else {
@@ -3391,7 +3412,7 @@ static void MenuBarBase(int x, int t, int w, int selected, int height) {
         if (!sInWindow)
             Pill(x, t - ROW_ABOVE, w, 16, selected);
         if (selected) {
-            sHandX = x - (sInWindow ? 2 : 17);
+            sHandX = x - (sInWindow ? 9 : 17); /* clear of the first letter */
             sHandY = t - 7;
         }
         return;
@@ -3687,7 +3708,7 @@ static void DrawIcon(int code, int x, int y) {
                         continue;
                     lit = ((k.dirs & 1) && dy <= -2) || ((k.dirs & 2) && dy >= 2) || ((k.dirs & 4) && dx <= -2) || ((k.dirs & 8) && dx >= 2);
                     Pixel(x + 5 + dx, y + 3 + dy, !((ax <= 1 && ay <= 4) || (ay <= 1 && ax <= 4)) ? ICON_RIM
-                                                  : lit ? ICON_LIGHT : ICON_BODY);
+                                                  : lit ? 0xFFFFC840u : ICON_BODY); /* the way to press, in the game's yellow */
                 }
             break;
         case ICON_KEY:
