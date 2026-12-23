@@ -139,6 +139,7 @@ static void SectionsInit(void) {
     }
 }
 
+u8 PortJiminyPageComplete(u32 page); /* mode_jiminy.c */
 static int RuleRange(const KhRaRule* r, u8 (*has)(u32)) {
     int i;
     for (i = r->a; i <= r->b; ++i)
@@ -171,6 +172,7 @@ static int RuleHolds(const KhRaRule* r) {
         for (i = r->a; i <= r->b; ++i)
             if (!IsCardKindObtained(i)) return 0;
         return 1;
+    case KH_RULE_JOURNAL_PAGES: return RuleRange(r, PortJiminyPageComplete);
     case KH_RULE_FRIEND: return (gGameState.progression.friendFlags & r->a) == r->a;
     }
     return 0;
@@ -187,7 +189,12 @@ static void SectionRules(int section, int bank) {
         const KhRaRule* r = &s->rules[i];
         if (p->state.when[i]) continue;
         if (!KH_RULE_IS_EVENT(r->kind) && !sRunFresh && (sPreviewFrame & 15)) continue; /* four times a second is enough */
-        if (!KhRunMeetsRule(&run, r, level) || !RuleHolds(r)) continue;
+        if (s->need & KH_NEED_START) {
+            if (!KhRunMeetsRule(&run, r, level)) continue;
+        } else if ((r->maxLevel && level > r->maxLevel) || (r->minRank && PortRecomRunRank() < r->minRank)) {
+            continue; /* the save itself keeps its lowest difficulty (port_ps2qol.c): games from before the mark count too */
+        }
+        if (!RuleHolds(r)) continue;
         SectionUnlock(section, bank, i, !sRunFresh || KH_RULE_IS_EVENT(r->kind));
         changed = 1;
     }

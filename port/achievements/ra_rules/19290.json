@@ -1,0 +1,281 @@
+{
+ "333675": {
+  "rule": "boss",
+  "a": "BATTLE_GUARD_ARMOR",
+  "who": "sora",
+  "rank": "standard"
+ },
+ "333676": {
+  "rule": "boss",
+  "a": "BATTLE_AXEL_1",
+  "who": "sora",
+  "rank": "standard"
+ },
+ "333677": {
+  "rule": "boss",
+  "a": "BATTLE_JAFAR",
+  "who": "sora",
+  "rank": "standard"
+ },
+ "333678": {
+  "rule": "boss",
+  "a": "BATTLE_HADES",
+  "who": "sora",
+  "rank": "standard"
+ },
+ "333679": {
+  "rule": "boss",
+  "a": "BATTLE_TRICKMASTER",
+  "who": "sora",
+  "rank": "standard"
+ },
+ "333680": {
+  "rule": "boss",
+  "a": "BATTLE_OOGIE_BOOGIE",
+  "who": "sora",
+  "rank": "standard"
+ },
+ "333681": {
+  "rule": "boss",
+  "a": "BATTLE_PARASITE_CAGE",
+  "who": "sora",
+  "rank": "standard"
+ },
+ "333682": {
+  "rule": "boss",
+  "a": "BATTLE_LARXENE_1",
+  "who": "sora",
+  "rank": "standard"
+ },
+ "333683": {
+  "rule": "boss",
+  "a": "BATTLE_URSULA",
+  "who": "sora",
+  "rank": "standard"
+ },
+ "333684": {
+  "rule": "boss",
+  "a": "BATTLE_RIKU_1",
+  "who": "sora",
+  "rank": "standard"
+ },
+ "333685": {
+  "rule": "boss",
+  "a": "BATTLE_HOOK",
+  "who": "sora",
+  "rank": "standard"
+ },
+ "333686": {
+  "rule": "boss",
+  "a": "BATTLE_RIKU_2",
+  "who": "sora",
+  "rank": "standard"
+ },
+ "333687": {
+  "rule": "boss",
+  "a": "BATTLE_DRAGON_MALEFICENT",
+  "who": "sora",
+  "rank": "standard"
+ },
+ "333688": {
+  "left_out": "Rabbit does not teach Cross-Slash+ here (it comes from a map prize)"
+ },
+ "333689": {
+  "left_out": "Owl does not teach Firaga Burst here (it comes from a map prize)"
+ },
+ "333690": {
+  "rule": "scene",
+  "a": "EVENT_141_100ACREWOOD_LV5",
+  "who": "sora",
+  "rank": "standard"
+ },
+ "333691": {
+  "rule": "boss",
+  "a": "BATTLE_VEXEN_1",
+  "who": "sora",
+  "rank": "standard"
+ },
+ "333692": {
+  "rule": "boss",
+  "a": "BATTLE_VEXEN_2",
+  "who": "sora",
+  "rank": "standard"
+ },
+ "333693": {
+  "rule": "boss",
+  "a": "BATTLE_RIKU_3",
+  "who": "sora",
+  "rank": "standard"
+ },
+ "333694": {
+  "rule": "boss",
+  "a": "BATTLE_DARKSIDE",
+  "who": "sora",
+  "rank": "standard"
+ },
+ "333695": {
+  "rule": "boss",
+  "a": "BATTLE_RIKU_4",
+  "who": "sora",
+  "rank": "standard"
+ },
+ "333696": {
+  "rule": "boss",
+  "a": "BATTLE_LARXENE_2",
+  "who": "sora",
+  "rank": "standard"
+ },
+ "333697": {
+  "rule": "boss",
+  "a": "BATTLE_AXEL_2",
+  "who": "sora",
+  "rank": "standard"
+ },
+ "333698": {
+  "rule": "boss",
+  "a": "BATTLE_MARLUXIA",
+  "who": "sora",
+  "rank": "standard"
+ },
+ "333699": {
+  "rule": "boss",
+  "a": "BATTLE_MARLUXIA_2",
+  "who": "sora",
+  "rank": "standard"
+ },
+ "333700": {
+  "rule": "boss",
+  "a": "BATTLE_MARLUXIA_2",
+  "who": "sora",
+  "rank": "proud"
+ },
+ "333701": {
+  "left_out": "there is no Super Glide in the GBA game this version runs on"
+ },
+ "333702": {
+  "rule": "sleight",
+  "a": "LEARNED_STOCK_SLIDING_DASH",
+  "b": "LEARNED_STOCK_FEROCIOUS_LUNGE",
+  "who": "sora",
+  "rank": "standard"
+ },
+ "333703": {
+  "rule": "journal_pages",
+  "a": 1,
+  "b": 13,
+  "who": "sora",
+  "rank": "standard"
+ },
+ "333704": {
+  "left_out": "there is no Platinum Card in the GBA game this version runs on"
+ },
+ "333705": {
+  "rule": "boss",
+  "a": "BATTLE_DRAGON_MALEFICENT",
+  "who": "riku",
+  "rank": "standard"
+ },
+ "333706": {
+  "rule": "boss",
+  "a": "BATTLE_JAFAR",
+  "who": "riku",
+  "rank": "standard"
+ },
+ "333707": {
+  "rule": "boss",
+  "a": "BATTLE_PARASITE_CAGE",
+  "who": "riku",
+  "rank": "standard"
+ },
+ "333708": {
+  "rule": "boss",
+  "a": "BATTLE_VEXEN_3",
+  "who": "riku",
+  "rank": "standard"
+ },
+ "333709": {
+  "rule": "boss",
+  "a": "BATTLE_HOOK",
+  "who": "riku",
+  "rank": "standard"
+ },
+ "333710": {
+  "rule": "boss",
+  "a": "BATTLE_GUARD_ARMOR",
+  "who": "riku",
+  "rank": "standard"
+ },
+ "333711": {
+  "rule": "boss",
+  "a": "BATTLE_RIKU_5",
+  "who": "riku",
+  "rank": "standard"
+ },
+ "333712": {
+  "rule": "boss",
+  "a": "BATTLE_URSULA",
+  "who": "riku",
+  "rank": "standard"
+ },
+ "333713": {
+  "rule": "boss",
+  "a": "BATTLE_HADES",
+  "who": "riku",
+  "rank": "standard"
+ },
+ "333714": {
+  "rule": "boss",
+  "a": "BATTLE_TRICKMASTER",
+  "who": "riku",
+  "rank": "standard"
+ },
+ "333715": {
+  "rule": "boss",
+  "a": "BATTLE_OOGIE_BOOGIE",
+  "who": "riku",
+  "rank": "standard"
+ },
+ "333716": {
+  "rule": "boss",
+  "a": "BATTLE_LEXAEUS",
+  "who": "riku",
+  "rank": "standard"
+ },
+ "333717": {
+  "rule": "boss",
+  "a": "BATTLE_DARKSIDE",
+  "who": "riku",
+  "rank": "standard"
+ },
+ "333718": {
+  "left_out": "Zexion is not fought in the GBA game this version runs on"
+ },
+ "333719": {
+  "rule": "boss",
+  "a": "BATTLE_RIKU_6",
+  "who": "riku",
+  "rank": "standard"
+ },
+ "333720": {
+  "rule": "boss",
+  "a": "BATTLE_ANSEM_2",
+  "who": "riku",
+  "rank": "standard"
+ },
+ "333721": {
+  "rule": "boss",
+  "a": "BATTLE_ANSEM_2",
+  "who": "riku",
+  "rank": "proud"
+ },
+ "333723": {
+  "rule": "journal_pages",
+  "a": 15,
+  "b": 20,
+  "who": "riku",
+  "rank": "standard"
+ },
+ "333724": {
+  "left_out": "there is no Random Joker card in the GBA game this version runs on"
+ }
+}

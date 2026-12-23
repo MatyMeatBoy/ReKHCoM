@@ -51,10 +51,11 @@ RULES = {
     'sleight': ('KH_RULE_SLEIGHT', 'include/player_progression.h', 'LEARNED_STOCK_', True),
     'sleights': ('KH_RULE_SLEIGHTS', None, None, False),
     'card_kind': ('KH_RULE_CARD_KIND', 'include/player_progression.h', 'OBTAINED_CARD_', True),
+    'journal_pages': ('KH_RULE_JOURNAL_PAGES', None, None, True),
     'friend': ('KH_RULE_FRIEND', 'include/player_progression_types.h', 'FRIEND_FLAG_', False),
 }
 LIMITS = {'story': (0, 1), 'floor': (0, 12), 'level': (1, 99), 'max_hp': (80, 560), 'cp': (275, 9999),
-          'sleights': (1, 72)}
+          'sleights': (1, 72), 'journal_pages': (1, 20)}
 
 
 class Problem(SystemExit):

@@ -48,6 +48,7 @@ enum KhRuleKind {
     KH_RULE_SLEIGHTS,  /* a: at least that many sleights learned */
     KH_RULE_CARD_KIND, /* a..b: every kind of card in the range obtained */
     KH_RULE_FRIEND,    /* a: friend flags, all of them */
+    KH_RULE_JOURNAL_PAGES, /* a..b: every page of the journal in the range complete (mode_jiminy.c, sJiminyEntries) */
     KH_RULE_KINDS
 };
 #define KH_RULE_IS_EVENT(kind) ((kind) >= KH_RULE_BOSS && (kind) <= KH_RULE_SCENE)

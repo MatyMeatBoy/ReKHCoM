@@ -1275,6 +1275,24 @@ u16 GetJiminyTextLength(const u16* text) {
     }
 }
 
+#ifdef PLATFORM_PC
+/* A page with every record in it, read or not yet (the achievement lists). */
+u8 PortJiminyPageComplete(u32 page) {
+    const JiminyEntry* entry = page < ARRAY_COUNT(sJiminyEntries) ? &sJiminyEntries[page] : NULL;
+    u32 i;
+
+    if (entry == NULL) {
+        return FALSE;
+    }
+    for (i = 0; entry->flags != NULL && i < (u16)entry->count; i++) {
+        if (!IsJiminyFlagSet(entry->flags[i])) {
+            return FALSE;
+        }
+    }
+    return TRUE;
+}
+#endif
+
 s32 GetJiminyEntryState(s32 idx) {
     const JiminyEntry* entry;
     s32 allSet;
