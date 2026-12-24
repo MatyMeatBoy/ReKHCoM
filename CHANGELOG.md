@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.1.0
+
+- Options, achievements, scenes and controls opened during a game look like the game's own menus: blue bars, title tab, hand cursor and black message windows. Opened from the title they keep the title's look. Technical names were replaced by plain ones.
+- Buttons are drawn as icons inside the text. On handhelds they are the PlayStation ones, in their colours and by position on the pad, in the menus and in the game's tutorials; Options brings back "Original / GBA", Nintendo or Xbox.
+- Achievements: three more RetroAchievements lists, each in its own section: Level 1 (40413), Re:Chain of Memories (19290) and Proud, level 1 (21479). The credits are in the README.
+- Darkside is whole at the right edge while standing, the wall of Parasite Cage no longer has a pillar cut in two, and Darkside's rocks and Oogie Boogie's knives are drawn up to the picture's edge.
+- The hardest difficulty has one name in French, German and Italian.
+
 ## v3.0.1
 
 - Title screen: PRESS START, DEVELOPED BY, NEW GAME, LOAD, SORA and RIKU have sharp letters when "HD title" or "HD text" is on, in every language, without importing anything. The white plate behind "SELECT OPTIONS" is as long as its text.
