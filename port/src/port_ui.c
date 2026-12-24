@@ -4532,7 +4532,7 @@ static const char* const sGbaMapNote[LANG_COUNT] = {
 static const char* const sGbaMapNoteCaption[3][LANG_COUNT] = {
     { "ReKHCoM", "ReKHCoM", "ReKHCoM", "ReKHCoM", "ReKHCoM", "ReKHCoM" },
     { "GBA", "GBA", "GBA", "GBA", "GBA", "GBA" },
-    { "GBA+fundido", "GBA+fundido", "GBA+fundido", "GBA+fundido", "GBA+fundido", "GBA+fundido" },
+    { "Fade", "Fondu", "Blende", "Sfuma", "Fundido", "フェード" },
 };
 
 /* A field Heartless, 5x7 drawn at 2x: black, two yellow eyes; only a faint
@@ -4582,9 +4582,12 @@ static void NoteDiagram(int x, int y, int w, int h, int gba, int l) { /* gba: 0 
 }
 
 static void DrawGbaMapNote(int l, int width, int height, int left) {
-    int panelW = SDL_min(190, width - left - 6), x0, y0, h, textW, dw, dh, lines;
-    if (panelW < 120)
+    int panelW = SDL_min(190, width - left - 6), x0, y0, h, textW, dw, dh, lines, i;
+    if (panelW < 120 || TextWidth(sLabels[ITEM_CHEAT_GBA_MAP][l]) > panelW - 16)
         return; /* no room beside the list: the label says enough */
+    for (i = 0; i < 3; i++)
+        if (TextWidth(sGbaMapNoteCaption[i][l]) > (panelW - 28) / 3 + 4)
+            return;
     x0 = width - panelW - 6;
     textW = panelW - 16;
     lines = DrawWrapped(sGbaMapNote[l], 0, 0, textW, 0, 0);
@@ -4625,7 +4628,7 @@ static const char* const sNintendoNote[LANG_COUNT] = {
 
 static void DrawNintendoNote(int l, int width, int height, int left) {
     int panelW = SDL_min(190, width - left - 6), x0, y0, h, textW, lines;
-    if (panelW < 120)
+    if (panelW < 120 || TextWidth(sLabels[ITEM_PAD_LAYOUT][l]) > panelW - 16)
         return;
     x0 = width - panelW - 6;
     textW = panelW - 16;
