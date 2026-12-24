@@ -146,6 +146,7 @@ static struct {
     SDL_Condition* changed;
     SDL_Thread* worker;
     SDL_AtomicInt run;
+    SDL_AtomicInt leaving;           /* the screen is being given back: no flip nor mode any more, from any thread */
     double hz;
     uint64_t periodNs, idleSinceNs, waitTicks;
     char cachePath[1024];
@@ -169,6 +170,8 @@ static int KmsIoctl(unsigned long request, void* arg) {
 
 static bool KmsRequestFlip(int index) {
     struct drm_mode_crtc_page_flip request = { 0 };
+    if (SDL_GetAtomicInt(&sKms.leaving))
+        return false;
     request.crtc_id = sKms.crtcId;
     request.fb_id = sKms.buf[index].fbId;
     request.flags = DRM_MODE_PAGE_FLIP_EVENT;
@@ -176,7 +179,12 @@ static bool KmsRequestFlip(int index) {
     return ioctl(sKms.fd, DRM_IOCTL_MODE_PAGE_FLIP, &request) == 0; /* EBUSY must not be retried blindly */
 }
 
+static void KmsDrain(int timeoutMs);
 static bool KmsModeset(const struct drm_mode_modeinfo* mode, int index) {
+    if (SDL_GetAtomicInt(&sKms.leaving))
+        return false;
+    if (!SDL_GetAtomicInt(&sKms.run))
+        KmsDrain(250); /* a measuring flip whose completion never came */
     struct drm_mode_crtc request = { 0 };
     request.crtc_id = sKms.crtcId;
     request.fb_id = sKms.buf[index].fbId;
@@ -214,6 +222,15 @@ static int KmsReadFlips(int timeoutMs, uint64_t* whenNs) {
     return completions;
 }
 
+/* With no flip thread: waits for the flip under way, if any. */
+static void KmsDrain(int timeoutMs) {
+    const uint64_t deadline = KmsClockNs() + (uint64_t)timeoutMs * 1000000ull;
+    uint64_t when = 0;
+    while (sKms.inflight != KMS_NONE && KmsClockNs() < deadline)
+        if (KmsReadFlips(20, &when) > 0)
+            sKms.inflight = KMS_NONE;
+}
+
 /* The refresh rate the panel really runs at: flip between buffers 1 and 2
    `samples` times and average the middle half of the sorted intervals. */
 static double KmsProbeRefresh(int samples) {
@@ -225,8 +242,12 @@ static double KmsProbeRefresh(int samples) {
     for (int i = 0; i < samples; i++) {
         const int index = 1 + (i & 1);
         uint64_t when = 0;
-        if (!KmsRequestFlip(index) || KmsReadFlips(250, &when) <= 0)
+        if (!KmsRequestFlip(index))
             break;
+        sKms.inflight = index;
+        if (KmsReadFlips(250, &when) <= 0)
+            break; /* still under way: KmsDrain */
+        sKms.inflight = KMS_NONE;
         sKms.scanout = index;
         stamps[taken++] = when;
     }
@@ -550,6 +571,8 @@ static bool KmsGiveBack(void) {
     const bool masked = pthread_sigmask(SIG_SETMASK, &all, &before) == 0;
     const uint64_t deadline = KmsClockNs() + 500000000ull;
     const struct timespec nap = { 0, 2000000 };
+    SDL_SetAtomicInt(&sKms.leaving, 1);
+    nanosleep(&nap, NULL); /* a flip another thread was asking for is noted by now */
     sKms.ready = KMS_NONE;
     while (sKms.inflight != KMS_NONE && KmsClockNs() < deadline) {
         uint64_t when = 0;
@@ -560,13 +583,13 @@ static bool KmsGiveBack(void) {
     }
     if (sKms.gammaSize)
         (void)KmsGammaIoctl(DRM_IOCTL_MODE_SETGAMMA, sKms.gamma);
-    bool shown = true;
+    bool shown = sKms.inflight == KMS_NONE;
     if (sKms.original.mode_valid && sKms.original.fb_id) {
         struct drm_mode_crtc back = sKms.original, now = { .crtc_id = sKms.crtcId };
         back.set_connectors_ptr = (uint64_t)(uintptr_t)&sKms.connectorId;
         back.count_connectors = 1;
-        shown = KmsIoctl(DRM_IOCTL_MODE_SETCRTC, &back) == 0 && KmsIoctl(DRM_IOCTL_MODE_GETCRTC, &now) == 0 &&
-                now.fb_id == sKms.original.fb_id;
+        shown = (KmsIoctl(DRM_IOCTL_MODE_SETCRTC, &back) == 0 && KmsIoctl(DRM_IOCTL_MODE_GETCRTC, &now) == 0 &&
+                now.fb_id == sKms.original.fb_id) && shown;
         const struct timespec settle = { 0, 40000000 }; /* two refreshes before our buffers go */
         nanosleep(&settle, NULL);
     }
@@ -587,7 +610,7 @@ static void KmsExitHook(void) {
 /* Restores the crtc and frees everything (closing the card frees the buffers). */
 static void KmsTeardown(void) {
     const bool shown = KmsGiveBack();
-    PortLog("kms: screen given back: %s", shown ? "yes" : "NO");
+    PortLog("kms: screen given back: %s%s", shown ? "yes" : "NO", sKms.original.fb_id ? "" : " (it showed nothing)");
     for (int i = 0; i < KMS_BUFFERS; i++) {
         if (sKms.buf[i].pixels)
             munmap(sKms.buf[i].pixels, (size_t)sKms.buf[i].size);

@@ -4681,6 +4681,9 @@ static void HarnessFrame(void) {
 
 /* ---- events / pacing --------------------------------------------------------------- */
 
+#if defined(PORT_LINUX) && defined(__arm__)
+void PortQuitSignalsHold(int hold);
+#endif
 int gPortExitCode; /* REKHCOM_EXIT_QUIT_ALL after Options > Quit the game */
 static int sQuitAllRequested;
 void PortRequestQuitAll(void) {
@@ -4696,6 +4699,9 @@ static void Quit(void) {
     PortSramSyncIfDirty();
     PortSceneGalleryFinalShutdown();
     PortConfigSave();
+#ifdef PORT_LINUX
+    PortFbShutdown(); /* KMS: the panel's own mode and picture back, before anything that may take long */
+#endif
     PortAchievementsShutdown();
     PortDiscordShutdown();
     PortHdMusicShutdown();
@@ -4707,9 +4713,6 @@ static void Quit(void) {
     PortHdLayoutShutdown();
 #if defined(__ANDROID__) && !defined(PORT_ANDROID64)
     PortAndroidLifecycleStop();
-#endif
-#ifdef PORT_LINUX
-    PortFbShutdown(); /* KMS: the panel's own mode and picture back */
 #endif
     SDL_Quit();
     exit(gPortExitCode);
@@ -5512,6 +5515,13 @@ int main(int argc, char** argv) {
     SDL_SetHint(SDL_HINT_EMSCRIPTEN_ASYNCIFY, "0");
     SDL_SetHint(SDL_HINT_EMSCRIPTEN_KEYBOARD_ELEMENT, "#canvas");
 #endif
+#if defined(PORT_LINUX) && defined(__arm__)
+    {
+        extern void PortCrashHandlerInstall(void);
+        PortCrashHandlerInstall(); /* before the panel is taken: loading may fail too */
+        PortQuitSignalsHold(1);
+    }
+#endif
 #ifdef PORT_LINUX
     if (PortFbInit(&sFbW, &sFbH))
         SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "offscreen");
@@ -5520,6 +5530,9 @@ int main(int argc, char** argv) {
     const bool sdlReady = SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD | SDL_INIT_EVENTS);
 #else
     const bool sdlReady = PortSdlInit(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_EVENTS, PortLog);
+#endif
+#if defined(PORT_LINUX) && defined(__arm__)
+    PortQuitSignalsHold(0);
 #endif
     if (!sdlReady)
         PortFatal("SDL_Init failed: %s", SDL_GetError());

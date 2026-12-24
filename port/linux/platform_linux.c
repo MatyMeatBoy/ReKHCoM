@@ -71,27 +71,68 @@ long long __aeabi_ldiv0(long long value) {
 
 void PortFbKmsRestoreFromSignal(void);
 
+/* The screen first: writing the log may block for good (a crash inside malloc or stdio), and a process that never
+ * ends keeps the panel. The log then has three seconds. */
 static void CrashSignal(int sig) {
+    static volatile sig_atomic_t entered;
+    if (entered++) { /* a crash while leaving, or another thread's: the first one finishes */
+        sleep(2);
+        _exit(128 + sig);
+    }
+    PortFbKmsRestoreFromSignal();
+    sigset_t alarmOnly;
+    sigemptyset(&alarmOnly);
+    sigaddset(&alarmOnly, SIGALRM);
+    signal(SIGALRM, SIG_DFL);
+    sigprocmask(SIG_UNBLOCK, &alarmOnly, NULL);
+    alarm(3);
+
     void* frames[32];
     int n = backtrace(frames, 32);
     FILE* f = fopen(PortConfigPath("kh_com.log"), "a");
-
     if (f != NULL) {
         fprintf(f, "CRASH: signal %d\n", sig);
         fflush(f);
         backtrace_symbols_fd(frames, n, fileno(f));
         fclose(f);
     }
-    PortFbKmsRestoreFromSignal(); /* the panel's own mode back before the process dies */
     signal(sig, SIG_DFL);
     raise(sig);
 }
 
+/* A closed terminal or Ctrl+backslash leaves like SIGTERM: SDL turns it into the normal quit, with the game saved. */
+static void QuitSignal(int sig) {
+    (void)sig;
+    kill(getpid(), SIGTERM);
+}
+
 /* Installed before the BIOS fault handler, which chains here for faults it
-   does not emulate. */
+   does not emulate. On ARM also before the panel is taken. */
 void PortCrashHandlerInstall(void) {
-    signal(SIGSEGV, CrashSignal);
-    signal(SIGBUS, CrashSignal);
-    signal(SIGILL, CrashSignal);
-    signal(SIGFPE, CrashSignal);
+    static const int crashes[] = { SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT, SIGTRAP, SIGSYS };
+    static char stack[64 * 1024]; /* a run out of stack still reaches the handler (main thread) */
+    stack_t alternate = { .ss_sp = stack, .ss_size = sizeof stack };
+    struct sigaction action = { .sa_handler = CrashSignal };
+    size_t i;
+
+    sigaltstack(&alternate, NULL);
+    sigemptyset(&action.sa_mask);
+    action.sa_flags = SA_ONSTACK;
+    for (i = 0; i < sizeof crashes / sizeof crashes[0]; i++)
+        sigaction(crashes[i], &action, NULL);
+    action.sa_handler = QuitSignal;
+    action.sa_flags = SA_RESTART;
+    sigaction(SIGHUP, &action, NULL);
+    sigaction(SIGQUIT, &action, NULL);
+}
+
+/* From before the panel is taken until SDL listens, a request to quit waits: SDL then gets it. */
+void PortQuitSignalsHold(int hold) {
+    sigset_t set;
+    sigemptyset(&set);
+    sigaddset(&set, SIGTERM);
+    sigaddset(&set, SIGINT);
+    sigaddset(&set, SIGHUP);
+    sigaddset(&set, SIGQUIT);
+    sigprocmask(hold ? SIG_BLOCK : SIG_UNBLOCK, &set, NULL);
 }

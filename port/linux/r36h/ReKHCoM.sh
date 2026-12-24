@@ -131,17 +131,23 @@ if read -r active_vt < /sys/class/tty/tty0/active 2>/dev/null; then
 fi
 game_pid=
 stop_game() {
-    [ -z "$game_pid" ] || { kill -TERM "$game_pid" 2>/dev/null; wait "$game_pid" 2>/dev/null; }
+    trap '' HUP INT TERM
+    game_pid=${game_pid:-$!}
+    if [ -n "$game_pid" ]; then
+        kill -TERM "$game_pid" 2>/dev/null
+        # it gives the screen back and leaves in under a second; forced only if it hangs
+        i=0
+        while [ $i -lt 30 ] && kill -0 "$game_pid" 2>/dev/null; do sleep 0.5; i=$((i + 1)); done
+        [ $i -lt 30 ] || kill -KILL "$game_pid" 2>/dev/null
+        wait "$game_pid" 2>/dev/null
+    fi
     exit "$1"
 }
-if say_vt '\033[?25l'; then
-    trap 'say_vt "\033[?25h"' 0
-else
-    echo 'ReKHCoM: the console cursor could not be hidden.' >&2
-fi
 trap 'stop_game 129' HUP
 trap 'stop_game 130' INT
 trap 'stop_game 143' TERM
+trap 'say_vt "\033[?25h"' 0
+say_vt '\033[?25l' || echo 'ReKHCoM: the console cursor could not be hidden.' >&2
 /bin/sh "$game/ReKHCoM.sh" --force32 "$@" &
 game_pid=$!
 wait "$game_pid"
