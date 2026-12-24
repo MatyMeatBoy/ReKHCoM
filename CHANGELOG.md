@@ -8,6 +8,7 @@
 - Achievements: the names and descriptions of the four lists are translated into every language of the game, with its official names for characters and places. No points are shown anywhere, only how many are earned.
 - The achievement notice grows to show a long name or description whole; it was cut after two lines.
 - The French "oe" letter ("Sans-coeur") no longer shows as "?".
+- Neverland, the scene in the ship's hold (117): a one-pixel line no longer crosses the right side of the wider picture.
 
 ## v3.1.0
 

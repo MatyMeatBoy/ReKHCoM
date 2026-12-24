@@ -2358,7 +2358,7 @@ static void DrawTextBg(int bg, int gy, uint16_t dispcnt, LibraryScanline* librar
     }
     for (x = rowStart; x < rowEnd; x++) {
         int gx = x - gPortScreen.originX - sBgShiftLatched[bg];
-        int px, tx, block, entry, tile, pal, fx, fyy, ci;
+        int px, tx, block, entry, tile, pal, fx, fyy, ci, pastMap;
         const uint16_t* map;
 
         if (x - gPortScreen.originX < sLeft || x - gPortScreen.originX >= sRight) {
@@ -2496,7 +2496,12 @@ static void DrawTextBg(int bg, int gy, uint16_t dispcnt, LibraryScanline* librar
                 continue;
             }
         }
-        if ((outside || gx < 0 || gx >= GBA_SCREEN_W) && mosH == 1 &&
+        /* scene 117's camera ends one pixel past its map: the cartridge shows the map's other edge on its last column,
+           a line across the wider picture. That column continues like the margin beside it. */
+        pastMap = gPortScreen.wide && gx == GBA_SCREEN_W - 1 && sPreliminarRecipe[bg] &&
+                  sPreliminarRecipe[bg]->v[0] == 117 && sBgLatch[bg].valid &&
+                  sBgLatch[bg].x + gx + (hofs - sBgLatch[bg].hofs) >= 256;
+        if ((outside || gx < 0 || gx >= GBA_SCREEN_W || pastMap) && mosH == 1 &&
             !sScreenBg[bg] && !sBgDockedLatched[bg] &&
             (sBgLatch[bg].valid || sBgWorldLatched[bg].valid)) {
             const BgLatch* l = &sBgLatch[bg];
@@ -2623,7 +2628,7 @@ static void DrawTextBg(int bg, int gy, uint16_t dispcnt, LibraryScanline* librar
             }
         }
 scalar_world:
-        if (outside || gx < 0 || gx >= GBA_SCREEN_W) {
+        if (outside || gx < 0 || gx >= GBA_SCREEN_W || pastMap) {
             /* Beyond the hardware picture: only map-block layers continue. */
             const BgLatch* l = &sBgLatch[bg];
             int we;
