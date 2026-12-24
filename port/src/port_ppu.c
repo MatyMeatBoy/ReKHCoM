@@ -2109,6 +2109,11 @@ static inline void DecodeTile4(uint16_t* out, const uint8_t* row, const uint16_t
 }
 
 static int sBgPlainRows; /* KHCOM_PPU_BG_PLAIN_ROWS */
+/* KHCOM_PPU_TEXT_MOSAIC_RUNS (off by default): a card break pixelates every background for 16 frames
+   (battle_runtime.c MosaicStartIn), and each pixel of the text layers (Darkside, Parasite Cage, Marluxia) then found
+   its map entry and two divisions of its own; a block of the mosaic is one sample, drawn once and repeated. The game
+   leaves the layers' mosaic bit on after it, with blocks of one pixel: those rows are plain ones again. */
+static int sTextMosaicRuns;
 
 static void BgFill(uint16_t* out, int from, int to, uint16_t color) {
     for (int x = from; x < to; x++) out[x] = color;
@@ -2331,7 +2336,7 @@ static void DrawTextBg(int bg, int gy, uint16_t dispcnt, LibraryScanline* librar
         }
     }
 
-    if (sBgPlainRows && !bpp8 && !mosaic && !sSpotlight && !sWorldNameOn && !guardPatio && !tmBoard && !ursLayer &&
+    if (sBgPlainRows && !bpp8 && (!mosaic || (sTextMosaicRuns && mosH == 1 && mosV == 1)) && !sSpotlight && !sWorldNameOn && !guardPatio && !tmBoard && !ursLayer &&
         !jfLayer && !mxField && !oogieHall && !mdLayer && !sDarksideLayer[bg] &&
         !(bg == sSinglePanelBg && sBgLatch[bg].valid) && !sPreliminarRecipe[bg] && !sAgrabahLayer[bg] &&
         !sAgrabah109Layer[bg] && bg != sTiledBackdropBg && DrawTextBgPlain(bg, gy, cnt, hofs, vofs))
@@ -2356,7 +2361,38 @@ static void DrawTextBg(int bg, int gy, uint16_t dispcnt, LibraryScanline* librar
         for (x = 0; x < rowStart; x++) out[x] = TRANSPARENT;
         for (x = rowEnd; x < w; x++) out[x] = TRANSPARENT;
     }
+    /* Everything a pixel samples below follows its block's first column. Registered text also places its glyph by the
+       pixel's own column: its blocks go on pixel by pixel. */
+    const bool mosaicRuns = sTextMosaicRuns && mosH > 1 && !sSpotlight && !sWorldNameOn;
+    int blockFirst = -1, blockEnd = rowStart; /* blockFirst: drawn, to be repeated up to blockEnd; -1 none */
+    uint8_t blockWorld = 0;                   /* its world mark before it was drawn */
+    bool blockText = false;
     for (x = rowStart; x < rowEnd; x++) {
+        if (mosaicRuns) {
+            if (blockFirst >= 0) {
+                const uint8_t marked = dtInWorld[blockFirst];
+                if (!marked) dtInWorld[blockFirst] = blockWorld;
+                if (!blockText) {
+                    for (; x < blockEnd; x++) {
+                        out[x] = out[blockFirst];
+                        if (marked) dtInWorld[x] = 1;
+                    }
+                }
+                blockFirst = -1;
+                if (x >= rowEnd) break;
+            }
+            if (x >= blockEnd) {
+                const int column = x - gPortScreen.originX - sBgShiftLatched[bg];
+                const int left = gPortScreen.originX + sLeft, right = gPortScreen.originX + sRight;
+                blockEnd = PPU_MIN(x + mosH - ((column % mosH) + mosH) % mosH, rowEnd);
+                if (x < left) blockEnd = PPU_MIN(blockEnd, left); /* the view's edges cut a block */
+                if (x < right) blockEnd = PPU_MIN(blockEnd, right);
+                blockFirst = x;
+                blockWorld = dtInWorld[x];
+                dtInWorld[x] = 0;
+                blockText = false;
+            }
+        }
         int gx = x - gPortScreen.originX - sBgShiftLatched[bg];
         int px, tx, block, entry, tile, pal, fx, fyy, ci, pastMap;
         const uint16_t* map;
@@ -2786,6 +2822,7 @@ scalar_world:
                 if (offset < 0x10000) {
                     const BgTextTile* text = MatchBgTextTile(offset, &lastTextOffset, &lastTextMatch);
                     if (text) {
+                        blockText = true;
                         if ((px & 7) == 0 && ((py & 7) == 0 || gy == 0) && BgTextRoom()) {
                             BgTextGlyph* glyph = BgTextNew();
                             int xx = x - (px & 7), yy = gy - (py & 7);
@@ -2847,6 +2884,8 @@ scalar_world:
             out[x] = Preliminar102Underlay(chars, bpp8, wx, wy);
         }
     }
+    if (blockFirst >= 0 && !dtInWorld[blockFirst]) /* the row's last block, one pixel wide */
+        dtInWorld[blockFirst] = blockWorld;
 }
 
 /* Affine BG mosaic: the reference point of the first line of each block of
@@ -3666,6 +3705,7 @@ static void DrawObjs(int gy, uint16_t dispcnt) {
                            palBank);
             continue;
         }
+        int blockLeft = INT16_MIN; /* the mosaic block's first column: one division a block, not two a pixel */
         for (sx = sxFirst; sx < sxEnd; sx++) {
             int gx = ox + sx;
             int fx = gx;
@@ -3681,8 +3721,11 @@ static void DrawObjs(int gy, uint16_t dispcnt) {
             x = gx + gPortScreen.originX;
             if (x < 0 || x >= w)
                 continue;
-            if (objMosaic && mosH > 1)
-                fx = gx - (((gx % mosH) + mosH) % mosH);
+            if (objMosaic && mosH > 1) {
+                if (gx - blockLeft >= mosH) /* gx only grows along the row */
+                    blockLeft = gx - (((gx % mosH) + mosH) % mosH);
+                fx = blockLeft;
+            }
             fx -= ox;
 
             if (affine) {
@@ -6064,12 +6107,15 @@ static void PpuVerify(const OuterRows* r, int glyphStart) {
     sTextNeon = 0;
     const int bgPlainRows = sBgPlainRows;
     sBgPlainRows = 0;
+    const int textMosaicRuns = sTextMosaicRuns;
+    sTextMosaicRuns = 0;
     const int arenaFast = sArenaFast;
     sArenaFast = 0;
     for (y = r->y0; y < r->y1; y++)
         OuterRow(&serial, y);
     sTextNeon = textNeon;
     sBgPlainRows = bgPlainRows;
+    sTextMosaicRuns = textMosaicRuns;
     sArenaFast = arenaFast;
     sObjSkipClear = objSkipClear;
     sObjAffineSpan = objAffineSpan;
@@ -6164,10 +6210,34 @@ static bool PpuRasterStatic(void) {
     return true;
 }
 
+/* The same for the affine mosaic's reference alone: a DMA that only writes a text layer's scroll each line (Marluxia's
+   last fight, bos_lst_fld.c: one halfword to BG0's) leaves it as it is, and every row keeps its own registers. Without
+   this a card break there with an affine effect on screen draws the whole picture on one core.
+   KHCOM_PPU_MOSAIC_SCROLL_DMA, off by default. */
+static bool PpuMosaicRasterStatic(void) {
+    const char* enabled;
+    PORT_ENV_ONCE(enabled, PortTunedEnv, "KHCOM_PPU_MOSAIC_SCROLL_DMA");
+    if (!enabled || enabled[0] == '0')
+        return PpuRasterStatic();
+    if (IO16(0x04) & 0x30)
+        return false;
+    for (int channel = 0; channel < 4; channel++) {
+        const int base = 0xB0 + channel * 12;
+        const unsigned control = IO16(base + 10);
+        if ((control & 0xB000) != 0xA000)
+            continue;
+        /* one halfword a line, to the same register: BG0HOFS..BG3VOFS */
+        const uint32_t target = IO32(base + 4) - (uint32_t)GBA_IO;
+        if (IO16(base + 8) != 1 || (control & 0x0460) != 0x0060 || target < 0x10 || target > 0x1E)
+            return false;
+    }
+    return true;
+}
+
 static unsigned PpuStaticMosaicLayers(void) {
     const char* enabled;
     PORT_ENV_ONCE(enabled, PortTunedEnv, "KHCOM_PPU_STATIC_MOSAIC");
-    if (!enabled || !PpuAffineMosaicDependent() || !PpuRasterStatic())
+    if (!enabled || !PpuAffineMosaicDependent() || !PpuMosaicRasterStatic())
         return 0;
     const unsigned display = IO16(0x00);
     const unsigned mode = display & 7u;
@@ -6262,6 +6332,8 @@ static int PpuInnerKeep(int gy, int memoryMayChange) {
         sTextNeon = 0;
         int bgPlainRows = sBgPlainRows;
         sBgPlainRows = 0;
+        int textMosaicRuns = sTextMosaicRuns;
+        sTextMosaicRuns = 0;
         int arenaFast = sArenaFast;
         sArenaFast = 0;
 #ifdef PORT_NEON
@@ -6281,6 +6353,7 @@ static int PpuInnerKeep(int gy, int memoryMayChange) {
         sMenuBgCopy = menuBgCopy;
         sTextNeon = textNeon;
         sBgPlainRows = bgPlainRows;
+        sTextMosaicRuns = textMosaicRuns;
         sArenaFast = arenaFast;
 #ifdef PORT_NEON
         sNeonNarrowCompose = narrowVector;
@@ -6501,6 +6574,9 @@ void PortPpuRenderFrame(void) {
     const char* bgPlainRows;
     PORT_ENV_ONCE(bgPlainRows, PortTunedEnv, "KHCOM_PPU_BG_PLAIN_ROWS");
     sBgPlainRows = bgPlainRows != NULL;
+    const char* textMosaicRuns;
+    PORT_ENV_ONCE(textMosaicRuns, PortTunedEnv, "KHCOM_PPU_TEXT_MOSAIC_RUNS");
+    sTextMosaicRuns = textMosaicRuns != NULL && textMosaicRuns[0] != '0';
     const char* arenaFast;
     PORT_ENV_ONCE(arenaFast, PortTunedEnv, "KHCOM_PPU_ARENA_FAST");
     sArenaFast = arenaFast != NULL;
