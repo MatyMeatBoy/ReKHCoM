@@ -14,6 +14,8 @@
 - Darkside is whole at the right edge while standing, the wall of Parasite Cage no longer has a pillar cut in two, and Darkside's rocks and Oogie Boogie's knives are drawn up to the picture's edge.
 - The hardest difficulty has one name in French, German and Italian.
 - Save files: a save of the right size but spoiled inside gets the damaged part back from the `.bak`; before, the game erased it and the next save wrote over the good copy. The damaged file is kept as `.damaged`.
+- Handhelds whose panel idles at 77 Hz (R36H): no more torn pictures nor a text cursor over the game. The game takes the panel's own 59.94 Hz mode and flips pages at the refresh; v3.0.1 had lost that and copied over the picture being shown. The panel's white balance, lost with it, is back. The launcher hides the console cursor and shows it again when the game ends.
+- American and Japanese versions: they link again.
 - Title screen: the "Damaged save" sign no longer blanks the illustration between it and "SELECT OPTIONS".
 
 ## v3.0.1
