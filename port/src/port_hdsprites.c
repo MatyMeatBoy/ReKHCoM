@@ -79,6 +79,7 @@ typedef struct HdSpriteState {
     unsigned char* jobBuf;
     const unsigned char* jobBase;
     int jobBW, jobBH, jobW, jobH;
+    int jobRunsToo; /* an exact copy: drawn 1:1, by its runs */
     uint32_t* jobPacked; /* its runs, packed on the thread too (PackRuns) */
     uint16_t* jobRuns;
     uint32_t* jobRowStart;
@@ -775,6 +776,8 @@ invalid:
 static SDL_Texture *sArt, *sArtWhite;
 static int sArtTried, sArtW, sArtH;
 static HdSpriteState sArtCpu; /* its RGBA on a handheld (PortFbRasterQuad from a copy at the drawn size) */
+static HdSpriteState sArtFull; /* only the runs of the picture as it is (the intro's close-up on a handheld) */
+static HdSpriteState sArtFinal; /* its copy at the size the title stays at, and that copy's runs; made before the game */
 static HdSpriteDraw sArtDraws[2];
 static int sArtCount;
 
@@ -832,6 +835,8 @@ int PortHdTitleArtReady(float* aspect) {
 #endif
 #if defined(PORT_LINUX) && __STDC_HOSTED__
 static void CpuHalves(HdSpriteState* st);
+static int PackRuns(HdSpriteState* st, const unsigned char* px, int w, int h);
+static void ArtPrepare(void);
 #endif
 /* One picture ready before the game starts, outside the limit of one a frame (that is for a running game). */
 static void WarmSprite(int i) {
@@ -845,6 +850,14 @@ static void WarmSprite(int i) {
     }
 #if defined(PORT_LINUX) && __STDC_HOSTED__
     CpuHalves(&sState[i]);
+    {
+        /* a logo part already at its size on the 640x480 panel: its runs too, or the frame the logo comes in makes them all */
+        const HdSpriteDef* d = &kHdSprites[i];
+        HdSpriteState* st = &sState[i];
+        if (PortFixed480p() && d->group == 2 && d->w < 256 && st->cpu && (size_t)st->cpuW * st->cpuH >= 4096 &&
+            SDL_abs(st->cpuW * 3 - d->w * 8) <= 3 && SDL_abs(st->cpuH * 3 - d->h * 8) <= 3)
+            PackRuns(st, st->cpu, st->cpuW, st->cpuH);
+    }
 #endif
 }
 
@@ -876,6 +889,7 @@ void PortHdMenuAssetsWarm(SDL_Renderer* renderer) {
         if (kHdSprites[i].group == 2 && !SDL_strncmp(kHdSprites[i].name, "gTitleLogo", 10)) WarmSprite(i);
 #if defined(PORT_LINUX) && __STDC_HOSTED__
     CpuHalves(&sArtCpu);
+    ArtPrepare();
 #endif
     PortLog("HD title: %u KB of pictures made before the game", (unsigned)(sPinnedBytes >> 10));
     sLoadFrame = PortFrameCount() - 1;
@@ -1214,15 +1228,25 @@ static void BoxScale(const unsigned char* src, int sw, int sh, unsigned char* ds
 /* The picture at about dw x dh (within 2%): made from the smallest halving still as large, kept until the size
    changes. SDL's software renderer scaled the title's 1080x1303 poster and 1920-pixel words down every frame:
    30 million instructions a frame on GA36. */
-static int kSyncFit = -1; /* KHCOM_HD_FIT_SYNC=1: exact copies made on the frame (the earlier behaviour) */
-static int PackRuns(HdSpriteState* st, const unsigned char* px, int w, int h);
+static int kSyncFit = -1; /* KHCOM_HD_FIT_SYNC=1: copies made on the frame (the earlier behaviour) */
+/* a copy from a source this large is made on a thread, not on the frame that first wants it (the title's poster and
+   its intro's logo: a 30 ms frame on the R36H); a smaller one (a word) costs little and shows at its size at once */
+#define FIT_ASYNC_SOURCE (128 * 1024)
+static int FitLogOn(void) {
+    static int on = -1;
+    if (on < 0) on = SDL_getenv("KHCOM_HD_FIT_LOG") != NULL;
+    return on;
+}
+static double MsSince(uint64_t start) {
+    return (SDL_GetPerformanceCounter() - start) * 1000.0 / SDL_GetPerformanceFrequency();
+}
 static int SDLCALL FitJob(void* data) {
     HdSpriteState* st = (HdSpriteState*)data;
     HdSpriteState pack;
     SDL_SetCurrentThreadPriority(SDL_THREAD_PRIORITY_LOW);
     BoxScale(st->jobBase, st->jobBW, st->jobBH, st->jobBuf, st->jobW, st->jobH);
     SDL_memset(&pack, 0, sizeof(pack));
-    if (PackRuns(&pack, st->jobBuf, st->jobW, st->jobH)) {
+    if (st->jobRunsToo && PackRuns(&pack, st->jobBuf, st->jobW, st->jobH)) {
         st->jobPacked = pack.packed; st->jobRuns = pack.packRuns; st->jobRowStart = pack.packRowStart;
     } else {
         SDL_free(pack.packed); SDL_free(pack.packRuns); SDL_free(pack.packRowStart);
@@ -1249,25 +1273,64 @@ static void CpuHalves(HdSpriteState* st) {
     }
 }
 
+/* A copy made on its thread, once done, becomes the fit, with its runs. */
+static void CpuTakeJob(HdSpriteState* st) {
+    if (!st->job || !SDL_GetAtomicInt(&st->jobDone)) return;
+    SDL_WaitThread(st->job, NULL);
+    st->job = NULL;
+    SDL_SetAtomicInt(&st->jobDone, 0);
+    SDL_free(st->fit);
+    st->fit = st->jobBuf; st->fitW = st->jobW; st->fitH = st->jobH;
+    st->jobBuf = NULL;
+    st->packOf = NULL;
+    if (st->jobPacked) {
+        SDL_free(st->packed); SDL_free(st->packRuns); SDL_free(st->packRowStart);
+        st->packed = st->jobPacked; st->packRuns = st->jobRuns; st->packRowStart = st->jobRowStart;
+        st->packOf = st->fit; st->packW = st->fitW; st->packH = st->fitH;
+        st->jobPacked = NULL; st->jobRuns = NULL; st->jobRowStart = NULL;
+    }
+    if (FitLogOn()) PortLog("probe fit f=%u %dx%d ready from its thread", PortFrameCount(), st->fitW, st->fitH);
+}
+
+/* The copy at dw x dh on a thread; 0: no thread or memory for it. One at a time a picture. */
+static int CpuStartJob(HdSpriteState* st, const unsigned char* base, int bw, int bh, int dw, int dh, int runsToo) {
+    static int recipReady;
+    if (!recipReady) { unsigned char one[4] = { 0 }, out[4]; BoxScale(one, 1, 1, out, 1, 1); recipReady = 1; }
+    if (st->job) return 1;
+    if (!(st->jobBuf = (unsigned char*)SDL_malloc((size_t)dw * dh * 4))) return 0;
+    st->jobBase = base; st->jobBW = bw; st->jobBH = bh; st->jobW = dw; st->jobH = dh; st->jobRunsToo = runsToo;
+    SDL_SetAtomicInt(&st->jobDone, 0);
+    if (!(st->job = SDL_CreateThread(FitJob, "hd-fit", st))) { SDL_free(st->jobBuf); st->jobBuf = NULL; return 0; }
+    if (FitLogOn()) PortLog("probe fit f=%u %dx%d from %dx%d on a thread", PortFrameCount(), dw, dh, bw, bh);
+    return 1;
+}
+
+/* The poster's runs at its own size and its copy at the size the title stays at (168 of the 160 lines' pixels tall at
+   x8/3: port_ppu.c TitleArtQueue), before the game starts. Pressing a button in the intro jumps to that size, and the
+   frame made the copy and its runs. Another size (another panel) only leaves it unused. */
+static void ArtPrepare(void) {
+    const unsigned char* base = sArtCpu.cpu;
+    int bw = sArtCpu.cpuW, bh = sArtCpu.cpuH, k;
+    const int dh = 448, dw = bh > 0 ? (int)(448.0f * bw / bh + 0.5f) : 0;
+    if (!base || !PortFixed480p()) return;
+    if ((size_t)bw * bh <= 640u * 900u && !(sArtFull.packed && sArtFull.packOf == base))
+        PackRuns(&sArtFull, base, bw, bh);
+    if (sArtFinal.fit || dw < 1 || dw * 5 >= bw * 4 || dh * 5 >= bh * 4) return;
+    for (k = 0; k < 4 && bw / 2 >= dw && bh / 2 >= dh && sArtCpu.half[k]; k++) { /* CpuFit's own choice */
+        base = sArtCpu.half[k]; bw = sArtCpu.halfW[k]; bh = sArtCpu.halfH[k];
+    }
+    if (!(sArtFinal.fit = (unsigned char*)SDL_malloc((size_t)dw * dh * 4))) return;
+    BoxScale(base, bw, bh, sArtFinal.fit, dw, dh);
+    sArtFinal.fitW = dw; sArtFinal.fitH = dh;
+    PackRuns(&sArtFinal, sArtFinal.fit, dw, dh);
+    if (FitLogOn()) PortLog("probe fit poster %dx%d ready before the game, from %dx%d", dw, dh, bw, bh);
+}
+
 static const unsigned char* CpuFit(HdSpriteState* st, int dw, int dh, int* w, int* h, int exact) {
     const unsigned char* base = st->cpu;
     int bw = st->cpuW, bh = st->cpuH, k;
     if (dw < 1 || dh < 1) return NULL;
-    if (st->job && SDL_GetAtomicInt(&st->jobDone)) { /* a copy made on its thread: it becomes the fit */
-        SDL_WaitThread(st->job, NULL);
-        st->job = NULL;
-        SDL_SetAtomicInt(&st->jobDone, 0);
-        SDL_free(st->fit);
-        st->fit = st->jobBuf; st->fitW = st->jobW; st->fitH = st->jobH;
-        st->jobBuf = NULL;
-        st->packOf = NULL;
-        if (st->jobPacked) { /* and its runs */
-            SDL_free(st->packed); SDL_free(st->packRuns); SDL_free(st->packRowStart);
-            st->packed = st->jobPacked; st->packRuns = st->jobRuns; st->packRowStart = st->jobRowStart;
-            st->packOf = st->fit; st->packW = st->fitW; st->packH = st->fitH;
-            st->jobPacked = NULL; st->jobRuns = NULL; st->jobRowStart = NULL;
-        }
-    }
+    CpuTakeJob(st);
     if (st->fit && (exact ? st->fitW == dw && st->fitH == dh
                           : SDL_abs(st->fitW - dw) * 8 <= dw && SDL_abs(st->fitH - dh) * 8 <= dh)) {
         *w = st->fitW; *h = st->fitH;
@@ -1280,17 +1343,14 @@ static const unsigned char* CpuFit(HdSpriteState* st, int dw, int dh, int* w, in
     if (kSyncFit < 0) kSyncFit = SDL_getenv("KHCOM_HD_FIT_SYNC") != NULL;
     if (exact && !kSyncFit) {
         /* the exact copy on a thread; meanwhile the copy kept (or the picture), drawn by the rasteriser */
-        static int recipReady;
-        if (!recipReady) { unsigned char one[4] = { 0 }, out[4]; BoxScale(one, 1, 1, out, 1, 1); recipReady = 1; }
-        if (!st->job && (st->jobBuf = (unsigned char*)SDL_malloc((size_t)dw * dh * 4)) != NULL) {
-            st->jobBase = base; st->jobBW = bw; st->jobBH = bh; st->jobW = dw; st->jobH = dh;
-            SDL_SetAtomicInt(&st->jobDone, 0);
-            if (!(st->job = SDL_CreateThread(FitJob, "hd-fit", st))) { SDL_free(st->jobBuf); st->jobBuf = NULL; }
-        }
-        if (st->job) {
+        if (CpuStartJob(st, base, bw, bh, dw, dh, 1)) {
             if (st->fit) { *w = st->fitW; *h = st->fitH; return st->fit; }
             return NULL;
         }
+    } else if (!exact && !kSyncFit && bw * bh >= FIT_ASYNC_SOURCE && CpuStartJob(st, base, bw, bh, dw, dh, 0)) {
+        /* a large one passing through a size: its picture or halving, a few frames more */
+        *w = bw; *h = bh;
+        return base;
     }
     if (st->fitW * st->fitH < dw * dh || !st->fit) {
         SDL_free(st->fit);
@@ -1298,11 +1358,9 @@ static const unsigned char* CpuFit(HdSpriteState* st, int dw, int dh, int* w, in
     }
     const uint64_t fitStart = SDL_GetPerformanceCounter();
     BoxScale(base, bw, bh, st->fit, dw, dh);
-    static int fitLog = -1;
-    if (fitLog < 0) fitLog = SDL_getenv("KHCOM_HD_FIT_LOG") != NULL;
-    if (fitLog)
+    if (FitLogOn())
         PortLog("probe fit f=%u %dx%d from %dx%d (picture %dx%d) %.1f ms", PortFrameCount(), dw, dh, bw, bh, st->cpuW, st->cpuH,
-                (SDL_GetPerformanceCounter() - fitStart) * 1000.0 / SDL_GetPerformanceFrequency());
+                MsSince(fitStart));
     st->fitW = dw; st->fitH = dh;
     *w = dw; *h = dh;
     return st->fit;
@@ -1314,6 +1372,7 @@ static const unsigned char* CpuFit(HdSpriteState* st, int dw, int dh, int* w, in
 static int PackRuns(HdSpriteState* st, const unsigned char* px, int w, int h) {
     if (st->packed && st->packOf == px && st->packW == w && st->packH == h)
         return 1;
+    const uint64_t packStart = SDL_GetPerformanceCounter();
     SDL_free(st->packed); SDL_free(st->packRuns); SDL_free(st->packRowStart);
     st->packed = (uint32_t*)SDL_malloc((size_t)w * h * 4);
     st->packRuns = (uint16_t*)SDL_malloc((size_t)w * h * 2 + (size_t)h * 2);
@@ -1341,6 +1400,8 @@ static int PackRuns(HdSpriteState* st, const unsigned char* px, int w, int h) {
         }
     }
     st->packOf = px; st->packW = w; st->packH = h;
+    if (SDL_IsMainThread() && FitLogOn())
+        PortLog("probe pack f=%u %dx%d %.1f ms", PortFrameCount(), w, h, MsSince(packStart));
     return 1;
 }
 #endif
@@ -1378,6 +1439,12 @@ static int Quad(SDL_Texture* t, const HdSpriteDraw* q, float ox, float oy, float
     sQuadLastPath = r ? path : -1;
     gPortQuadCount[path]++;
     gPortQuadTicks[path] += SDL_GetPerformanceCounter() - t0;
+#if defined(PORT_LINUX) && __STDC_HOSTED__
+    if (FitLogOn() && MsSince(t0) >= 2.0) /* paths: 0 runs, 1 plain 1:1, 2 scaled, 3 rasteriser, 5 SDL */
+        PortLog("probe quad f=%u %s%s path %d %.1f ms", PortFrameCount(),
+                t == sArt || t == sArtWhite ? "poster" : kHdSprites[q->id].name,
+                t == sArtWhite || t == sState[q->id].white ? " white" : "", path, MsSince(t0));
+#endif
     return r;
 }
 static int QuadPath(SDL_Texture* t, const HdSpriteDraw* q, float ox, float oy, float scale, SDL_FColor c, int* path) {
@@ -1452,6 +1519,7 @@ static int QuadPath(SDL_Texture* t, const HdSpriteDraw* q, float ox, float oy, f
         if (!off && st->cpu && (white || t == st->image || t == sArt)) {
             const unsigned char* px = st->cpu;
             int pw = st->cpuW, ph = st->cpuH;
+            HdSpriteState* pk = st; /* whose runs */
             /* the whole picture's size from the part's own corners (before rounding and clipping): every part of one
                picture (the title's words come in 32-pixel pieces) asks for the same copy */
             const float du = q->u1 - q->u0, dv = q->v1 - q->v0;
@@ -1471,13 +1539,18 @@ static int QuadPath(SDL_Texture* t, const HdSpriteDraw* q, float ox, float oy, f
                 const int steady = PortFrameCount() - st->askSince >= 8;
                 /* a copy at the drawn size: much smaller than the picture, or (upright and the size holding) a 1:1
                    copy; while a zoom changes the size every frame the rasteriser samples the nearest copy kept */
-                if (fw * 5 < pw * 4 || fh * 5 < ph * 4 || (upright && steady && (fw < pw || fh < ph))) {
+                if (st == &sArtCpu && sArtFinal.fit && fw == sArtFinal.fitW && fh == sArtFinal.fitH) {
+                    CpuTakeJob(st); /* the zoom's last copy, or the still layer waits for it for ever */
+                    pk = &sArtFinal;
+                    px = sArtFinal.fit; pw = fw; ph = fh;
+                } else if (fw * 5 < pw * 4 || fh * 5 < ph * 4 || (upright && steady && (fw < pw || fh < ph))) {
                     int w2 = 0, h2 = 0;
                     const unsigned char* fit = CpuFit(st, fw, fh, &w2, &h2, upright && steady);
                     if (fit) { px = fit; pw = w2; ph = h2; }
                 }
+                if (st == &sArtCpu && px == st->cpu && sArtFull.packed && sArtFull.packOf == px) pk = &sArtFull;
                 if (upright && pw == fw && ph == fh && !white && c.r >= 1.0f && c.g >= 1.0f && c.b >= 1.0f && c.a >= 1.0f &&
-                    (size_t)pw * ph >= 4096 && PackRuns(st, px, pw, ph)) {
+                    (size_t)pw * ph >= 4096 && PackRuns(pk, px, pw, ph)) {
                     /* a large picture as it is (the title's poster): its runs */
                     extern bool PortFbBlendArgbRuns(SDL_Renderer*, const uint32_t*, int, const uint16_t*, const uint32_t*,
                                                     int, int, int, int, int, int);
@@ -1488,7 +1561,7 @@ static int QuadPath(SDL_Texture* t, const HdSpriteDraw* q, float ox, float oy, f
                     bw = (int)(v[1].tex_coord.x * pw + 0.5f) - sx; bh = (int)(v[3].tex_coord.y * ph + 0.5f) - sy;
                     bx += sx; by += sy;
                     bw = SDL_min(bw, pw - sx); bh = SDL_min(bh, ph - sy);
-                    if (PortFbBlendArgbRuns(sRenderer, st->packed, pw, st->packRuns, st->packRowStart, sx, sy, bw, bh, bx, by))
+                    if (PortFbBlendArgbRuns(sRenderer, pk->packed, pw, pk->packRuns, pk->packRowStart, sx, sy, bw, bh, bx, by))
                         return *path = 0, 1;
                 }
                 if (upright && (pw != fw || ph != fh)) {
@@ -2387,6 +2460,8 @@ void PortHdSpritesShutdown(void) {
     if (sArtWhite) SDL_DestroyTexture(sArtWhite);
     sArt = sArtWhite = NULL;
     CpuFree(&sArtCpu);
+    CpuFree(&sArtFull);
+    CpuFree(&sArtFinal);
     memset(sBarRowN, 0, sizeof(sBarRowN));
     sArtTried = sArtW = sArtH = sArtCount = sBarCount = 0;
     SDL_memset(sDrawCount, 0, sizeof(sDrawCount));

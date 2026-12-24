@@ -1724,20 +1724,18 @@ bool PortFbBlendArgbRuns(SDL_Renderer* renderer, const uint32_t* argb, int pitch
     return true;
 }
 
-/* An upright RGBA picture (straight alpha) copied 1:1 into the framebuffer: w x h from (sx, sy) of a picture pitch
-   pixels wide, to (x, y), with SDL's 8-bit colour/alpha modulation (white: its colour taken as white). The HD title's
-   poster and words at the size they are drawn (port_hdsprites.c CpuFit). */
-bool PortFbBlendRgba(SDL_Renderer* renderer, const unsigned char* src, int pitch, int sx, int sy, int w, int h, int x,
-                     int y, unsigned cr, unsigned cg, unsigned cb, unsigned ca, int white) {
-    if (!src || !PortFbBeginGlyphBatch(renderer) || sRenderSurface->format != SDL_PIXELFORMAT_XRGB8888)
-        return false;
-    if (x < 0) { sx -= x; w += x; x = 0; }
-    if (y < 0) { sy -= y; h += y; y = 0; }
-    if (x + w > sRenderSurface->w) w = sRenderSurface->w - x;
-    if (y + h > sRenderSurface->h) h = sRenderSurface->h - y;
-    if (w <= 0 || h <= 0) return true;
+typedef struct RgbaBlend {
+    const unsigned char* src;
+    int pitch, sx, sy, w, x, y, white;
+    unsigned cr, cg, cb, ca;
+} RgbaBlend;
+static void BlendRgbaBand(void* ctx, int begin, int end) {
+    const RgbaBlend* job = (const RgbaBlend*)ctx;
+    const unsigned char* src = job->src;
+    const int pitch = job->pitch, sx = job->sx, sy = job->sy, w = job->w, x = job->x, y = job->y, white = job->white;
+    const unsigned cr = job->cr, cg = job->cg, cb = job->cb, ca = job->ca;
     const int plain = !white && cr == 255 && cg == 255 && cb == 255 && ca == 255;
-    for (int r = 0; r < h; r++) {
+    for (int r = begin; r < end; r++) {
         const unsigned char* in = src + ((size_t)(sy + r) * pitch + sx) * 4;
         uint32_t* out = (uint32_t*)((uint8_t*)sRenderSurface->pixels + (size_t)(y + r) * sRenderSurface->pitch) + x;
         if (plain) {
@@ -1754,7 +1752,30 @@ bool PortFbBlendRgba(SDL_Renderer* renderer, const unsigned char* src, int pitch
             }
             continue;
         }
-        for (int c = 0; c < w; c++, in += 4) {
+        int c = 0;
+#ifdef __ARM_NEON
+        /* eight at a time, the same rounding as below: (x + 1 + (x >> 8)) >> 8, exact in 16 bits */
+        const uint8x8_t mod[4] = { vdup_n_u8((uint8_t)cr), vdup_n_u8((uint8_t)cg), vdup_n_u8((uint8_t)cb), vdup_n_u8((uint8_t)ca) };
+        const uint16x8_t one = vdupq_n_u16(1);
+        for (; c + 8 <= w; c += 8, in += 32) {
+            uint8x8x4_t s = vld4_u8(in);
+            if (!vget_lane_u64(vreinterpret_u64_u8(s.val[3]), 0)) continue;
+            if (white) s.val[0] = s.val[1] = s.val[2] = vdup_n_u8(255);
+            for (int ch = 0; ch < 4; ch++) {
+                const uint16x8_t m = vmull_u8(s.val[ch], mod[ch]);
+                s.val[ch] = vshrn_n_u16(vaddq_u16(vsraq_n_u16(m, m, 8), one), 8);
+            }
+            uint8x8x4_t d = vld4_u8((const uint8_t*)(out + c)); /* B, G, R, X */
+            const uint8x8_t inv = vmvn_u8(s.val[3]);
+            for (int ch = 0; ch < 3; ch++) {
+                const uint16x8_t m = vmlal_u8(vmull_u8(s.val[ch], s.val[3]), d.val[2 - ch], inv);
+                d.val[2 - ch] = vshrn_n_u16(vaddq_u16(vsraq_n_u16(m, m, 8), one), 8);
+            }
+            d.val[3] = vdup_n_u8(255);
+            vst4_u8((uint8_t*)(out + c), d);
+        }
+#endif
+        for (; c < w; c++, in += 4) {
             if (!in[3]) continue;
             unsigned sa = in[3] * ca, sr = (white ? 255u : in[0]) * cr, sg = (white ? 255u : in[1]) * cg,
                      sb = (white ? 255u : in[2]) * cb;
@@ -1769,6 +1790,25 @@ bool PortFbBlendRgba(SDL_Renderer* renderer, const unsigned char* src, int pitch
             out[c] = 0xFF000000u | (rr << 16) | (gg << 8) | bb;
         }
     }
+}
+
+/* An upright RGBA picture (straight alpha) copied 1:1 into the framebuffer: w x h from (sx, sy) of a picture pitch
+   pixels wide, to (x, y), with SDL's 8-bit colour/alpha modulation (white: its colour taken as white). The HD title's
+   poster and words at the size they are drawn (port_hdsprites.c CpuFit). */
+bool PortFbBlendRgba(SDL_Renderer* renderer, const unsigned char* src, int pitch, int sx, int sy, int w, int h, int x,
+                     int y, unsigned cr, unsigned cg, unsigned cb, unsigned ca, int white) {
+    if (!src || !PortFbBeginGlyphBatch(renderer) || sRenderSurface->format != SDL_PIXELFORMAT_XRGB8888)
+        return false;
+    if (x < 0) { sx -= x; w += x; x = 0; }
+    if (y < 0) { sy -= y; h += y; y = 0; }
+    if (x + w > sRenderSurface->w) w = sRenderSurface->w - x;
+    if (y + h > sRenderSurface->h) h = sRenderSurface->h - y;
+    if (w <= 0 || h <= 0) return true;
+    RgbaBlend job = { src, pitch, sx, sy, w, x, y, white, cr, cg, cb, ca };
+    /* a large one over the PPU workers, each row on one of them: the title's fade from white draws its poster and logo
+       twice a frame (the picture and its white copy) */
+    if (w * h < 32 * 1024 || !ParallelPresent() || !PortPpuParallelRows(BlendRgbaBand, &job, h, 16))
+        BlendRgbaBand(&job, 0, h);
     return true;
 }
 
