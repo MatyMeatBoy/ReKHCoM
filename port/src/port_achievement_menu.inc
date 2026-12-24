@@ -4,6 +4,7 @@ int PortRebelEarned(int index);
 int PortRecomActive(void);
 /* The set's badges: assets/achievements/badges.png, one atlas (10 per row in
  * set order, 64x64), decoded once when the list is first shown. */
+#include "../achievements/ra_sections.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include "../decompui/third_party/stb_image.h"
@@ -167,6 +168,55 @@ static int AchievementMenuInput(const SDL_Event* ev) {
     if (move || filter || list) sMenuLightStart = MenuLightNow();
     return 1;
 }
+/* KHCOM_ACHIEVEMENT_AUDIT=1: every list in every language of this build, measured as the menu and the notice draw it.
+   A letter the font lacks, a title cut in its row or a description past its box goes to the log. */
+static int AuditMissing(const char* text) {
+    int missing = 0;
+    while (*text) {
+        const char* at = text;
+        int c = NextChar(&text);
+        if (c & UI_ICON) continue;
+#ifdef VERSION_JP
+        if (c & JP_CHAR) {
+            const uint8_t* tiles;
+            if (c != (JP_CHAR | 0x3000) && !JpGlyphFrame(PortCodepointToSjis((unsigned)(c & 0xffff)), &tiles)) {
+                ++missing;
+                PortLog("achievement audit: no glyph U+%04X", (unsigned)(c & 0xffff));
+            }
+            continue;
+        }
+#endif
+        missing += (c == '?' && *at != '?') || (c > ' ' && (!gMsgLatinFontFrames[c & 255] || !*(const uint16_t*)gMsgLatinFontFrames[c & 255] || !GlyphWidth(c)));
+    }
+    return missing;
+}
+static void AchievementAudit(int titleRoom, int width, int height, int badgeY, int badgeX, int x) {
+    extern int PortAchievementToastWrap(const char* text, int width, char lines[][256], int max);
+    int section, i, l, texts = 0, faults = 0, toast = SDL_min(256, width * 2 - 16);
+#ifdef VERSION_JP
+    int first = 5, last = 5;
+#else
+    int first = 0, last = 4;
+#endif
+    for (section = 0; section < KH_SECTION_COUNT; ++section) {
+        const KhRaSection* s = KhSectionAt(section);
+        int frame = section ? 8 : 0;
+        for (i = 0; s->set && i < s->count; ++i) for (l = first; l <= last; ++l) {
+            const char* title = KhOfficialText(&s->set[i], l, 0), *detail = KhOfficialText(&s->set[i], l, 1);
+            int missing = AuditMissing(title) + AuditMissing(detail), wide = TextWidth(title) - titleRoom;
+            int lines = DrawWrapped(detail, 0, 0, badgeX - frame * 2 - 8 - x, 0, 0), notice = PortAchievementToastWrap(detail, toast - 60, NULL, 99),
+                names = PortAchievementToastWrap(title, toast - 60, NULL, 99);
+            int english = l && !SDL_strcmp(detail, KhOfficialText(&s->set[i], 0, 1));
+            ++texts;
+            if (missing || wide > 0 || lines * 11 > height - HELP_BAR - 2 - (badgeY - frame) || notice > 6 || names > 2 || english) {
+                ++faults;
+                PortLog("achievement audit: set %u id %u lang %d: missing %d, title over %d, lines %d, notice lines %d and title %d, english %d: %s",
+                    (unsigned)s->raId, (unsigned)s->set[i].id, l, missing, wide, lines, notice, names, english, title);
+            }
+        }
+    }
+    PortLog("achievement audit: %d texts, %d faults, menu %dx%d, title room %d, notice %d", texts, faults, width, height, titleRoom, toast);
+}
 static void AchievementMenuText(const char* text, int x, int y, int right, uint32_t colour, uint32_t edge) {
     DrawClipped(text, x, y, right, colour, edge);
 }
@@ -229,6 +279,17 @@ static void DrawAchievementMenu(int l, int width, int height) {
     if (sAchievementChoice >= sAchievementScroll + rows) sAchievementScroll = sAchievementChoice - rows + 1;
     if (game && sAchievementScroll > 0) MiniArrow(width - 14, 2, 0, MENU_RED_DARK);
     if (game && sAchievementScroll + rows < count) MiniArrow(width - 14, height - 9, 1, MENU_RED_DARK);
+    {
+        static int audited;
+        if (!audited && SDL_getenv("KHCOM_ACHIEVEMENT_AUDIT")) {
+            audited = 1;
+            for (i = 0; i < 2; ++i) { /* as it is now, and the handheld's 320x240 */
+                int w = i ? 320 : width, h = i ? 240 : height, r = right - width + w;
+                AchievementAudit(r - inset - SDL_max(TextWidth(kStates[0][l]), TextWidth(kStates[1][l])) - 8 - (x + 16), w, h,
+                                 h - HELP_BAR - 3 - 64, r - 64, x);
+            }
+        }
+    }
     for (i = sAchievementScroll, y = top; i < count && i < sAchievementScroll + rows; ++i, y += pitch) {
         int selected = i == sAchievementChoice, on, stateX;
         const char* state;

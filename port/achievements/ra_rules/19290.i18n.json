@@ -1,776 +1,948 @@
 {
  "333675": {
   "es": [
-   "Traversing the Town",
+   "Paseo por la ciudad",
    "Derrota a la Armadura en la historia de Sora (no cuenta en Principiante)."
   ],
   "fr": [
-   "Traversing the Town",
+   "Balade en ville",
    "Bats l'Armure gardienne dans l'histoire de Sora (ne compte pas en Débutant)."
   ],
   "de": [
-   "Traversing the Town",
+   "Ein Streifzug durch die Stadt",
    "Besiege den Panzerrüstor in Soras Geschichte (zählt nicht auf Anfänger)."
   ],
   "it": [
-   "Traversing the Town",
+   "A spasso per la città",
    "Sconfiggi la Guardia di Ferro nella storia di Sora (non vale a Principiante)."
+  ],
+  "ja": [
+   "街をめぐって",
+   "ソラ編でガードアーマーを倒す。（ビギナーは対象外）"
   ]
  },
  "333676": {
   "es": [
-   "Not too Hot to Handle",
+   "Quema, pero no tanto",
    "Derrota a Axel en la historia de Sora."
   ],
   "fr": [
-   "Not too Hot to Handle",
+   "Pas si brûlant que ça",
    "Bats Axel dans l'histoire de Sora."
   ],
   "de": [
-   "Not too Hot to Handle",
+   "Gar nicht so heiß",
    "Besiege Axel in Soras Geschichte."
   ],
   "it": [
-   "Not too Hot to Handle",
+   "Scotta, ma non troppo",
    "Sconfiggi Axel nella storia di Sora."
+  ],
+  "ja": [
+   "そこまで熱くない",
+   "ソラ編でアクセルを倒す。"
   ]
  },
  "333677": {
   "es": [
-   "Not Getting Three Wishes",
+   "Te quedas sin tres deseos",
    "Derrota a Yafar genio en la historia de Sora."
   ],
   "fr": [
-   "Not Getting Three Wishes",
+   "Pas de trois vœux",
    "Bats Jafar en génie dans l'histoire de Sora."
   ],
   "de": [
-   "Not Getting Three Wishes",
+   "Keine drei Wünsche",
    "Besiege Dschinni Dschafar in Soras Geschichte."
   ],
   "it": [
-   "Not Getting Three Wishes",
+   "Niente tre desideri",
    "Sconfiggi Jafar genio nella storia di Sora."
+  ],
+  "ja": [
+   "三つの願いはおあずけ",
+   "ソラ編で魔人ジャファーを倒す。"
   ]
  },
  "333678": {
   "es": [
-   "Hot-Headed",
+   "Cabeza caliente",
    "Derrota a Hades en la historia de Sora."
   ],
   "fr": [
-   "Hot-Headed",
+   "Tête brûlée",
    "Bats Hadès dans l'histoire de Sora."
   ],
   "de": [
-   "Hot-Headed",
+   "Hitzkopf",
    "Besiege Hades in Soras Geschichte."
   ],
   "it": [
-   "Hot-Headed",
+   "Testa calda",
    "Sconfiggi Ade nella storia di Sora."
+  ],
+  "ja": [
+   "燃える頭",
+   "ソラ編でハデスを倒す。"
   ]
  },
  "333679": {
   "es": [
-   "What a Wonder(land)",
+   "¡Qué maravilla (de país)!",
    "Derrota al Prestidigitador en la historia de Sora."
   ],
   "fr": [
-   "What a Wonder(land)",
+   "Quelle merveille (de pays) !",
    "Bats le Maître des tours dans l'histoire de Sora."
   ],
   "de": [
-   "What a Wonder(land)",
+   "Was für ein Wunder(land)",
    "Besiege den Stelzenknüppler in Soras Geschichte."
   ],
   "it": [
-   "What a Wonder(land)",
+   "Che meraviglia (di paese)",
    "Sconfiggi il Trickmaster nella storia di Sora."
+  ],
+  "ja": [
+   "なんて不思議（の国）",
+   "ソラ編でトリックマスターを倒す。"
   ]
  },
  "333680": {
   "es": [
-   "This is a Nightmare, Not a Dream",
+   "Es una pesadilla, no un sueño",
    "Derrota a Oogie Boogie en la historia de Sora."
   ],
   "fr": [
-   "This is a Nightmare, Not a Dream",
+   "Un cauchemar, pas un rêve",
    "Bats Oogie Boogie dans l'histoire de Sora."
   ],
   "de": [
-   "This is a Nightmare, Not a Dream",
+   "Ein Albtraum, kein Traum",
    "Besiege Oogie Boogie in Soras Geschichte."
   ],
   "it": [
-   "This is a Nightmare, Not a Dream",
+   "Un incubo, non un sogno",
    "Sconfiggi il Baubau nella storia di Sora."
+  ],
+  "ja": [
+   "夢じゃなくて悪夢",
+   "ソラ編でブギーを倒す。"
   ]
  },
  "333681": {
   "es": [
-   "Break Open the Cage",
+   "Rompe la jaula",
    "Derrota a la Jaula parásita en la historia de Sora."
   ],
   "fr": [
-   "Break Open the Cage",
+   "Brise la cage",
    "Bats la Parasitocage dans l'histoire de Sora."
   ],
   "de": [
-   "Break Open the Cage",
+   "Brich den Käfig auf",
    "Besiege das Parasitakel in Soras Geschichte."
   ],
   "it": [
-   "Break Open the Cage",
+   "Spezza la gabbia",
    "Sconfiggi la Parassigabbia nella storia di Sora."
+  ],
+  "ja": [
+   "檻を打ち破れ",
+   "ソラ編でパラサイトケージを倒す。"
   ]
  },
  "333682": {
   "es": [
-   "Lightning Mad",
+   "Furia del rayo",
    "Derrota a Larxene en la historia de Sora."
   ],
   "fr": [
-   "Lightning Mad",
+   "Folle comme la foudre",
    "Bats Larxene dans l'histoire de Sora."
   ],
   "de": [
-   "Lightning Mad",
+   "Blitzwütend",
    "Besiege Larxene in Soras Geschichte."
   ],
   "it": [
-   "Lightning Mad",
+   "Furia di fulmini",
    "Sconfiggi Larxen nella storia di Sora."
+  ],
+  "ja": [
+   "怒れる稲妻",
+   "ソラ編でラクシーヌを倒す。"
   ]
  },
  "333683": {
   "es": [
-   "Under the Sea",
+   "Bajo el mar",
    "Derrota a Úrsula en la historia de Sora."
   ],
   "fr": [
-   "Under the Sea",
+   "Sous l'océan",
    "Bats Ursula dans l'histoire de Sora."
   ],
   "de": [
-   "Under the Sea",
+   "Unter dem Meer",
    "Besiege Ursula in Soras Geschichte."
   ],
   "it": [
-   "Under the Sea",
+   "In fondo al mar",
    "Sconfiggi Ursula nella storia di Sora."
+  ],
+  "ja": [
+   "海の底で",
+   "ソラ編でアースラを倒す。"
   ]
  },
  "333684": {
   "es": [
-   "I've Found You, Faker!",
+   "¡Te encontré, farsante!",
    "Derrota al Falso Riku en la historia de Sora."
   ],
   "fr": [
-   "I've Found You, Faker!",
+   "Je t'ai trouvé, imposteur !",
    "Bats Néo Riku dans l'histoire de Sora."
   ],
   "de": [
-   "I've Found You, Faker!",
+   "Hab ich dich, du Fälschung!",
    "Besiege Repliku in Soras Geschichte."
   ],
   "it": [
-   "I've Found You, Faker!",
+   "Ti ho trovato, impostore!",
    "Sconfiggi la Copia di Riku nella storia di Sora."
+  ],
+  "ja": [
+   "見つけたぞ、ニセモノ！",
+   "ソラ編でリク=レプリカを倒す。"
   ]
  },
  "333685": {
   "es": [
-   "Oh Captain, My Captain",
+   "¡Oh, capitán, mi capitán!",
    "Derrota a Garfio en la historia de Sora."
   ],
   "fr": [
-   "Oh Captain, My Captain",
+   "Ô capitaine, mon capitaine",
    "Bats Crochet dans l'histoire de Sora."
   ],
   "de": [
-   "Oh Captain, My Captain",
+   "O Käpt'n, mein Käpt'n",
    "Besiege Hook in Soras Geschichte."
   ],
   "it": [
-   "Oh Captain, My Captain",
+   "O capitano, mio capitano",
    "Sconfiggi Uncino nella storia di Sora."
+  ],
+  "ja": [
+   "おお船長、わが船長",
+   "ソラ編でフック船長を倒す。"
   ]
  },
  "333686": {
   "es": [
-   "But ... Again? So Soon?",
+   "Pero... ¿otra vez? ¿Tan pronto?",
    "Derrota al Falso Riku (2) en la historia de Sora."
   ],
   "fr": [
-   "But ... Again? So Soon?",
+   "Mais... encore ? Déjà ?",
    "Bats Néo Riku (2) dans l'histoire de Sora."
   ],
   "de": [
-   "But ... Again? So Soon?",
+   "Aber ... schon wieder? So bald?",
    "Besiege Repliku (2) in Soras Geschichte."
   ],
   "it": [
-   "But ... Again? So Soon?",
+   "Ma... di nuovo? Così presto?",
    "Sconfiggi la Copia di Riku (2) nella storia di Sora."
+  ],
+  "ja": [
+   "えっ…また？もう？",
+   "ソラ編でリク=レプリカ（2回目）を倒す。"
   ]
  },
  "333687": {
   "es": [
-   "Big, Scary, Dragon!",
+   "¡Qué dragón tan grande y feroz!",
    "Derrota a Maléfica en la historia de Sora."
   ],
   "fr": [
-   "Big, Scary, Dragon!",
+   "Un gros dragon terrifiant !",
    "Bats Maléfique dans l'histoire de Sora."
   ],
   "de": [
-   "Big, Scary, Dragon!",
+   "Großer, böser Drache!",
    "Besiege Malefiz in Soras Geschichte."
   ],
   "it": [
-   "Big, Scary, Dragon!",
+   "Un drago grosso e spaventoso!",
    "Sconfiggi Malefica nella storia di Sora."
+  ],
+  "ja": [
+   "でっかくて怖いドラゴン！",
+   "ソラ編でマレフィセントを倒す。"
   ]
  },
  "333690": {
   "es": [
-   "Simon Says",
+   "Simón dice",
    "Aprende Edenia con Tigger en el Bosque de los Cien Acres."
   ],
   "fr": [
-   "Simon Says",
+   "Jacques a dit",
    "Apprends Balade confuse avec Tigrou dans la Forêt des Rêves Bleus."
   ],
   "de": [
-   "Simon Says",
+   "Simon sagt",
    "Lerne Warten auf Eden von Tigger im Hundertmorgenwald."
   ],
   "it": [
-   "Simon Says",
+   "Simone dice",
    "Impara Zampettio da Tigro nel Bosco dei 100 Acri."
+  ],
+  "ja": [
+   "まねっこ遊び",
+   "ソラ編の100エーカーの森で、ティガーからスキルを教わる。"
   ]
  },
  "333691": {
   "es": [
-   "Clones of Ice",
+   "Clones de hielo",
    "Derrota a Vexen en la historia de Sora."
   ],
   "fr": [
-   "Clones of Ice",
+   "Clones de glace",
    "Bats Vexen dans l'histoire de Sora."
   ],
   "de": [
-   "Clones of Ice",
+   "Klone aus Eis",
    "Besiege Vexen in Soras Geschichte."
   ],
   "it": [
-   "Clones of Ice",
+   "Cloni di ghiaccio",
    "Sconfiggi Vexen nella storia di Sora."
+  ],
+  "ja": [
+   "氷の分身",
+   "ソラ編でヴィクセンを倒す。"
   ]
  },
  "333692": {
   "es": [
-   "Not Quite Chill",
+   "No tan gélido",
    "Derrota a Vexen en Villa Crepúsculo en la historia de Sora."
   ],
   "fr": [
-   "Not Quite Chill",
+   "Pas si glacial",
    "Bats Vexen dans la Cité du crépuscule dans l'histoire de Sora."
   ],
   "de": [
-   "Not Quite Chill",
+   "Nicht ganz so eisig",
    "Besiege Vexen in Dimmerstadt in Soras Geschichte."
   ],
   "it": [
-   "Not Quite Chill",
+   "Non proprio gelido",
    "Sconfiggi Vexen a Crepuscopoli nella storia di Sora."
+  ],
+  "ja": [
+   "それほど冷たくない",
+   "ソラ編でトワイライトタウンのヴィクセンを倒す。"
   ]
  },
  "333693": {
   "es": [
-   "Third Time is ... the Charm?",
+   "¿A la tercera... va la vencida?",
    "Derrota al Falso Riku (3) en la historia de Sora."
   ],
   "fr": [
-   "Third Time is ... the Charm?",
+   "Jamais deux sans... trois ?",
    "Bats Néo Riku (3) dans l'histoire de Sora."
   ],
   "de": [
-   "Third Time is ... the Charm?",
+   "Aller guten Dinge sind ... drei?",
    "Besiege Repliku (3) in Soras Geschichte."
   ],
   "it": [
-   "Third Time is ... the Charm?",
+   "Non c'è due... senza tre?",
    "Sconfiggi la Copia di Riku (3) nella storia di Sora."
+  ],
+  "ja": [
+   "三度目の…正直？",
+   "ソラ編でリク=レプリカ（3回目）を倒す。"
   ]
  },
  "333694": {
   "es": [
-   "Welcome to the Dark Side",
+   "Bienvenido al lado oscuro",
    "Derrota al Lado oscuro en la historia de Sora."
   ],
   "fr": [
-   "Welcome to the Dark Side",
+   "Bienvenue du côté obscur",
    "Bats Darkside dans l'histoire de Sora."
   ],
   "de": [
-   "Welcome to the Dark Side",
+   "Willkommen auf der dunklen Seite",
    "Besiege den Schattenborn in Soras Geschichte."
   ],
   "it": [
-   "Welcome to the Dark Side",
+   "Benvenuto nel lato oscuro",
    "Sconfiggi Darkside nella storia di Sora."
+  ],
+  "ja": [
+   "ようこそ闇の側へ",
+   "ソラ編でダークサイドを倒す。"
   ]
  },
  "333695": {
   "es": [
-   "Once and for All",
+   "De una vez por todas",
    "Derrota al Falso Riku (4) en la historia de Sora."
   ],
   "fr": [
-   "Once and for All",
+   "Une bonne fois pour toutes",
    "Bats Néo Riku (4) dans l'histoire de Sora."
   ],
   "de": [
-   "Once and for All",
+   "Ein für alle Mal",
    "Besiege Repliku (4) in Soras Geschichte."
   ],
   "it": [
-   "Once and for All",
+   "Una volta per tutte",
    "Sconfiggi la Copia di Riku (4) nella storia di Sora."
+  ],
+  "ja": [
+   "これで最後だ",
+   "ソラ編でリク=レプリカ（4回目）を倒す。"
   ]
  },
  "333696": {
   "es": [
-   "Quick as Lightning",
+   "Rápido como el rayo",
    "Derrota a Larxene (2) en la historia de Sora."
   ],
   "fr": [
-   "Quick as Lightning",
+   "Rapide comme l'éclair",
    "Bats Larxene (2) dans l'histoire de Sora."
   ],
   "de": [
-   "Quick as Lightning",
+   "Schnell wie der Blitz",
    "Besiege Larxene (2) in Soras Geschichte."
   ],
   "it": [
-   "Quick as Lightning",
+   "Veloce come il fulmine",
    "Sconfiggi Larxen (2) nella storia di Sora."
+  ],
+  "ja": [
+   "稲妻のように速く",
+   "ソラ編でラクシーヌ（2回目）を倒す。"
   ]
  },
  "333697": {
   "es": [
-   "Fiery Battle",
+   "Batalla ardiente",
    "Derrota a Axel (2) en la historia de Sora."
   ],
   "fr": [
-   "Fiery Battle",
+   "Combat enflammé",
    "Bats Axel (2) dans l'histoire de Sora."
   ],
   "de": [
-   "Fiery Battle",
+   "Feuriger Kampf",
    "Besiege Axel (2) in Soras Geschichte."
   ],
   "it": [
-   "Fiery Battle",
+   "Battaglia infuocata",
    "Sconfiggi Axel (2) nella storia di Sora."
+  ],
+  "ja": [
+   "炎の戦い",
+   "ソラ編でアクセル（2回目）を倒す。"
   ]
  },
  "333698": {
   "es": [
-   "Pink Haired Fiend",
+   "Villano de pelo rosa",
    "Derrota a Marluxia en la historia de Sora."
   ],
   "fr": [
-   "Pink Haired Fiend",
+   "Le scélérat aux cheveux roses",
    "Bats Marluxia dans l'histoire de Sora."
   ],
   "de": [
-   "Pink Haired Fiend",
+   "Schurke mit rosa Haaren",
    "Besiege Marluxia in Soras Geschichte."
   ],
   "it": [
-   "Pink Haired Fiend",
+   "Il furfante dai capelli rosa",
    "Sconfiggi Marluxia nella storia di Sora."
+  ],
+  "ja": [
+   "桃色の髪の悪党",
+   "ソラ編でマールーシャを倒す。"
   ]
  },
  "333699": {
   "es": [
-   "Welcome to Your Doom",
+   "Bienvenido a tu perdición",
    "Derrota a Marluxia otra vez en la historia de Sora."
   ],
   "fr": [
-   "Welcome to Your Doom",
+   "Bienvenue à ta perte",
    "Bats Marluxia à nouveau dans l'histoire de Sora."
   ],
   "de": [
-   "Welcome to Your Doom",
+   "Willkommen in deinem Verderben",
    "Besiege Marluxia noch einmal in Soras Geschichte."
   ],
   "it": [
-   "Welcome to Your Doom",
+   "Benvenuto alla tua rovina",
    "Sconfiggi Marluxia di nuovo nella storia di Sora."
+  ],
+  "ja": [
+   "破滅へようこそ",
+   "ソラ編でマールーシャをもう一度倒す。"
   ]
  },
  "333700": {
   "es": [
-   "Aren't You Proud Now?",
+   "¿A que ahora eres un experto?",
    "Derrota a Marluxia otra vez en la historia de Sora y en Experto."
   ],
   "fr": [
-   "Aren't You Proud Now?",
+   "Alors, expert maintenant ?",
    "Bats Marluxia à nouveau dans l'histoire de Sora et en Expert."
   ],
   "de": [
-   "Aren't You Proud Now?",
+   "Na, jetzt ein Profi?",
    "Besiege Marluxia noch einmal in Soras Geschichte und auf Profi."
   ],
   "it": [
-   "Aren't You Proud Now?",
+   "E adesso, sei un esperto?",
    "Sconfiggi Marluxia di nuovo nella storia di Sora e a Esperto."
+  ],
+  "ja": [
+   "これで誇れるかな？",
+   "ソラ編でプラウドでマールーシャをもう一度倒す。"
   ]
  },
  "333702": {
   "es": [
-   "Sora's Sleight-ly Special Attacks",
+   "Los trucos especiales de Sora",
    "Aprende todos los trucos de Sora."
   ],
   "fr": [
-   "Sora's Sleight-ly Special Attacks",
+   "Les tours spéciaux de Sora",
    "Apprends tous les tours de Sora."
   ],
   "de": [
-   "Sora's Sleight-ly Special Attacks",
+   "Soras Spezialkombinationen",
    "Lerne alle Kombinationen von Sora."
   ],
   "it": [
-   "Sora's Sleight-ly Special Attacks",
+   "I trucchi speciali di Sora",
    "Impara tutti i trucchi di Sora."
+  ],
+  "ja": [
+   "ソラのとっておきスキル",
+   "ソラのスキルをすべて覚える。"
   ]
  },
  "333703": {
   "es": [
-   "Sora's Journal",
+   "Diario de Sora",
    "Completa todas las páginas del diario de Pepito Grillo en la historia de Sora."
   ],
   "fr": [
-   "Sora's Journal",
+   "Journal de Sora",
    "Complète toutes les pages du journal de Jiminy dans l'histoire de Sora."
   ],
   "de": [
-   "Sora's Journal",
+   "Soras Tagebuch",
    "Vervollständige alle Seiten von Jiminys Tagebuch in Soras Geschichte."
   ],
   "it": [
-   "Sora's Journal",
+   "Diario di Sora",
    "Completa tutte le pagine del diario del Grillo nella storia di Sora."
+  ],
+  "ja": [
+   "ソラの記録",
+   "ソラ編でジミニーメモをすべて埋める。"
   ]
  },
  "333705": {
   "es": [
-   "Terrifying Dragon Experience",
+   "Una experiencia dragontina aterradora",
    "Derrota a Maléfica dragón en Reverse/Rebirth."
   ],
   "fr": [
-   "Terrifying Dragon Experience",
+   "Terrifiante rencontre avec un dragon",
    "Bats Maléfique en dragon dans Reverse/Rebirth."
   ],
   "de": [
-   "Terrifying Dragon Experience",
+   "Furchterregendes Drachenerlebnis",
    "Besiege Malefiz als Drachen in Reverse/Rebirth."
   ],
   "it": [
-   "Terrifying Dragon Experience",
+   "Terrificante incontro col drago",
    "Sconfiggi Malefica drago in Reverse/Rebirth."
+  ],
+  "ja": [
+   "恐怖のドラゴン体験",
+   "リバース／リバースでドラゴンマレフィセントを倒す。"
   ]
  },
  "333706": {
   "es": [
-   "Now Jafar is Ja-gone",
+   "Adiós, Yafar",
    "Derrota a Yafar genio en Reverse/Rebirth."
   ],
   "fr": [
-   "Now Jafar is Ja-gone",
+   "Jafar, c'est fini",
    "Bats Jafar en génie dans Reverse/Rebirth."
   ],
   "de": [
-   "Now Jafar is Ja-gone",
+   "Dschafar ist dschafort",
    "Besiege Dschinni Dschafar in Reverse/Rebirth."
   ],
   "it": [
-   "Now Jafar is Ja-gone",
+   "Jafar non c'è più",
    "Sconfiggi Jafar genio in Reverse/Rebirth."
+  ],
+  "ja": [
+   "さらばジャファー",
+   "リバース／リバースで魔人ジャファーを倒す。"
   ]
  },
  "333707": {
   "es": [
-   "Don't Touch the Acid",
+   "No toques el ácido",
    "Derrota a la Jaula parásita en Reverse/Rebirth."
   ],
   "fr": [
-   "Don't Touch the Acid",
+   "Ne touche pas l'acide",
    "Bats la Parasitocage dans Reverse/Rebirth."
   ],
   "de": [
-   "Don't Touch the Acid",
+   "Nicht die Säure berühren",
    "Besiege das Parasitakel in Reverse/Rebirth."
   ],
   "it": [
-   "Don't Touch the Acid",
+   "Non toccare l'acido",
    "Sconfiggi la Parassigabbia in Reverse/Rebirth."
+  ],
+  "ja": [
+   "酸にさわるな",
+   "リバース／リバースでパラサイトケージを倒す。"
   ]
  },
  "333708": {
   "es": [
-   "Ice? Clones? I'll Have None of That Here",
+   "¿Hielo? ¿Clones? Aquí no",
    "Derrota a Vexen en Reverse/Rebirth."
   ],
   "fr": [
-   "Ice? Clones? I'll Have None of That Here",
+   "Glace ? Clones ? Pas de ça ici",
    "Bats Vexen dans Reverse/Rebirth."
   ],
   "de": [
-   "Ice? Clones? I'll Have None of That Here",
+   "Eis? Klone? Nicht mit mir",
    "Besiege Vexen in Reverse/Rebirth."
   ],
   "it": [
-   "Ice? Clones? I'll Have None of That Here",
+   "Ghiaccio? Cloni? Qui no",
    "Sconfiggi Vexen in Reverse/Rebirth."
+  ],
+  "ja": [
+   "氷？分身？ここではお断り",
+   "リバース／リバースでヴィクセンを倒す。"
   ]
  },
  "333709": {
   "es": [
-   "Living the Pirate Life",
+   "La vida pirata",
    "Derrota a Garfio en Reverse/Rebirth."
   ],
   "fr": [
-   "Living the Pirate Life",
+   "La vie de pirate",
    "Bats Crochet dans Reverse/Rebirth."
   ],
   "de": [
-   "Living the Pirate Life",
+   "Ein Piratenleben",
    "Besiege Hook in Reverse/Rebirth."
   ],
   "it": [
-   "Living the Pirate Life",
+   "Vita da pirata",
    "Sconfiggi Uncino in Reverse/Rebirth."
+  ],
+  "ja": [
+   "海賊ぐらし",
+   "リバース／リバースでフック船長を倒す。"
   ]
  },
  "333710": {
   "es": [
-   "Just a Pile of Parts",
+   "Solo un montón de piezas",
    "Derrota a la Armadura en Reverse/Rebirth."
   ],
   "fr": [
-   "Just a Pile of Parts",
+   "Juste un tas de pièces",
    "Bats l'Armure gardienne dans Reverse/Rebirth."
   ],
   "de": [
-   "Just a Pile of Parts",
+   "Nur ein Haufen Teile",
    "Besiege den Panzerrüstor in Reverse/Rebirth."
   ],
   "it": [
-   "Just a Pile of Parts",
+   "Solo un mucchio di pezzi",
    "Sconfiggi la Guardia di Ferro in Reverse/Rebirth."
+  ],
+  "ja": [
+   "ただの部品の山",
+   "リバース／リバースでガードアーマーを倒す。"
   ]
  },
  "333711": {
   "es": [
-   "I am Thou, and Thou Art I",
+   "Yo soy tú, y tú eres yo",
    "Derrota al Falso Riku en Reverse/Rebirth."
   ],
   "fr": [
-   "I am Thou, and Thou Art I",
+   "Je suis toi et tu es moi",
    "Bats Néo Riku dans Reverse/Rebirth."
   ],
   "de": [
-   "I am Thou, and Thou Art I",
+   "Ich bin du, und du bist ich",
    "Besiege Repliku in Reverse/Rebirth."
   ],
   "it": [
-   "I am Thou, and Thou Art I",
+   "Io sono te e tu sei me",
    "Sconfiggi la Copia di Riku in Reverse/Rebirth."
+  ],
+  "ja": [
+   "我は汝、汝は我",
+   "リバース／リバースでリク=レプリカを倒す。"
   ]
  },
  "333712": {
   "es": [
-   "Something Seems a Bit ... Fishy",
+   "Aquí huele a pescado",
    "Derrota a Úrsula en Reverse/Rebirth."
   ],
   "fr": [
-   "Something Seems a Bit ... Fishy",
+   "Il y a anguille sous roche",
    "Bats Ursula dans Reverse/Rebirth."
   ],
   "de": [
-   "Something Seems a Bit ... Fishy",
+   "Hier ist etwas faul im Wasser",
    "Besiege Ursula in Reverse/Rebirth."
   ],
   "it": [
-   "Something Seems a Bit ... Fishy",
+   "Qualcosa puzza di pesce",
    "Sconfiggi Ursula in Reverse/Rebirth."
+  ],
+  "ja": [
+   "なんだか魚くさい",
+   "リバース／リバースでアースラを倒す。"
   ]
  },
  "333713": {
   "es": [
-   "Hothead of the Underworld",
+   "El exaltado del Inframundo",
    "Derrota a Hades en Reverse/Rebirth."
   ],
   "fr": [
-   "Hothead of the Underworld",
+   "La tête brûlée des Enfers",
    "Bats Hadès dans Reverse/Rebirth."
   ],
   "de": [
-   "Hothead of the Underworld",
+   "Hitzkopf der Unterwelt",
    "Besiege Hades in Reverse/Rebirth."
   ],
   "it": [
-   "Hothead of the Underworld",
+   "La testa calda degli Inferi",
    "Sconfiggi Ade in Reverse/Rebirth."
+  ],
+  "ja": [
+   "冥界の短気者",
+   "リバース／リバースでハデスを倒す。"
   ]
  },
  "333714": {
   "es": [
-   "No Tricks, and Certainly Not a Master",
+   "Ni trucos ni maestría",
    "Derrota al Prestidigitador en Reverse/Rebirth."
   ],
   "fr": [
-   "No Tricks, and Certainly Not a Master",
+   "Ni tours, ni maître",
    "Bats le Maître des tours dans Reverse/Rebirth."
   ],
   "de": [
-   "No Tricks, and Certainly Not a Master",
+   "Keine Tricks, kein Meister",
    "Besiege den Stelzenknüppler in Reverse/Rebirth."
   ],
   "it": [
-   "No Tricks, and Certainly Not a Master",
+   "Né trucchi né maestria",
    "Sconfiggi il Trickmaster in Reverse/Rebirth."
+  ],
+  "ja": [
+   "トリックもなくマスターでもない",
+   "リバース／リバースでトリックマスターを倒す。"
   ]
  },
  "333715": {
   "es": [
-   "You Aren't THAT Scary",
+   "No das TANTO miedo",
    "Derrota a Oogie Boogie en Reverse/Rebirth."
   ],
   "fr": [
-   "You Aren't THAT Scary",
+   "Tu ne fais pas SI peur",
    "Bats Oogie Boogie dans Reverse/Rebirth."
   ],
   "de": [
-   "You Aren't THAT Scary",
+   "SO gruselig bist du nicht",
    "Besiege Oogie Boogie in Reverse/Rebirth."
   ],
   "it": [
-   "You Aren't THAT Scary",
+   "Non fai COSÌ paura",
    "Sconfiggi il Baubau in Reverse/Rebirth."
+  ],
+  "ja": [
+   "そんなに怖くない",
+   "リバース／リバースでブギーを倒す。"
   ]
  },
  "333716": {
   "es": [
-   "Darkness Versus Anger",
+   "Oscuridad contra ira",
    "Derrota a Lexaeus en Reverse/Rebirth."
   ],
   "fr": [
-   "Darkness Versus Anger",
+   "Ténèbres contre colère",
    "Bats Lexaeus dans Reverse/Rebirth."
   ],
   "de": [
-   "Darkness Versus Anger",
+   "Dunkelheit gegen Zorn",
    "Besiege Lexaeus in Reverse/Rebirth."
   ],
   "it": [
-   "Darkness Versus Anger",
+   "Oscurità contro ira",
    "Sconfiggi Lexaeus in Reverse/Rebirth."
+  ],
+  "ja": [
+   "闇と怒り",
+   "リバース／リバースでレクセウスを倒す。"
   ]
  },
  "333717": {
   "es": [
-   "Welcome to the Dark Side of the Island",
+   "Bienvenido al lado oscuro de la isla",
    "Derrota al Lado oscuro en Reverse/Rebirth."
   ],
   "fr": [
-   "Welcome to the Dark Side of the Island",
+   "Bienvenue du côté obscur de l'île",
    "Bats Darkside dans Reverse/Rebirth."
   ],
   "de": [
-   "Welcome to the Dark Side of the Island",
+   "Willkommen auf der dunklen Inselseite",
    "Besiege den Schattenborn in Reverse/Rebirth."
   ],
   "it": [
-   "Welcome to the Dark Side of the Island",
+   "Benvenuto nel lato oscuro dell'isola",
    "Sconfiggi Darkside in Reverse/Rebirth."
+  ],
+  "ja": [
+   "ようこそ島の闇の側へ",
+   "リバース／リバースでダークサイドを倒す。"
   ]
  },
  "333719": {
   "es": [
-   "I'm No Fake!",
+   "¡Yo no soy falso!",
    "Derrota al Falso Riku en Villa Crepúsculo en Reverse/Rebirth."
   ],
   "fr": [
-   "I'm No Fake!",
+   "Je ne suis pas un faux !",
    "Bats Néo Riku dans la Cité du crépuscule dans Reverse/Rebirth."
   ],
   "de": [
-   "I'm No Fake!",
+   "Ich bin keine Fälschung!",
    "Besiege Repliku in Dimmerstadt in Reverse/Rebirth."
   ],
   "it": [
-   "I'm No Fake!",
+   "Non sono un falso!",
    "Sconfiggi la Copia di Riku a Crepuscopoli in Reverse/Rebirth."
+  ],
+  "ja": [
+   "オレはニセモノじゃない！",
+   "リバース／リバースでトワイライトタウンのリク=レプリカを倒す。"
   ]
  },
  "333720": {
   "es": [
-   "It's Time to End This!",
+   "¡Es hora de acabar con esto!",
    "Derrota a Ansem en Reverse/Rebirth."
   ],
   "fr": [
-   "It's Time to End This!",
+   "Il est temps d'en finir !",
    "Bats Ansem dans Reverse/Rebirth."
   ],
   "de": [
-   "It's Time to End This!",
+   "Zeit, es zu beenden!",
    "Besiege Ansem in Reverse/Rebirth."
   ],
   "it": [
-   "It's Time to End This!",
+   "È ora di farla finita!",
    "Sconfiggi Ansem in Reverse/Rebirth."
+  ],
+  "ja": [
+   "決着をつけよう！",
+   "リバース／リバースでアンセムを倒す。"
   ]
  },
  "333721": {
   "es": [
-   "Proud to Use the Darkness",
+   "Orgullo de usar la oscuridad",
    "Derrota a Ansem en Reverse/Rebirth y en Experto."
   ],
   "fr": [
-   "Proud to Use the Darkness",
+   "Fier d'utiliser les ténèbres",
    "Bats Ansem dans Reverse/Rebirth et en Expert."
   ],
   "de": [
-   "Proud to Use the Darkness",
+   "Stolz auf die Dunkelheit",
    "Besiege Ansem in Reverse/Rebirth und auf Profi."
   ],
   "it": [
-   "Proud to Use the Darkness",
+   "Fiero di usare l'oscurità",
    "Sconfiggi Ansem in Reverse/Rebirth e a Esperto."
+  ],
+  "ja": [
+   "闇を使う誇り",
+   "リバース／リバースでプラウドでアンセムを倒す。"
   ]
  },
  "333723": {
   "es": [
-   "Riku's Journal",
+   "Diario de Riku",
    "Completa todas las páginas del diario en Reverse/Rebirth."
   ],
   "fr": [
-   "Riku's Journal",
+   "Journal de Riku",
    "Complète toutes les pages du journal dans Reverse/Rebirth."
   ],
   "de": [
-   "Riku's Journal",
+   "Rikus Tagebuch",
    "Vervollständige alle Seiten des Tagebuchs in Reverse/Rebirth."
   ],
   "it": [
-   "Riku's Journal",
+   "Diario di Riku",
    "Completa tutte le pagine del diario in Reverse/Rebirth."
+  ],
+  "ja": [
+   "リクの記録",
+   "リバース／リバースで記録をすべて埋める。"
   ]
  }
 }

@@ -11,7 +11,10 @@ static unsigned sHead, sCount;
 static Uint64 sStart;
 static SDL_Texture* sTexture;
 static SDL_Renderer* sRenderer;
-static int sWidth;
+static int sWidth, sHeight;
+#define TOAST_LINE 14
+#define TOAST_DETAIL_LINES 6 /* the longest description, in the narrowest box */
+#define TOAST_MAX_HEIGHT (48 + TOAST_LINE * TOAST_DETAIL_LINES)
 static int sVisible;
 static int sOutputWidth;
 /* The set's badges (assets/achievements/badges.png, 10 per row, 64x64), local: no network. */
@@ -39,7 +42,7 @@ static void Line(uint32_t* pixels, int y, const char* text, uint32_t color) {
     uint32_t line[256 * 14];
     int x, row, width = sWidth - 50;
     PortUiRenderTextLine(line, width, 14, text, color);
-    for (row = 0; row < 14 && row + y < 48; ++row)
+    for (row = 0; row < 14 && row + y < sHeight - 1; ++row)
         for (x = 0; x < width; ++x) if (line[row * width + x] >> 24)
             pixels[(row + y) * 256 + x + 44] = line[row * width + x];
 }
@@ -79,52 +82,65 @@ static int Badge(uint32_t* pixels, int index) {
     return 1;
 }
 
+/* A description in lines of at most `width`: broken at the last space that fits, or after any full-width letter
+   (Japanese has no spaces). Returns the lines; `lines` may be NULL. */
+int PortAchievementToastWrap(const char* text, int width, char lines[][256], int max) {
+    int count = 0;
+    while (*text && count < max) {
+        char part[256];
+        size_t i = 0, fit = 0;
+        while (text[i] && i < sizeof(part) - 4) {
+            size_t next = i + 1;
+            while (((unsigned char)text[next] & 0xC0) == 0x80) ++next;
+            SDL_strlcpy(part, text, next + 1);
+            if (text[i] != ' ' && PortUiTextWidth(part) > width) break;
+            i = next;
+            /* never a line that begins with a closing mark */
+            if (!text[i] || text[i] == ' ' || ((unsigned char)text[i - 1] >= 0x80 && (unsigned char)text[i] >= 0xE3 &&
+                SDL_strncmp(text + i, "\xE3\x80\x82", 3) && SDL_strncmp(text + i, "\xE3\x80\x81", 3) &&
+                SDL_strncmp(text + i, "\xEF\xBC\x89", 3) && SDL_strncmp(text + i, "\xE3\x83\xBC", 3)))
+                fit = i;
+        }
+        if (!fit) fit = i ? i : 1;
+        if (lines) SDL_strlcpy(lines[count], text, fit + 1);
+        ++count;
+        text += fit;
+        while (*text == ' ') ++text;
+    }
+    return count;
+}
+
 static int Prepare(SDL_Renderer* renderer, int outputWidth) {
-    uint32_t pixels[256 * 48];
+    static uint32_t pixels[256 * TOAST_MAX_HEIGHT];
+    static char lines[TOAST_DETAIL_LINES][256], titles[2][256];
+    int count, names, y, i;
     const AchievementToast* toast = &sQueue[sHead];
     sWidth = SDL_max(PortUiTextWidth(toast->title), PortUiTextWidth(toast->detail)) + 54;
     sWidth = SDL_clamp(sWidth, 196, 256);
     if (sWidth > outputWidth - 16) sWidth = outputWidth - 16;
+    /* 10 less: PortUiRenderTextLine keeps that for its dots */
+    count = PortAchievementToastWrap(toast->detail, sWidth - 60, lines, TOAST_DETAIL_LINES);
+    names = PortAchievementToastWrap(toast->title, sWidth - 60, titles, 2);
+    sHeight = SDL_max(48, (toast->label[0] ? 20 : 6) + TOAST_LINE * (names + count));
     memset(pixels, 0, sizeof(pixels));
-    Fill(pixels, 0, 0, sWidth, 48, 0xFFB5ADAD);
-    Fill(pixels, 1, 1, sWidth - 2, 46, 0xFFFCFBFB);
-    Fill(pixels, 1, 1, 2, 46, 0xFFFF1000);
+    Fill(pixels, 0, 0, sWidth, sHeight, 0xFFB5ADAD);
+    Fill(pixels, 1, 1, sWidth - 2, sHeight - 2, 0xFFFCFBFB);
+    Fill(pixels, 1, 1, 2, sHeight - 2, 0xFFFF1000);
     if (!Badge(pixels, toast->badge)) {
         /* No badge (preview, missing atlas): the cursor-square emblem of the options and launcher. */
         Fill(pixels, 10, 16, 21, 21, 0xFF080808);
         Fill(pixels, 15, 21, 11, 11, 0xFFFF1000);
         Fill(pixels, 15, 21, 1, 11, 0xFF9C1000);
     }
-    if (toast->label[0]) {
-        Line(pixels, 5, toast->label, 0xFF6B6565);
-        Line(pixels, 19, toast->title, 0xFF080808);
-        Line(pixels, 33, toast->detail, 0xFF6B6565);
-    } else if (PortUiTextWidth(toast->detail) > sWidth - 50) {
-        /* a description longer than the box: the name on top and the description on two lines, broken at the last
-           space that fits (it read "...in Castle O" on the handheld's narrower box) */
-        char first[256];
-        const char* second;
-        size_t cut = strlen(toast->detail), fit = 0, i;
-        for (i = 1; i <= cut; i++) {
-            if (toast->detail[i] != ' ' && toast->detail[i] != 0) continue;
-            SDL_strlcpy(first, toast->detail, SDL_min(i + 1, sizeof(first)));
-            if (PortUiTextWidth(first) > sWidth - 50) break;
-            fit = i;
-        }
-        if (!fit) fit = cut;
-        SDL_strlcpy(first, toast->detail, SDL_min(fit + 1, sizeof(first)));
-        second = toast->detail + fit;
-        while (*second == ' ') second++;
-        Line(pixels, 5, toast->title, 0xFF080808);
-        Line(pixels, 19, first, 0xFF6B6565);
-        Line(pixels, 33, second, 0xFF6B6565);
-    } else { /* no label line: the name and the description sit centred */
-        Line(pixels, 11, toast->title, 0xFF080808);
-        Line(pixels, 26, toast->detail, 0xFF6B6565);
-    }
+    y = toast->label[0] || count + names > 2 ? 5 : 11;
+    if (toast->label[0]) { Line(pixels, y, toast->label, 0xFF6B6565); y += TOAST_LINE; }
+    for (i = 0; i < names; ++i, y += TOAST_LINE) Line(pixels, y, titles[i], 0xFF080808);
+    y -= TOAST_LINE;
+    if (!toast->label[0] && count + names <= 2) ++y; /* no label line: the name and the description sit centred */
+    for (i = 0; i < count; ++i) Line(pixels, y += TOAST_LINE, lines[i], 0xFF6B6565);
     if (!sTexture || sRenderer != renderer) {
         if (sTexture) SDL_DestroyTexture(sTexture);
-        sTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, 256, 48);
+        sTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, 256, TOAST_MAX_HEIGHT);
         sRenderer = renderer;
         if (!sTexture) return 0;
         SDL_SetTextureScaleMode(sTexture, SDL_SCALEMODE_NEAREST);
@@ -158,14 +174,14 @@ void PortAchievementToastDraw(void* opaqueRenderer, int width, int height) {
     }
     elapsed = (unsigned)(now - sStart);
     if (elapsed >= 4500) { --sCount; sHead = (sHead + 1) % 16; sVisible = 0; return; }
-    box = KhAchievementToastLayout(elapsed, width, height, sWidth);
+    box = KhAchievementToastLayout(elapsed, width, height, sWidth, sHeight);
     dst.x = box.x; dst.y = box.y; dst.w = box.width; dst.h = box.height;
     shadow = dst; shadow.x += box.scale; shadow.y += box.scale * 2;
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, (Uint8)(55 * box.alpha));
     SDL_RenderFillRect(renderer, &shadow);
     SDL_SetTextureAlphaMod(sTexture, (Uint8)(255 * box.alpha));
-    src.x = src.y = 0; src.w = (float)sWidth; src.h = 48;
+    src.x = src.y = 0; src.w = (float)sWidth; src.h = (float)sHeight;
     SDL_RenderTexture(renderer, sTexture, &src, &dst);
 }
 

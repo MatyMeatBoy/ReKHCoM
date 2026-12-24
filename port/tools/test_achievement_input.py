@@ -7,7 +7,7 @@ out = ROOT / 'build/achievement-input-test'
 out.mkdir(parents=True, exist_ok=True)
 source = (ROOT / 'port/src/port_achievement_menu.inc').read_text(encoding='utf-8')
 start = source.index('static int sAchievementTriggerHeld')
-end = source.index('static void AchievementMenuText', start)
+end = source.index('/* KHCOM_ACHIEVEMENT_AUDIT', start)
 unit = r'''
 #include <assert.h>
 #include <stdio.h>

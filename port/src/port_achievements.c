@@ -376,8 +376,22 @@ void PortAchievementsFrame(void) {
 #endif
     ++sPreviewFrame;
     if (SDL_getenv("KHCOM_ACHIEVEMENT_PREVIEW") &&
-        sPreviewFrame == (unsigned)SDL_atoi(SDL_getenv("KHCOM_ACHIEVEMENT_PREVIEW")))
+        sPreviewFrame == (unsigned)SDL_atoi(SDL_getenv("KHCOM_ACHIEVEMENT_PREVIEW"))) {
+#ifdef KH_OFFLINE_EVAL
+        if (SDL_getenv("KHCOM_ACHIEVEMENT_ID")) { /* one of the lists' own, in the game's language */
+            int section, i, id = SDL_atoi(SDL_getenv("KHCOM_ACHIEVEMENT_ID"));
+            for (section = 0; section < KH_SECTION_COUNT; ++section) {
+                const KhRaSection* s = KhSectionAt(section);
+                for (i = 0; s->set && i < s->count; ++i) {
+                    if ((int)s->set[i].id == id)
+                        PortAchievementToast(KhOfficialText(&s->set[i], ACHIEVEMENT_TEXT_LANGUAGE, 0), KhOfficialText(&s->set[i], ACHIEVEMENT_TEXT_LANGUAGE, 1),
+                                             SDL_getenv("KHCOM_ACHIEVEMENT_LABEL") ? SDL_getenv("KHCOM_ACHIEVEMENT_LABEL") : "", s->cell + i);
+                }
+            }
+        } else
+#endif
         PortAchievementToast("Heartless Hunter", "Defeat your first Heartless in Castle Oblivion.", SDL_getenv("KHCOM_ACHIEVEMENT_LABEL") ? SDL_getenv("KHCOM_ACHIEVEMENT_LABEL") : "VISTA PREVIA - LOGRO", SDL_atoi(SDL_getenv("KHCOM_ACHIEVEMENT_BADGE") ? SDL_getenv("KHCOM_ACHIEVEMENT_BADGE") : "0"));
+    }
     /* Invalidate before this frame can evaluate or submit an official award. */
     if (gPortConfig.cheatOneHit || gPortConfig.cheatInfiniteHp || gPortConfig.cheatUnlockRiku || gPortConfig.cheatSaveStates) {
         PortAchievementsInvalidate("Gameplay modifiers enabled");

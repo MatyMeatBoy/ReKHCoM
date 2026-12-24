@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.1.1 (in progress)
+
+- Achievements: the names and descriptions of the four lists are translated into every language of the game, with its official names for characters and places. No points are shown anywhere, only how many are earned.
+- The achievement notice grows to show a long name or description whole; it was cut after two lines.
+- The French "oe" letter ("Sans-coeur") no longer shows as "?".
+
 ## v3.1.0
 
 - Options, achievements, scenes and controls opened during a game look like the game's own menus: blue bars, title tab, hand cursor and black message windows. Opened from the title they keep the title's look. Technical names were replaced by plain ones.

@@ -1,20 +1,24 @@
 {
  "639264": {
   "es": [
-   "Guard Armor - Sora",
+   "Armadura - Sora",
    "Derrota a la Armadura en la historia de Sora a nivel 1."
   ],
   "fr": [
-   "Guard Armor - Sora",
+   "Armure gardienne - Sora",
    "Bats l'Armure gardienne dans l'histoire de Sora au niveau 1."
   ],
   "de": [
-   "Guard Armor - Sora",
+   "Panzerrüstor - Sora",
    "Besiege den Panzerrüstor in Soras Geschichte auf Level 1."
   ],
   "it": [
-   "Guard Armor - Sora",
+   "Guardia di Ferro - Sora",
    "Sconfiggi la Guardia di Ferro nella storia di Sora al livello 1."
+  ],
+  "ja": [
+   "ガードアーマー - ソラ",
+   "ソラ編でレベル1のままガードアーマーを倒す。"
   ]
  },
  "639265": {
@@ -33,11 +37,15 @@
   "it": [
    "Axel - Sora",
    "Sconfiggi Axel nella storia di Sora al livello 1."
+  ],
+  "ja": [
+   "アクセル - ソラ",
+   "ソラ編でレベル1のままアクセルを倒す。"
   ]
  },
  "639266": {
   "es": [
-   "Jafar - Sora",
+   "Yafar - Sora",
    "Derrota a Yafar en la historia de Sora a nivel 1."
   ],
   "fr": [
@@ -45,12 +53,16 @@
    "Bats Jafar dans l'histoire de Sora au niveau 1."
   ],
   "de": [
-   "Jafar - Sora",
+   "Dschafar - Sora",
    "Besiege Dschafar in Soras Geschichte auf Level 1."
   ],
   "it": [
    "Jafar - Sora",
    "Sconfiggi Jafar nella storia di Sora al livello 1."
+  ],
+  "ja": [
+   "ジャファー - ソラ",
+   "ソラ編でレベル1のままジャファーを倒す。"
   ]
  },
  "639267": {
@@ -67,26 +79,34 @@
    "Besiege Oogie Boogie in Soras Geschichte auf Level 1."
   ],
   "it": [
-   "Oogie Boogie - Sora",
+   "Baubau - Sora",
    "Sconfiggi il Baubau nella storia di Sora al livello 1."
+  ],
+  "ja": [
+   "ブギー - ソラ",
+   "ソラ編でレベル1のままブギーを倒す。"
   ]
  },
  "639268": {
   "es": [
-   "Parasite Cage - Sora",
+   "Jaula parásita - Sora",
    "Derrota a la Jaula parásita en la historia de Sora a nivel 1."
   ],
   "fr": [
-   "Parasite Cage - Sora",
+   "Parasitocage - Sora",
    "Bats la Parasitocage dans l'histoire de Sora au niveau 1."
   ],
   "de": [
-   "Parasite Cage - Sora",
+   "Parasitakel - Sora",
    "Besiege das Parasitakel in Soras Geschichte auf Level 1."
   ],
   "it": [
-   "Parasite Cage - Sora",
+   "Parassigabbia - Sora",
    "Sconfiggi la Parassigabbia nella storia di Sora al livello 1."
+  ],
+  "ja": [
+   "パラサイトケージ - ソラ",
+   "ソラ編でレベル1のままパラサイトケージを倒す。"
   ]
  },
  "639269": {
@@ -105,6 +125,10 @@
   "it": [
    "Cloud - Sora",
    "Sconfiggi Cloud nella storia di Sora al livello 1."
+  ],
+  "ja": [
+   "クラウド - ソラ",
+   "ソラ編でレベル1のままクラウドを倒す。"
   ]
  },
  "639270": {
@@ -113,7 +137,7 @@
    "Derrota a Hades en la historia de Sora a nivel 1."
   ],
   "fr": [
-   "Hades - Sora",
+   "Hadès - Sora",
    "Bats Hadès dans l'histoire de Sora au niveau 1."
   ],
   "de": [
@@ -121,26 +145,34 @@
    "Besiege Hades in Soras Geschichte auf Level 1."
   ],
   "it": [
-   "Hades - Sora",
+   "Ade - Sora",
    "Sconfiggi Ade nella storia di Sora al livello 1."
+  ],
+  "ja": [
+   "ハデス - ソラ",
+   "ソラ編でレベル1のままハデスを倒す。"
   ]
  },
  "639271": {
   "es": [
-   "Trickmaster - Sora",
+   "Prestidigitador - Sora",
    "Derrota al Prestidigitador en la historia de Sora a nivel 1."
   ],
   "fr": [
-   "Trickmaster - Sora",
+   "Maître des tours - Sora",
    "Bats le Maître des tours dans l'histoire de Sora au niveau 1."
   ],
   "de": [
-   "Trickmaster - Sora",
+   "Stelzenknüppler - Sora",
    "Besiege den Stelzenknüppler in Soras Geschichte auf Level 1."
   ],
   "it": [
    "Trickmaster - Sora",
    "Sconfiggi il Trickmaster nella storia di Sora al livello 1."
+  ],
+  "ja": [
+   "トリックマスター - ソラ",
+   "ソラ編でレベル1のままトリックマスターを倒す。"
   ]
  },
  "639272": {
@@ -157,31 +189,39 @@
    "Besiege Larxene in Soras Geschichte auf Level 1."
   ],
   "it": [
-   "Larxene - Sora",
+   "Larxen - Sora",
    "Sconfiggi Larxen nella storia di Sora al livello 1."
+  ],
+  "ja": [
+   "ラクシーヌ - ソラ",
+   "ソラ編でレベル1のままラクシーヌを倒す。"
   ]
  },
  "639273": {
   "es": [
-   "Riku Replica - Sora",
+   "Falso Riku - Sora",
    "Derrota al Falso Riku en la historia de Sora a nivel 1."
   ],
   "fr": [
-   "Riku Replica - Sora",
+   "Néo Riku - Sora",
    "Bats Néo Riku dans l'histoire de Sora au niveau 1."
   ],
   "de": [
-   "Riku Replica - Sora",
+   "Repliku - Sora",
    "Besiege Repliku in Soras Geschichte auf Level 1."
   ],
   "it": [
-   "Riku Replica - Sora",
+   "Copia di Riku - Sora",
    "Sconfiggi la Copia di Riku nella storia di Sora al livello 1."
+  ],
+  "ja": [
+   "リク=レプリカ - ソラ",
+   "ソラ編でレベル1のままリク=レプリカを倒す。"
   ]
  },
  "639274": {
   "es": [
-   "Ursula - Sora",
+   "Úrsula - Sora",
    "Derrota a Úrsula en la historia de Sora a nivel 1."
   ],
   "fr": [
@@ -195,60 +235,76 @@
   "it": [
    "Ursula - Sora",
    "Sconfiggi Ursula nella storia di Sora al livello 1."
+  ],
+  "ja": [
+   "アースラ - ソラ",
+   "ソラ編でレベル1のままアースラを倒す。"
   ]
  },
  "639275": {
   "es": [
-   "Riku Replica 2 - Sora",
+   "Falso Riku 2 - Sora",
    "Derrota al Falso Riku (2) en la historia de Sora a nivel 1."
   ],
   "fr": [
-   "Riku Replica 2 - Sora",
+   "Néo Riku 2 - Sora",
    "Bats Néo Riku (2) dans l'histoire de Sora au niveau 1."
   ],
   "de": [
-   "Riku Replica 2 - Sora",
+   "Repliku 2 - Sora",
    "Besiege Repliku (2) in Soras Geschichte auf Level 1."
   ],
   "it": [
-   "Riku Replica 2 - Sora",
+   "Copia di Riku 2 - Sora",
    "Sconfiggi la Copia di Riku (2) nella storia di Sora al livello 1."
+  ],
+  "ja": [
+   "リク=レプリカ 2 - ソラ",
+   "ソラ編でレベル1のままリク=レプリカ（2回目）を倒す。"
   ]
  },
  "639276": {
   "es": [
-   "Maleficent - Sora",
+   "Maléfica - Sora",
    "Derrota a Maléfica en la historia de Sora a nivel 1."
   ],
   "fr": [
-   "Maleficent - Sora",
+   "Maléfique - Sora",
    "Bats Maléfique dans l'histoire de Sora au niveau 1."
   ],
   "de": [
-   "Maleficent - Sora",
+   "Malefiz - Sora",
    "Besiege Malefiz in Soras Geschichte auf Level 1."
   ],
   "it": [
-   "Maleficent - Sora",
+   "Malefica - Sora",
    "Sconfiggi Malefica nella storia di Sora al livello 1."
+  ],
+  "ja": [
+   "マレフィセント - ソラ",
+   "ソラ編でレベル1のままマレフィセントを倒す。"
   ]
  },
  "639277": {
   "es": [
-   "Captain Hook - Sora",
+   "Garfio - Sora",
    "Derrota a Garfio en la historia de Sora a nivel 1."
   ],
   "fr": [
-   "Captain Hook - Sora",
+   "Crochet - Sora",
    "Bats Crochet dans l'histoire de Sora au niveau 1."
   ],
   "de": [
-   "Captain Hook - Sora",
+   "Hook - Sora",
    "Besiege Hook in Soras Geschichte auf Level 1."
   ],
   "it": [
-   "Captain Hook - Sora",
+   "Uncino - Sora",
    "Sconfiggi Uncino nella storia di Sora al livello 1."
+  ],
+  "ja": [
+   "フック船長 - ソラ",
+   "ソラ編でレベル1のままフック船長を倒す。"
   ]
  },
  "639278": {
@@ -267,6 +323,10 @@
   "it": [
    "Vexen - Sora",
    "Sconfiggi Vexen nella storia di Sora al livello 1."
+  ],
+  "ja": [
+   "ヴィクセン - ソラ",
+   "ソラ編でレベル1のままヴィクセンを倒す。"
   ]
  },
  "639279": {
@@ -285,29 +345,37 @@
   "it": [
    "Vexen 2 - Sora",
    "Sconfiggi Vexen (2) nella storia di Sora al livello 1."
+  ],
+  "ja": [
+   "ヴィクセン 2 - ソラ",
+   "ソラ編でレベル1のままヴィクセン（2回目）を倒す。"
   ]
  },
  "639280": {
   "es": [
-   "Riku Replica 3 - Sora",
+   "Falso Riku 3 - Sora",
    "Derrota al Falso Riku (3) en la historia de Sora a nivel 1."
   ],
   "fr": [
-   "Riku Replica 3 - Sora",
+   "Néo Riku 3 - Sora",
    "Bats Néo Riku (3) dans l'histoire de Sora au niveau 1."
   ],
   "de": [
-   "Riku Replica 3 - Sora",
+   "Repliku 3 - Sora",
    "Besiege Repliku (3) in Soras Geschichte auf Level 1."
   ],
   "it": [
-   "Riku Replica 3 - Sora",
+   "Copia di Riku 3 - Sora",
    "Sconfiggi la Copia di Riku (3) nella storia di Sora al livello 1."
+  ],
+  "ja": [
+   "リク=レプリカ 3 - ソラ",
+   "ソラ編でレベル1のままリク=レプリカ（3回目）を倒す。"
   ]
  },
  "639281": {
   "es": [
-   "Darkside - Sora",
+   "Lado oscuro - Sora",
    "Derrota al Lado oscuro en la historia de Sora a nivel 1."
   ],
   "fr": [
@@ -315,30 +383,38 @@
    "Bats Darkside dans l'histoire de Sora au niveau 1."
   ],
   "de": [
-   "Darkside - Sora",
+   "Schattenborn - Sora",
    "Besiege den Schattenborn in Soras Geschichte auf Level 1."
   ],
   "it": [
    "Darkside - Sora",
    "Sconfiggi Darkside nella storia di Sora al livello 1."
+  ],
+  "ja": [
+   "ダークサイド - ソラ",
+   "ソラ編でレベル1のままダークサイドを倒す。"
   ]
  },
  "639282": {
   "es": [
-   "Riku Replica 4 - Sora",
+   "Falso Riku 4 - Sora",
    "Derrota al Falso Riku (4) en la historia de Sora a nivel 1."
   ],
   "fr": [
-   "Riku Replica 4 - Sora",
+   "Néo Riku 4 - Sora",
    "Bats Néo Riku (4) dans l'histoire de Sora au niveau 1."
   ],
   "de": [
-   "Riku Replica 4 - Sora",
+   "Repliku 4 - Sora",
    "Besiege Repliku (4) in Soras Geschichte auf Level 1."
   ],
   "it": [
-   "Riku Replica 4 - Sora",
+   "Copia di Riku 4 - Sora",
    "Sconfiggi la Copia di Riku (4) nella storia di Sora al livello 1."
+  ],
+  "ja": [
+   "リク=レプリカ 4 - ソラ",
+   "ソラ編でレベル1のままリク=レプリカ（4回目）を倒す。"
   ]
  },
  "639283": {
@@ -355,8 +431,12 @@
    "Besiege Larxene (2) in Soras Geschichte auf Level 1."
   ],
   "it": [
-   "Larxene 2 - Sora",
+   "Larxen 2 - Sora",
    "Sconfiggi Larxen (2) nella storia di Sora al livello 1."
+  ],
+  "ja": [
+   "ラクシーヌ 2 - ソラ",
+   "ソラ編でレベル1のままラクシーヌ（2回目）を倒す。"
   ]
  },
  "639284": {
@@ -375,6 +455,10 @@
   "it": [
    "Axel 2 - Sora",
    "Sconfiggi Axel (2) nella storia di Sora al livello 1."
+  ],
+  "ja": [
+   "アクセル 2 - ソラ",
+   "ソラ編でレベル1のままアクセル（2回目）を倒す。"
   ]
  },
  "639285": {
@@ -393,6 +477,10 @@
   "it": [
    "Marluxia - Sora",
    "Sconfiggi Marluxia nella storia di Sora al livello 1."
+  ],
+  "ja": [
+   "マールーシャ - ソラ",
+   "ソラ編でレベル1のままマールーシャを倒す。"
   ]
  },
  "639286": {
@@ -411,24 +499,32 @@
   "it": [
    "Marluxia 2 - Sora",
    "Sconfiggi Marluxia (2) nella storia di Sora al livello 1."
+  ],
+  "ja": [
+   "マールーシャ 2 - ソラ",
+   "ソラ編でレベル1のままマールーシャ（2回目）を倒す。"
   ]
  },
  "639287": {
   "es": [
-   "Maleficent - Riku",
+   "Maléfica - Riku",
    "Derrota a Maléfica en Reverse/Rebirth a nivel 1."
   ],
   "fr": [
-   "Maleficent - Riku",
+   "Maléfique - Riku",
    "Bats Maléfique dans Reverse/Rebirth au niveau 1."
   ],
   "de": [
-   "Maleficent - Riku",
+   "Malefiz - Riku",
    "Besiege Malefiz in Reverse/Rebirth auf Level 1."
   ],
   "it": [
-   "Maleficent - Riku",
+   "Malefica - Riku",
    "Sconfiggi Malefica in Reverse/Rebirth al livello 1."
+  ],
+  "ja": [
+   "マレフィセント - リク",
+   "リバース／リバースでレベル1のままマレフィセントを倒す。"
   ]
  },
  "639288": {
@@ -447,11 +543,15 @@
   "it": [
    "Ansem - Riku",
    "Sconfiggi Ansem in Reverse/Rebirth al livello 1."
+  ],
+  "ja": [
+   "アンセム - リク",
+   "リバース／リバースでレベル1のままアンセムを倒す。"
   ]
  },
  "639289": {
   "es": [
-   "Jafar - Riku",
+   "Yafar - Riku",
    "Derrota a Yafar en Reverse/Rebirth a nivel 1."
   ],
   "fr": [
@@ -459,30 +559,38 @@
    "Bats Jafar dans Reverse/Rebirth au niveau 1."
   ],
   "de": [
-   "Jafar - Riku",
+   "Dschafar - Riku",
    "Besiege Dschafar in Reverse/Rebirth auf Level 1."
   ],
   "it": [
    "Jafar - Riku",
    "Sconfiggi Jafar in Reverse/Rebirth al livello 1."
+  ],
+  "ja": [
+   "ジャファー - リク",
+   "リバース／リバースでレベル1のままジャファーを倒す。"
   ]
  },
  "639290": {
   "es": [
-   "Parasite Cage - Riku",
+   "Jaula parásita - Riku",
    "Derrota a la Jaula parásita en Reverse/Rebirth a nivel 1."
   ],
   "fr": [
-   "Parasite Cage - Riku",
+   "Parasitocage - Riku",
    "Bats la Parasitocage dans Reverse/Rebirth au niveau 1."
   ],
   "de": [
-   "Parasite Cage - Riku",
+   "Parasitakel - Riku",
    "Besiege das Parasitakel in Reverse/Rebirth auf Level 1."
   ],
   "it": [
-   "Parasite Cage - Riku",
+   "Parassigabbia - Riku",
    "Sconfiggi la Parassigabbia in Reverse/Rebirth al livello 1."
+  ],
+  "ja": [
+   "パラサイトケージ - リク",
+   "リバース／リバースでレベル1のままパラサイトケージを倒す。"
   ]
  },
  "639291": {
@@ -501,65 +609,81 @@
   "it": [
    "Vexen - Riku",
    "Sconfiggi Vexen in Reverse/Rebirth al livello 1."
+  ],
+  "ja": [
+   "ヴィクセン - リク",
+   "リバース／リバースでレベル1のままヴィクセンを倒す。"
   ]
  },
  "639292": {
   "es": [
-   "Captain Hook - Riku",
+   "Garfio - Riku",
    "Derrota a Garfio en Reverse/Rebirth a nivel 1."
   ],
   "fr": [
-   "Captain Hook - Riku",
+   "Crochet - Riku",
    "Bats Crochet dans Reverse/Rebirth au niveau 1."
   ],
   "de": [
-   "Captain Hook - Riku",
+   "Hook - Riku",
    "Besiege Hook in Reverse/Rebirth auf Level 1."
   ],
   "it": [
-   "Captain Hook - Riku",
+   "Uncino - Riku",
    "Sconfiggi Uncino in Reverse/Rebirth al livello 1."
+  ],
+  "ja": [
+   "フック船長 - リク",
+   "リバース／リバースでレベル1のままフック船長を倒す。"
   ]
  },
  "639293": {
   "es": [
-   "Guard Armor - Riku",
+   "Armadura - Riku",
    "Derrota a la Armadura en Reverse/Rebirth a nivel 1."
   ],
   "fr": [
-   "Guard Armor - Riku",
+   "Armure gardienne - Riku",
    "Bats l'Armure gardienne dans Reverse/Rebirth au niveau 1."
   ],
   "de": [
-   "Guard Armor - Riku",
+   "Panzerrüstor - Riku",
    "Besiege den Panzerrüstor in Reverse/Rebirth auf Level 1."
   ],
   "it": [
-   "Guard Armor - Riku",
+   "Guardia di Ferro - Riku",
    "Sconfiggi la Guardia di Ferro in Reverse/Rebirth al livello 1."
+  ],
+  "ja": [
+   "ガードアーマー - リク",
+   "リバース／リバースでレベル1のままガードアーマーを倒す。"
   ]
  },
  "639294": {
   "es": [
-   "Riku Replica - Riku",
+   "Falso Riku - Riku",
    "Derrota al Falso Riku en Reverse/Rebirth a nivel 1."
   ],
   "fr": [
-   "Riku Replica - Riku",
+   "Néo Riku - Riku",
    "Bats Néo Riku dans Reverse/Rebirth au niveau 1."
   ],
   "de": [
-   "Riku Replica - Riku",
+   "Repliku - Riku",
    "Besiege Repliku in Reverse/Rebirth auf Level 1."
   ],
   "it": [
-   "Riku Replica - Riku",
+   "Copia di Riku - Riku",
    "Sconfiggi la Copia di Riku in Reverse/Rebirth al livello 1."
+  ],
+  "ja": [
+   "リク=レプリカ - リク",
+   "リバース／リバースでレベル1のままリク=レプリカを倒す。"
   ]
  },
  "639295": {
   "es": [
-   "Ursula - Riku",
+   "Úrsula - Riku",
    "Derrota a Úrsula en Reverse/Rebirth a nivel 1."
   ],
   "fr": [
@@ -573,6 +697,10 @@
   "it": [
    "Ursula - Riku",
    "Sconfiggi Ursula in Reverse/Rebirth al livello 1."
+  ],
+  "ja": [
+   "アースラ - リク",
+   "リバース／リバースでレベル1のままアースラを倒す。"
   ]
  },
  "639296": {
@@ -589,8 +717,12 @@
    "Besiege Oogie Boogie in Reverse/Rebirth auf Level 1."
   ],
   "it": [
-   "Oogie Boogie - Riku",
+   "Baubau - Riku",
    "Sconfiggi il Baubau in Reverse/Rebirth al livello 1."
+  ],
+  "ja": [
+   "ブギー - リク",
+   "リバース／リバースでレベル1のままブギーを倒す。"
   ]
  },
  "639297": {
@@ -599,7 +731,7 @@
    "Derrota a Hades en Reverse/Rebirth a nivel 1."
   ],
   "fr": [
-   "Hades - Riku",
+   "Hadès - Riku",
    "Bats Hadès dans Reverse/Rebirth au niveau 1."
   ],
   "de": [
@@ -607,26 +739,34 @@
    "Besiege Hades in Reverse/Rebirth auf Level 1."
   ],
   "it": [
-   "Hades - Riku",
+   "Ade - Riku",
    "Sconfiggi Ade in Reverse/Rebirth al livello 1."
+  ],
+  "ja": [
+   "ハデス - リク",
+   "リバース／リバースでレベル1のままハデスを倒す。"
   ]
  },
  "639298": {
   "es": [
-   "Trickmaster - Riku",
+   "Prestidigitador - Riku",
    "Derrota al Prestidigitador en Reverse/Rebirth a nivel 1."
   ],
   "fr": [
-   "Trickmaster - Riku",
+   "Maître des tours - Riku",
    "Bats le Maître des tours dans Reverse/Rebirth au niveau 1."
   ],
   "de": [
-   "Trickmaster - Riku",
+   "Stelzenknüppler - Riku",
    "Besiege den Stelzenknüppler in Reverse/Rebirth auf Level 1."
   ],
   "it": [
    "Trickmaster - Riku",
    "Sconfiggi il Trickmaster in Reverse/Rebirth al livello 1."
+  ],
+  "ja": [
+   "トリックマスター - リク",
+   "リバース／リバースでレベル1のままトリックマスターを倒す。"
   ]
  },
  "639299": {
@@ -645,11 +785,15 @@
   "it": [
    "Lexaeus - Riku",
    "Sconfiggi Lexaeus in Reverse/Rebirth al livello 1."
+  ],
+  "ja": [
+   "レクセウス - リク",
+   "リバース／リバースでレベル1のままレクセウスを倒す。"
   ]
  },
  "639300": {
   "es": [
-   "Darkside - Riku",
+   "Lado oscuro - Riku",
    "Derrota al Lado oscuro en Reverse/Rebirth a nivel 1."
   ],
   "fr": [
@@ -657,30 +801,38 @@
    "Bats Darkside dans Reverse/Rebirth au niveau 1."
   ],
   "de": [
-   "Darkside - Riku",
+   "Schattenborn - Riku",
    "Besiege den Schattenborn in Reverse/Rebirth auf Level 1."
   ],
   "it": [
    "Darkside - Riku",
    "Sconfiggi Darkside in Reverse/Rebirth al livello 1."
+  ],
+  "ja": [
+   "ダークサイド - リク",
+   "リバース／リバースでレベル1のままダークサイドを倒す。"
   ]
  },
  "639301": {
   "es": [
-   "Riku Replica 2 - Riku",
+   "Falso Riku 2 - Riku",
    "Derrota al Falso Riku (2) en Reverse/Rebirth a nivel 1."
   ],
   "fr": [
-   "Riku Replica 2 - Riku",
+   "Néo Riku 2 - Riku",
    "Bats Néo Riku (2) dans Reverse/Rebirth au niveau 1."
   ],
   "de": [
-   "Riku Replica 2 - Riku",
+   "Repliku 2 - Riku",
    "Besiege Repliku (2) in Reverse/Rebirth auf Level 1."
   ],
   "it": [
-   "Riku Replica 2 - Riku",
+   "Copia di Riku 2 - Riku",
    "Sconfiggi la Copia di Riku (2) in Reverse/Rebirth al livello 1."
+  ],
+  "ja": [
+   "リク=レプリカ 2 - リク",
+   "リバース／リバースでレベル1のままリク=レプリカ（2回目）を倒す。"
   ]
  },
  "639302": {
@@ -699,6 +851,10 @@
   "it": [
    "Ansem 2 - Riku",
    "Sconfiggi Ansem (2) in Reverse/Rebirth al livello 1."
+  ],
+  "ja": [
+   "アンセム 2 - リク",
+   "リバース／リバースでレベル1のままアンセム（2回目）を倒す。"
   ]
  }
 }

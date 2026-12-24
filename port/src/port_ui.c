@@ -980,6 +980,10 @@ static int NextChar(const char** s) {
             return 0x0D;
         case 0x25CB:
             return 0x0E;
+        case 0x153:
+            return 0x9C; /* the oe letters, where Windows-1252 and the cartridge's font keep them: "Sans-coeur" read "Sans-c?ur" */
+        case 0x152:
+            return 0x8C;
         case 0xFF1A:
             return ':'; /* the Japanese font has no full-width colon */
     }
@@ -1205,6 +1209,44 @@ static int TextWidth(const char* s) {
     return total + StretchWidth(w, ink);
 }
 
+#ifdef VERSION_JP
+/* a Shift-JIS letter in the cartridge's own font, NULL when it is not there */
+static const uint16_t* JpGlyphFrame(int sjis, const uint8_t** tiles) {
+    static void** const frames[4] = { gMsgFontBank0Frames, gMsgFontBank1Frames, gMsgFontBank2Frames,
+                                      gMsgFontBank3Frames };
+    static const uint8_t* const banks[4] = { gMsgFontBank0Tiles, gMsgFontBank1Tiles, gMsgFontBank2Tiles,
+                                             gMsgFontBank3Tiles };
+    const uint16_t* frame;
+    uint16_t glyph = 0;
+    uint8_t bank = 0;
+
+    if ((sjis >> 8) == 0x81) {
+        /* punctuation: the table LayoutMsgGlyphsSjis uses (msg.c) */
+        static const uint16_t row81[][2] = {
+            { 0x41, 0xF5 }, { 0x42, 0xF6 }, { 0x43, 0xF8 }, { 0x44, 0xF7 }, { 0x45, 0xF9 }, { 0x48, 0xF1 },
+            { 0x49, 0xF0 }, { 0x5B, 0xFD }, { 0x5C, 0xFC }, { 0x5E, 0xF3 }, { 0x60, 0xFE }, { 0x63, 0xFB },
+            { 0x66, 0xFF }, { 0x69, 0xEC }, { 0x6A, 0xED }, { 0x75, 0xE8 }, { 0x76, 0xE9 }, { 0x77, 0xEA },
+            { 0x78, 0xEB }, { 0x7B, 0xDF }, { 0x7C, 0xFC }, { 0x81, 0xEF }, { 0x93, 0xF2 }, { 0x96, 0xF4 },
+        };
+        size_t k;
+        for (k = 0; k < sizeof(row81) / sizeof(row81[0]); k++)
+            if (row81[k][0] == (sjis & 0xFF))
+                break;
+        if (k == sizeof(row81) / sizeof(row81[0]))
+            return NULL;
+        glyph = row81[k][1];
+    } else {
+        GetSjisGlyph((uint16_t)sjis, &glyph, &bank);
+    }
+    if (bank > 3)
+        return NULL;
+    frame = (const uint16_t*)frames[bank][glyph];
+    if (frame == NULL)
+        return NULL;
+    *tiles = banks[bank] + (frame[3] & 0x3FF) * 32;
+    return frame;
+}
+#endif
 /* The font's glyphs occupy rows 3..12 of their 16x16 cell; y is the top of
    that band. Colour 1 is the face, colour 2 the shadow. */
 static void DrawGlyph(int code, int x, int y, uint32_t face, uint32_t shadow) {
@@ -1232,38 +1274,9 @@ static void DrawGlyph(int code, int x, int y, uint32_t face, uint32_t shadow) {
         return;
 #ifdef VERSION_JP
     if (code & JP_CHAR) {
-        static void** const frames[4] = { gMsgFontBank0Frames, gMsgFontBank1Frames, gMsgFontBank2Frames,
-                                          gMsgFontBank3Frames };
-        static const uint8_t* const banks[4] = { gMsgFontBank0Tiles, gMsgFontBank1Tiles, gMsgFontBank2Tiles,
-                                                 gMsgFontBank3Tiles };
-        int sjis = PortCodepointToSjis((unsigned)(code & 0xFFFF));
-        uint16_t glyph = 0;
-        uint8_t bank = 0;
-
-        if ((sjis >> 8) == 0x81) {
-            /* punctuation: the table LayoutMsgGlyphsSjis uses (msg.c) */
-            static const uint16_t row81[][2] = {
-                { 0x41, 0xF5 }, { 0x42, 0xF6 }, { 0x43, 0xF8 }, { 0x44, 0xF7 }, { 0x45, 0xF9 }, { 0x48, 0xF1 },
-                { 0x49, 0xF0 }, { 0x5B, 0xFD }, { 0x5C, 0xFC }, { 0x5E, 0xF3 }, { 0x60, 0xFE }, { 0x63, 0xFB },
-                { 0x66, 0xFF }, { 0x69, 0xEC }, { 0x6A, 0xED }, { 0x75, 0xE8 }, { 0x76, 0xE9 }, { 0x77, 0xEA },
-                { 0x78, 0xEB }, { 0x7B, 0xDF }, { 0x7C, 0xFC }, { 0x81, 0xEF }, { 0x93, 0xF2 }, { 0x96, 0xF4 },
-            };
-            size_t k;
-            for (k = 0; k < sizeof(row81) / sizeof(row81[0]); k++)
-                if (row81[k][0] == (sjis & 0xFF))
-                    break;
-            if (k == sizeof(row81) / sizeof(row81[0]))
-                return;
-            glyph = row81[k][1];
-        } else {
-            GetSjisGlyph((uint16_t)sjis, &glyph, &bank);
-        }
-        if (bank > 3)
-            return;
-        frame = (const uint16_t*)frames[bank][glyph];
+        frame = JpGlyphFrame(PortCodepointToSjis((unsigned)(code & 0xFFFF)), &tiles);
         if (frame == NULL)
             return;
-        tiles = banks[bank] + (frame[3] & 0x3FF) * 32;
         top = 0;
         bottom = 15;
     } else

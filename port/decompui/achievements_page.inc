@@ -23,7 +23,7 @@ static void AchievementPreviewDraw() {
     unsigned elapsed = (unsigned)(SDL_GetTicks() - sAchievementPreviewStart);
     if (elapsed >= 4500) { sAchievementPreview = false; return; }
     ImVec2 screen = ImGui::GetIO().DisplaySize;
-    KhToastLayout box = KhAchievementToastLayout(elapsed, (int)screen.x, (int)screen.y, 220);
+    KhToastLayout box = KhAchievementToastLayout(elapsed, (int)screen.x, (int)screen.y, 220, 48);
     ImDrawList* dl = ImGui::GetForegroundDrawList();
     ImVec2 a(box.x, box.y), b(box.x + box.width, box.y + box.height);
     auto fade = [box](const ImVec4& color) { return ImGui::GetColorU32(ImVec4(color.x, color.y, color.z, color.w * box.alpha)); };
@@ -116,7 +116,6 @@ static void PageAchievementAccount() {
     if (user) {
         ImGui::Spacing();
         ImGui::TextColored(kGood, "%s", user->display_name);
-        ImGui::Text(T("Puntos: %u · Softcore: %u", "Points: %u · Softcore: %u"), user->score, user->score_softcore);
         ImGui::BeginDisabled(KhRaBusy(sRaUi));
         if (ImGui::Button(T("Cerrar sesión y olvidar la cuenta", "Sign out and forget the account"))) KhRaLogout(sRaUi);
         ImGui::EndDisabled();
@@ -159,15 +158,13 @@ static void PageOfficialAchievements() {
         " with or without an account, and kept on this computer. Cheats, rematches and loading a save state pause achievements until the game is restarted."));
     ImGui::PopFont();
     bool account = KhRaAccountProgressAvailable(sRaUi) != 0;
-    unsigned earned = 0, points = 0, total = 0;
+    unsigned earned = 0;
     for (int i = 0; i < KhOfficialCount(); ++i) {
         const KhOfficialAchievement* a = KhOfficialAt(i);
-        total += a->points;
-        if (sOfflineProgress.when[i] || (account && KhRaAccountUnlocked(sRaUi, a->id))) { ++earned; points += a->points; }
+        if (sOfflineProgress.when[i] || (account && KhRaAccountUnlocked(sRaUi, a->id))) ++earned;
     }
     char progress[120];
-    std::snprintf(progress, sizeof(progress), T("%u / %d · %u / %u puntos", "%u / %d · %u / %u points"),
-                  earned, KhOfficialCount(), points, total);
+    std::snprintf(progress, sizeof(progress), T("%u de %d", "%u of %d"), earned, KhOfficialCount());
     ImGui::Spacing();
     ImGui::ProgressBar((float)earned / KhOfficialCount(), ImVec2(-1, Px(24)), progress);
     ImGui::Spacing();
@@ -183,7 +180,7 @@ static void PageOfficialAchievements() {
         const char* description = KhOfficialText(a, sSpanish ? 4 : 0, 1);
         if (!AchievementMatches(title, description, unlocked)) continue;
         char detail[120];
-        std::snprintf(detail, sizeof(detail), a->points == 1 ? T("%u punto · %s", "%u point · %s") : T("%u puntos · %s", "%u points · %s"), a->points,
+        std::snprintf(detail, sizeof(detail), "%s",
             onAccount ? T("Conseguido en tu cuenta", "Earned on your account") :
             game ? T("Conseguido", "Unlocked") : T("No conseguido", "Locked"));
         ImVec2 uv0, uv1;
@@ -220,13 +217,12 @@ static void PageSectionAchievements(int section, bool rebel = false) {
     if (rebel) ImGui::TextWrapped("%s", T("En modo rebelde: progreso separado de la lista normal y de CoM.",
         "In Rebel mode: progress is separate from the normal list and CoM."));
     ImGui::PopFont();
-    unsigned earned = 0, points = 0, total = 0;
+    unsigned earned = 0;
     for (int i = 0; i < s->count; ++i) {
-        total += s->set[i].points;
-        if (state.when[i]) { ++earned; points += s->set[i].points; }
+        if (state.when[i]) ++earned;
     }
     char progress[120];
-    std::snprintf(progress, sizeof(progress), T("%u / %d · %u / %u puntos", "%u / %d · %u / %u points"), earned, s->count, points, total);
+    std::snprintf(progress, sizeof(progress), T("%u de %d", "%u of %d"), earned, s->count);
     ImGui::Spacing();
     ImGui::ProgressBar((float)earned / s->count, ImVec2(-1, Px(24)), progress);
     ImGui::Spacing();
@@ -241,8 +237,7 @@ static void PageSectionAchievements(int section, bool rebel = false) {
         const char* description = KhOfficialText(a, lang, 1);
         if (!AchievementMatches(title, description, unlocked)) continue;
         char detail[120];
-        std::snprintf(detail, sizeof(detail), a->points == 1 ? T("%u punto · %s", "%u point · %s") : T("%u puntos · %s", "%u points · %s"),
-            a->points, unlocked ? T("Conseguido", "Unlocked") : T("No conseguido", "Locked"));
+        std::snprintf(detail, sizeof(detail), "%s", unlocked ? T("Conseguido", "Unlocked") : T("No conseguido", "Locked"));
         ImVec2 uv0, uv1;
         GLuint badge = OfficialAchievementBadge(s->cell + i, unlocked, &uv0, &uv1);
         if (table) ImGui::TableNextColumn();
