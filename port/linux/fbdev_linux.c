@@ -84,7 +84,8 @@ void PortFbStageTicks(uint64_t* draw, uint64_t* copy) {
  * The panel is retimed toward the GBA's 59.7275 Hz (KHCOM_KMS_HZ overrides the
  * target, 0 keeps the panel's own mode). Candidates trimming vertical blanking,
  * then horizontal blanking, then scaling the pixel clock are each measured by
- * timing real flips; KMS is kept only when the panel then measures 58.5..61.5 Hz.
+ * timing real flips and taken when it measures 58.5..61.5 Hz; else the panel's own
+ * mode is kept, and KMS with it unless it runs under 58.5 Hz.
  * Otherwise the original crtc is restored and /dev/fb0 is used as before.
  * A panel out of that range that lists a mode of its own inside it, with the same pixel clock, uses that one
  * (kms_listed.h).
@@ -618,12 +619,13 @@ static bool KmsStart(unsigned fbW, unsigned fbH, char* why, size_t whyLen) {
         return false;
     }
     const double hz = KmsRetime(target);
-    if (hz < KMS_MIN_HZ || hz > KMS_MAX_HZ) {
+    /* Any faster panel is flipped too, with the software pacer: a frame now and then stays one refresh more, which is
+       better than copying over the picture on screen. A slower one would lose frames. */
+    if (hz < KMS_MIN_HZ) {
         if (hz <= 0.0)
             SDL_snprintf(why, whyLen, "%s: modeset or page flips refused (%s)", card, strerror(errno));
         else
-            SDL_snprintf(why, whyLen, "%s: panel at %.3f Hz after retiming, outside %.1f..%.1f", card, hz, KMS_MIN_HZ,
-                         KMS_MAX_HZ);
+            SDL_snprintf(why, whyLen, "%s: panel at %.3f Hz after retiming, under %.1f", card, hz, KMS_MIN_HZ);
         KmsTeardown();
         return false;
     }
