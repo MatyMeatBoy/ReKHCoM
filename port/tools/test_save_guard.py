@@ -11,6 +11,30 @@ import test_save_bank_flush as flush
 ROOT = Path(__file__).resolve().parents[2]
 SOURCES = ['port/src/port_memory.c', 'port/android/native/port_memory_android.c']
 GOOD, OLD, NEW = b'\x11' * 65536, b'\x44' * 65536, b'\x33' * 65536
+BLOCKS = [(0x10, 0x40), (0x90, 0xF14), (0x1EC0, 0x418), (0x26F0, 0x418), (0x2F20, 0xF14), (0x4D48, 0xF14)]
+
+
+def game_save(value, blocks=range(6)):
+    """A save as src/save.c writes it: signature, checksum and data, twice."""
+    out = bytearray(b'\xff' * 65536)
+    for i in blocks:
+        at, size = BLOCKS[i]
+        block = bytearray(b'KHCOM_BACKUP_VER00000013' + bytes(2) + bytes([value]) * (size - 26))
+        total = sum(int.from_bytes(block[k:k + 2], 'little') for k in range(0, size, 2))
+        total = (total & 0xFFFF) + (total >> 16)
+        block[24:26] = (~(total + (total >> 16)) & 0xFFFF).to_bytes(2, 'little')
+        out[at:at + 2 * size] = block * 2
+    return bytes(out)
+
+
+def spoil(save, block, copies=2):
+    out = bytearray(save)
+    at, size = BLOCKS[block]
+    for copy in range(copies):
+        out[at + copy * size + 40] ^= 0x5A
+    return bytes(out)
+
+
 MAIN = r'''
 int main(int argc,char**argv) {
     (void)PortUiSaved;(void)PortRebelEditedSave;(void)PortUiNotice;(void)ChangeBank;(void)argc;
@@ -59,6 +83,32 @@ class SaveGuardTests(unittest.TestCase):
                         first, files = play(name + '-alone', damaged)
                         self.assertEqual(first, 0xFF)
                         self.assertEqual(files['kh_com.sav.damaged'], damaged, 'never written over')
+                now, before = game_save(7), game_save(9)
+                with self.subTest(source=path, case='whole file, spoiled inside'):
+                    rubbish = bytes(b ^ 0x5A for b in now)
+                    _, files = play('rubbish', rubbish, before)
+                    self.assertEqual(files['kh_com.sav.damaged'], rubbish)
+                    for at, size in BLOCKS:
+                        self.assertEqual(files['kh_com.sav.bak'][at:at + 2 * size], before[at:at + 2 * size])
+                    _, files = play('rubbish-look', rubbish, before, 'look')
+                    self.assertEqual(files['kh_com.sav.bak'], before)
+                    for block, (at, size) in enumerate(BLOCKS):
+                        bad = spoil(now, block)
+                        _, files = play(f'part{block}', bad, before, 'look')
+                        self.assertEqual(files['kh_com.sav'], now[:at] + before[at:at + 2 * size] + now[at + 2 * size:],
+                                         'only the damaged part goes back')
+                        self.assertEqual(files['kh_com.sav.damaged'], bad)
+                    zeroed = now[:0x10] + bytes(0x80) + now[0x90:]
+                    _, files = play('zero-header', zeroed, before, 'look')
+                    self.assertEqual(files['kh_com.sav'], now[:0x10] + before[0x10:0x90] + now[0x90:])
+                with self.subTest(source=path, case='nothing to mend'):
+                    erased = bytearray(now)
+                    erased[0x90:0x90 + 2 * 0xF14] = bytes(2 * 0xF14)  # a quick save already resumed: must not come back
+                    for name, save, bak in (('one-copy', spoil(now, 4, 1), before), ('erased', bytes(erased), before),
+                                            ('never', game_save(7, [0, 4]), before), ('no-bak', spoil(now, 4), None),
+                                            ('bad-bak', spoil(now, 4), spoil(before, 4))):
+                        _, files = play(name, save, bak, 'look')
+                        self.assertEqual(files, {'kh_com.sav': save, **({'kh_com.sav.bak': bak} if bak else {})}, name)
                 with self.subTest(source=path, case='healthy'):
                     first, files = play('healthy', GOOD)
                     self.assertEqual((first, files), (0x11, {'kh_com.sav': NEW, 'kh_com.sav.bak': GOOD}))

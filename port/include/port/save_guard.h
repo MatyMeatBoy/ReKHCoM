@@ -7,7 +7,9 @@
  *    the right name with no contents);
  *  - the save each session started from stays beside it as "<save>.bak";
  *  - a save that is empty, cut short or all zeros is not loaded as a blank card and then written over: it is kept as
- *    "<save>.damaged" and the ".bak" is loaded in its place.
+ *    "<save>.damaged" and the ".bak" is loaded in its place;
+ *  - a save of the right size with a part neither of whose two copies checks (the game would erase it, and the next
+ *    write would put the ruin over the ".bak") gets that part back from the ".bak", and is kept as ".damaged" too.
  *
  * Included after stdio.h and string.h by the files that own the SRAM (port_memory*.c); the tests include it as is.
  */
@@ -70,6 +72,55 @@ static int SaveGuardRead(const char* path, uint8_t* out) {
     return (n == GBA_SRAM_SIZE || n == GBA_SRAM_SIZE / 2) && i < n ? 1 : -1;
 }
 
+/* src/save.c's blocks (include/save.h), each kept twice in a row: the header, the quick save, Riku's and Sora's files. */
+static const struct { uint16_t at, size; } kSaveGuardBlocks[] = {
+    { 0x0010, 0x40 }, { 0x0090, 0xF14 }, { 0x1EC0, 0x418 }, { 0x26F0, 0x418 }, { 0x2F20, 0xF14 }, { 0x4D48, 0xF14 },
+};
+
+/* 1 one of the two copies checks (SaveVerifyBlock), 0 never written or erased, -1 neither copy can be read */
+static int SaveGuardBlock(const uint8_t* sram, int block) {
+    const uint8_t* p = sram + kSaveGuardBlocks[block].at;
+    int size = kSaveGuardBlocks[block].size, copy, i, blank = 1;
+
+    for (copy = 0; copy < 2; copy++, p += size) {
+        uint32_t sum = 0;
+        for (i = 0; i < size; i++) {
+            sum += (uint32_t)p[i] << (i & 1) * 8;
+            blank &= p[i] == 0 || p[i] == 0xFF;
+        }
+        sum = (sum & 0xFFFF) + (sum >> 16);
+        if (memcmp(p, "KHCOM_BACKUP_VER", 16) == 0 && ((sum + (sum >> 16)) & 0xFFFF) == 0xFFFF)
+            return 1;
+    }
+    return blank && block != 0 ? 0 : -1; /* the game never erases the header of a save that has one */
+}
+
+/* The parts of a whole file that cannot be read, back from the ".bak" that has them. How many came back. */
+static int SaveGuardMend(const char* path, uint8_t* sram) {
+    static uint8_t bak[GBA_SRAM_SIZE];
+    char side[MAX_PATH + 16];
+    int i, count = (int)(sizeof(kSaveGuardBlocks) / sizeof(kSaveGuardBlocks[0])), mended = 0;
+
+    for (i = 0; i < count && SaveGuardBlock(sram, i) >= 0; i++) {
+    }
+    if (i == count)
+        return 0;
+    snprintf(side, sizeof(side), "%s.bak", path);
+    if (SaveGuardRead(side, bak) <= 0)
+        return 0;
+    for (i = 0; i < count; i++)
+        mended += SaveGuardBlock(sram, i) < 0 && SaveGuardBlock(bak, i) > 0;
+    if (mended == 0)
+        return 0;
+    snprintf(side, sizeof(side), "%s.damaged", path);
+    (void)SaveGuardWrite(side, sram);
+    for (i = 0; i < count; i++)
+        if (SaveGuardBlock(sram, i) < 0 && SaveGuardBlock(bak, i) > 0)
+            memcpy(sram + kSaveGuardBlocks[i].at, bak + kSaveGuardBlocks[i].at, 2u * kSaveGuardBlocks[i].size);
+    (void)SaveGuardWrite(path, sram);
+    return mended;
+}
+
 static int SaveGuardLoad(const char* path, uint8_t* sram) {
     int state = SaveGuardRead(path, sram);
 
@@ -85,6 +136,12 @@ static int SaveGuardLoad(const char* path, uint8_t* sram) {
             memset(sram, 0xFF, GBA_SRAM_SIZE);
         sSaveGuardNotice = state ? 1 : 2;
         PortLog("Save: %s was damaged and is kept as .damaged; %s", path, state ? "loaded its .bak" : "no .bak to load");
+    } else if (state > 0) {
+        int mended = SaveGuardMend(path, sram);
+        if (mended) {
+            sSaveGuardNotice = 1;
+            PortLog("Save: %s had %d damaged parts, back from its .bak; the file as it was is kept as .damaged", path, mended);
+        }
     }
     sSaveGuardPending = state > 0;
     memcpy(sSaveGuardFirst, sram, GBA_SRAM_SIZE);

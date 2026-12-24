@@ -7,6 +7,8 @@
 - Achievements: three more RetroAchievements lists, each in its own section: Level 1 (40413), Re:Chain of Memories (19290) and Proud, level 1 (21479). The credits are in the README.
 - Darkside is whole at the right edge while standing, the wall of Parasite Cage no longer has a pillar cut in two, and Darkside's rocks and Oogie Boogie's knives are drawn up to the picture's edge.
 - The hardest difficulty has one name in French, German and Italian.
+- Save files: a save of the right size but spoiled inside gets the damaged part back from the `.bak`; before, the game erased it and the next save wrote over the good copy. The damaged file is kept as `.damaged`.
+- Title screen: the "Damaged save" sign no longer blanks the illustration between it and "SELECT OPTIONS".
 
 ## v3.0.1
 
