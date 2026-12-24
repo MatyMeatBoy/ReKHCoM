@@ -135,11 +135,14 @@ static int GroupOn(int group) {
     case 4: return gPortConfig.hdCards; /* the world select's worlds */
     case 5: return gPortConfig.hdCards; /* the menus' title banners, in Re:CoM's lettering */
     case 6: /* the menus' small cards: Re:CoM's picture in the window, the cartridge's frame; with the handheld's HUD
-               pack, the battle's stocked cards only (a deck's menus stay the cartridge's) */
+               pack, the battle's stocked cards only (a deck's menus stay the cartridge's, but see below) */
         if (gPortConfig.hdCards) return 1;
         if (HudPackCards()) {
             extern const char* PortHarnessModeName(void);
             const char* mode = PortHarnessModeName();
+            static int deck = -1; /* KHCOM_HD_DECK_CARDS=1: a deck's menus too (lost between v2.14 and v3.0.1) */
+            if (deck < 0) deck = SDL_getenv("KHCOM_HD_DECK_CARDS") != NULL;
+            if (deck) return 1;
             return mode && !SDL_strcmp(mode, "mode_battle");
         }
         return 0;

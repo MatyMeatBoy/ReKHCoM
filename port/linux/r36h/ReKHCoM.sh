@@ -56,6 +56,7 @@ export KHCOM_TALL_FIT="${KHCOM_TALL_FIT:-0}"
 export KHCOM_CONFIG="fullscreen=1;view_mode=4;aspect=5;zoom=4;battle_zoom=4;filter=0${KHCOM_CONFIG:+;$KHCOM_CONFIG}"
 
 export KHCOM_PPU_THREADS=4 KHCOM_PPU_INNER=1
+export KHCOM_HD_DECK_CARDS=1 # the deck's menus with the HD cards too
 export KHCOM_KMS_HZ=0 # never touch the panel clock: the game takes the panel's own mode nearest 60 Hz
 export KHCOM_KMS_TINT="${KHCOM_KMS_TINT-0.93,0.97,1}"
 export KHCOM_PPU_STATIC_MOSAIC=1 KHCOM_PPU_MOSAIC_MARGINS=1

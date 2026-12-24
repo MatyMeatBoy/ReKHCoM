@@ -3,6 +3,8 @@
 ## v3.1.1
 
 - Title screen: its HD pictures, the words of the language in use and their smaller copies are made before the game starts, not on the frame that first shows them (up to 80 ms on the R36H).
+- Handhelds with the HD HUD pack and its cards: the deck's menus show the HD cards again (`KHCOM_HD_DECK_CARDS=1`, on in the R36H's launcher); v3.0.1 had lost them.
+- NEW GAME and LOAD fade in with sharp letters from their first frame; for some frames they came up in the cartridge's.
 - Achievements: the names and descriptions of the four lists are translated into every language of the game, with its official names for characters and places. No points are shown anywhere, only how many are earned.
 - The achievement notice grows to show a long name or description whole; it was cut after two lines.
 - The French "oe" letter ("Sans-coeur") no longer shows as "?".
