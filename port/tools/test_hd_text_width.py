@@ -17,6 +17,7 @@ unit=r'''#include <assert.h>
 #include <stdio.h>
 #define SDL_max(a,b) ((a)>(b)?(a):(b))
 #define SDL_ceilf ceilf
+#define UI_ICON 0x2000000
 typedef struct SDL_Renderer SDL_Renderer;
 static uint32_t canvas, other, *sFb, *sHdUiFrame;
 static SDL_Renderer* sHdUiRenderer;
@@ -26,7 +27,7 @@ static int GlyphWidth(int c){(void)c;return 6;}
 float PortHdTextUiAdvance(SDL_Renderer* r,int c,float s){(void)r;(void)c;return hdPixels*s;}
 int PortHdTextUiInk(SDL_Renderer* r,int c,float s,int* l){(void)r;(void)c;*l=0;return (int)((hdPixels-1)*s);}
 '''
-unit+=function('static float CodeAdvance(')+function('static int TextWidth(')+function('int PortUiTextWidth(')
+unit+=function('static float CodeAdvance(')+function('static int HdLetters(')+function('static int StretchWidth(')+function('static int TextWidth(')+function('int PortUiTextWidth(')
 unit+=r'''
 int main(void){
  const char* t="OPCIONES";

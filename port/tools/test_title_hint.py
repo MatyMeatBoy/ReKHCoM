@@ -42,6 +42,7 @@ class TitleHint(unittest.TestCase):
    names[entry.name]=value;value+=1
   labels=self.ui.split('sLabels[ITEM_COUNT][LANG_COUNT] = ',1)[1].split('\n};',1)[0]+'\n};'
   labels=re.sub(r'/\*.*?\*/','',labels,flags=re.S)
+  for macro,value in re.findall(r'^#define (B_\w+) ("[^"\n]*")',self.ui,re.M):labels=re.sub(r'\b'+macro+r'\b',lambda _:value,labels)
   rows=c_parser.CParser().parse('const char* labels[999][6] = '+labels).ext[0].init.exprs
   self.assertEqual(len(rows),names['ITEM_COUNT'])
   self.assertTrue(all(len(row.exprs)==6 for row in rows))
