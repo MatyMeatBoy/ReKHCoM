@@ -86,6 +86,8 @@ void PortFbStageTicks(uint64_t* draw, uint64_t* copy) {
  * then horizontal blanking, then scaling the pixel clock are each measured by
  * timing real flips; KMS is kept only when the panel then measures 58.5..61.5 Hz.
  * Otherwise the original crtc is restored and /dev/fb0 is used as before.
+ * A panel out of that range that lists a mode of its own inside it, with the same pixel clock, uses that one
+ * (kms_listed.h).
  *
  * When the measured rate is within 0.15% of 59.7275 Hz (what the audio drift
  * correction absorbs) the panel paces the game: a present that finds a frame in
@@ -113,7 +115,8 @@ void PortFbStageTicks(uint64_t* draw, uint64_t* copy) {
 #define KMS_MIN_HZ 58.5
 #define KMS_MAX_HZ 61.5
 #define KMS_PACE_TOLERANCE 0.0015 /* relative distance from 59.7275 Hz the audio rate control absorbs */
-enum { KMS_BUFFERS = 3, KMS_NONE = -1, KMS_WAIT_MS = 100 };
+enum { KMS_BUFFERS = 3, KMS_NONE = -1, KMS_WAIT_MS = 100, KMS_GAMMA = 1024 };
+#include "kms_listed.h"
 
 typedef struct {
     uint32_t handle, fbId, pitch;
@@ -127,6 +130,8 @@ static struct {
     uint32_t crtcId, connectorId;
     struct drm_mode_crtc original;   /* the crtc as found: restored on exit */
     struct drm_mode_modeinfo mode;   /* the mode in use (maybe retimed) */
+    unsigned gammaSize;              /* 0: the colour tables are as found */
+    uint16_t gamma[3][KMS_GAMMA];    /* the tables as found */
     KmsBuffer buf[KMS_BUFFERS];
     int scanout;                     /* buffer the panel shows */
     int inflight;                    /* buffer a requested flip will show */
@@ -441,6 +446,13 @@ static bool KmsFindOutput(char* why, size_t whyLen, char* card, size_t cardLen) 
                 }
             if (sKms.original.mode_valid)
                 sKms.mode = sKms.original.mode; /* what the panel shows now */
+            const int pick = KmsPickListed(&sKms.mode, modes, (int)modeCount, KMS_TARGET_HZ, KMS_MIN_HZ, KMS_MAX_HZ);
+            if (pick >= 0) {
+                PortLog("kms: panel at %.3f Hz: its own %.3f Hz mode while playing",
+                        KmsModeHz(sKms.mode.clock, sKms.mode.htotal, sKms.mode.vtotal),
+                        KmsModeHz(modes[pick].clock, modes[pick].htotal, modes[pick].vtotal));
+                sKms.mode = modes[pick];
+            }
             return true;
         }
         SDL_snprintf(why, whyLen, "%s: no connected output with a crtc", card);
@@ -486,9 +498,47 @@ static bool KmsCreateBuffers(void) {
     return true;
 }
 
+static int KmsGammaIoctl(unsigned long request, uint16_t table[3][KMS_GAMMA]) {
+    struct drm_mode_crtc_lut lut = { .crtc_id = sKms.crtcId, .gamma_size = sKms.gammaSize,
+                                     .red = (uint64_t)(uintptr_t)table[0], .green = (uint64_t)(uintptr_t)table[1],
+                                     .blue = (uint64_t)(uintptr_t)table[2] };
+    return ioctl(sKms.fd, request, &lut);
+}
+
+/* KHCOM_KMS_TINT=red,green,blue (0.5..1): the panel's white point through the crtc's colour tables, at no cost per
+   frame; the tables found are put back on exit. */
+static void KmsTint(void) {
+    static uint16_t table[3][KMS_GAMMA];
+    const char* text = SDL_getenv("KHCOM_KMS_TINT");
+    float tint[3];
+    if (!text || SDL_sscanf(text, "%f,%f,%f", &tint[0], &tint[1], &tint[2]) != 3)
+        return;
+    const unsigned size = sKms.original.gamma_size;
+    if (size < 2 || size > KMS_GAMMA) {
+        PortLog("kms: tint not available (gamma table %u)", size);
+        return;
+    }
+    sKms.gammaSize = size;
+    if (KmsGammaIoctl(DRM_IOCTL_MODE_GETGAMMA, sKms.gamma) != 0 || !sKms.gamma[0][size - 1])
+        for (int c = 0; c < 3; c++) /* nothing kept yet: the plain ramp */
+            for (unsigned i = 0; i < size; i++)
+                sKms.gamma[c][i] = (uint16_t)(i * 65535u / (size - 1));
+    for (int c = 0; c < 3; c++)
+        for (unsigned i = 0; i < size; i++)
+            table[c][i] = (uint16_t)(sKms.gamma[c][i] * SDL_clamp(tint[c], 0.5f, 1.0f));
+    const int ok = KmsGammaIoctl(DRM_IOCTL_MODE_SETGAMMA, table) == 0;
+    PortLog("kms: tint %.3f,%.3f,%.3f %s (gamma table %u)", tint[0], tint[1], tint[2], ok ? "set" : strerror(errno), size);
+    if (!ok)
+        sKms.gammaSize = 0;
+}
+
 /* Async-signal-safe: puts back the crtc as it was found (crash handler, exit). */
 void PortFbKmsRestoreFromSignal(void) {
-    if (sKms.fd < 0 || !sKms.original.mode_valid || !sKms.original.fb_id)
+    if (sKms.fd < 0)
+        return;
+    if (sKms.gammaSize)
+        (void)KmsGammaIoctl(DRM_IOCTL_MODE_SETGAMMA, sKms.gamma);
+    if (!sKms.original.mode_valid || !sKms.original.fb_id)
         return;
     struct drm_mode_crtc back = sKms.original;
     back.set_connectors_ptr = (uint64_t)(uintptr_t)&sKms.connectorId;
@@ -597,6 +647,7 @@ static bool KmsStart(unsigned fbW, unsigned fbH, char* why, size_t whyLen) {
         return false;
     }
     sKms.on = true;
+    KmsTint();
     atexit(KmsExitHook);
     return true;
 }
@@ -2219,14 +2270,70 @@ int PortFbStillCompare(SDL_Renderer* renderer, int slot, const int* skip) {
     return differ;
 }
 
+/* KHCOM_TEAR_LOG=1: which line the panel was reading when each copy into the picture it shows began and ended. A copy
+   the panel crosses is a torn frame; page flips never copy into the shown buffer.
+   KHCOM_TEAR_BARS=1: moving vertical bars over the picture, to see it. */
+static struct { int fd, tried; unsigned long frames, torn, shownWrites; int first, last; } sTear = { .fd = -1 };
+static int TearLine(void) {
+#ifdef KHCOM_KMS_BUILD
+    if (!sTear.tried) {
+        sTear.tried = 1;
+        sTear.fd = sKms.on ? sKms.fd : open("/dev/dri/card0", O_RDWR | O_CLOEXEC);
+    }
+    union drm_wait_vblank v = { .request = { .type = _DRM_VBLANK_RELATIVE, .sequence = 0 } };
+    static uint64_t before;
+    static double period = 1e9 / 77.378;
+    if (sTear.fd < 0 || ioctl(sTear.fd, DRM_IOCTL_WAIT_VBLANK, &v) != 0)
+        return -1;
+    const uint64_t at = (uint64_t)v.reply.tval_sec * 1000000000ull + (uint64_t)v.reply.tval_usec * 1000ull;
+    static unsigned sequence;
+    if (before && v.reply.sequence > sequence && v.reply.sequence - sequence < 4)
+        period = (double)(at - before) / (v.reply.sequence - sequence);
+    before = at;
+    sequence = v.reply.sequence;
+    return (int)((double)(KmsClockNs() - at) / period * 1000.0); /* thousandths of a refresh, from the blanking on */
+#else
+    return -1;
+#endif
+}
+static bool TearLog(void) {
+    static int on = -1;
+    if (on < 0) on = SDL_getenv("KHCOM_TEAR_LOG") != NULL;
+    return on != 0;
+}
+static void TearCopy(int begin, int end, bool shown) {
+    if (!TearLog()) return;
+    sTear.frames++;
+    sTear.shownWrites += shown;
+    /* the copy runs down the picture as the panel does: whole only if it stays ahead of it from the first line on */
+    if (shown && (begin > 60 || end < begin || end > 900)) sTear.torn++;
+    if (sTear.frames % 300 == 0)
+        PortLog("tear: %lu copies, %lu into the shown picture, %lu cut by the panel; last from %d to %d thousandths",
+                sTear.frames, sTear.shownWrites, sTear.torn, begin, end);
+}
+static void TearBars(SDL_Renderer* renderer) {
+    static int on = -1, step;
+    if (on < 0) on = SDL_getenv("KHCOM_TEAR_BARS") != NULL;
+    if (!on || !sRenderSurface) return;
+    PortFbWaitCopy();
+    if (!SDL_FlushRenderer(renderer)) return;
+    step = (step + 8) % 160;
+    for (int x = step - 160; x < sRenderSurface->w; x += 160) {
+        const SDL_Rect bar = { x, 0, 40, sRenderSurface->h };
+        SDL_FillSurfaceRect(sRenderSurface, &bar, 0xFFFFFFFF);
+    }
+}
+
 /* Copies the renderer's frame to the framebuffer (call before presenting). */
 void PortFbPresent(SDL_Renderer* renderer) {
     sDrawTicks = sCopyTicks = 0;
     if (!sFb)
         return;
+    TearBars(renderer);
 #ifdef KHCOM_KMS_BUILD
     if (sKms.on) {
         KmsPresent(renderer);
+        TearCopy(0, 0, false);
         return;
     }
 #endif
@@ -2235,7 +2342,7 @@ void PortFbPresent(SDL_Renderer* renderer) {
         PortFbWaitCopy();
         if (SDL_FlushRenderer(renderer)) {
             uint64_t ready = sProfileFb ? SDL_GetPerformanceCounter() : 0;
-            if (sAsyncFbRequested && sRenderSurface->format == FbFormat() &&
+            if (sAsyncFbRequested && !TearLog() && sRenderSurface->format == FbFormat() &&
                 sRenderSurface->w == (int)sVar.xres && sRenderSurface->h == (int)sVar.yres &&
                 !SDL_MUSTLOCK(sRenderSurface) && StartFbCopyWorker()) {
                 sAsyncFbJob.destination = sFb + sFbOffset;
@@ -2249,7 +2356,11 @@ void PortFbPresent(SDL_Renderer* renderer) {
                     sDrawTicks = ready - start;
                 return;
             }
-            WriteFrame(sRenderSurface);
+            {
+                const int from = TearLog() ? TearLine() : 0;
+                WriteFrame(sRenderSurface);
+                if (TearLog()) TearCopy(from, TearLine(), true);
+            }
             if (sProfileFb) {
                 sDrawTicks = ready - start;
                 sCopyTicks = SDL_GetPerformanceCounter() - ready;
