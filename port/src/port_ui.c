@@ -3789,17 +3789,19 @@ static void MenuButton(int x, int y, const char* text, int key) {
 }
 
 /* Match the title's PULSA START sign: uppercase text, eight native pixels
-   after the eleven-pixel indicator, and the same six-pixel edge inset. */
+   after the eleven-pixel indicator, six pixels in from the edge; its plate
+   and line carry on to the picture's right edge, as that sign's bar does. */
 static void DrawTitleHint(int l) {
     const char* text = sTitleHint[l];
     int w = TextWidth(text) + 23;
     int x = gPortScreen.originX + GBA_SCREEN_W - 6 - w;
     int y = gPortScreen.originY + 6;
-    Shade(x - 3, y - 2, w + 6, 14, MENU_PAPER, 224);
+    const int toEdge = SDL_max(gPortScreen.width - x, w);
+    Shade(x - 3, y - 2, toEdge + 3, 14, MENU_PAPER, 224);
     /* The HD lamp is eleven rows high. Share its bottom row with the
        underline, as Press Start does; move the ink with that baseline so
        its existing one-row clearance stays intact. GBA keeps its geometry. */
-    MenuBarBase(x, y, w, 1, PortHdWordsOn() ? 11 : 10);
+    MenuBarBase(x, y, toEdge, 1, PortHdWordsOn() ? 11 : 10);
     DrawText(text, x + 19, y - (PortHdWordsOn() ? 0 : 1), MENU_INK, MENU_EDGE);
 }
 

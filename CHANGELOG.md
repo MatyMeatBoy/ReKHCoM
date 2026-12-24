@@ -4,6 +4,7 @@
 
 - R36H: the screen is given back to the console's menu on every way out, also while the game is starting, when the terminal closes or after a crash in any thread; no picture change is left halfway.
 - Title screen on handhelds: the poster's copies are ready before the game starts, large copies during the intro's zoom are made on another thread, and its fade from white is drawn faster.
+- Title screen: the plate and line of "SELECT OPTIONS" reach the right edge of the picture, in every language and width.
 
 ## v3.1.1
 
