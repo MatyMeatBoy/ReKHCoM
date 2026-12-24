@@ -14,6 +14,7 @@
 #include <fcntl.h>
 #include <limits.h>
 #include <linux/fb.h>
+#include <signal.h>
 #include <stdint.h>
 #include <string.h>
 #include <sys/ioctl.h>
@@ -538,18 +539,44 @@ static void KmsTint(void) {
         sKms.gammaSize = 0;
 }
 
-/* Async-signal-safe: puts back the crtc as it was found (crash handler, exit). */
-void PortFbKmsRestoreFromSignal(void) {
+/* Async-signal-safe: puts back the crtc as it was found (quit, exit, crash handler). True when the panel shows it.
+ * Never with a page flip under way, nor with a signal able to cut the modeset short: on the R36H's 5.10 kernel that
+ * seems to drop a reference of the menu's own buffer, and the next user of the panel hangs until a reboot. */
+static bool KmsGiveBack(void) {
     if (sKms.fd < 0)
-        return;
+        return true;
+    sigset_t all, before;
+    sigfillset(&all);
+    const bool masked = pthread_sigmask(SIG_SETMASK, &all, &before) == 0;
+    const uint64_t deadline = KmsClockNs() + 500000000ull;
+    const struct timespec nap = { 0, 2000000 };
+    sKms.ready = KMS_NONE;
+    while (sKms.inflight != KMS_NONE && KmsClockNs() < deadline) {
+        uint64_t when = 0;
+        if (SDL_GetAtomicInt(&sKms.run)) /* the flip thread reads the completion */
+            nanosleep(&nap, NULL);
+        else if (KmsReadFlips(20, &when) > 0)
+            sKms.inflight = KMS_NONE;
+    }
     if (sKms.gammaSize)
         (void)KmsGammaIoctl(DRM_IOCTL_MODE_SETGAMMA, sKms.gamma);
-    if (!sKms.original.mode_valid || !sKms.original.fb_id)
-        return;
-    struct drm_mode_crtc back = sKms.original;
-    back.set_connectors_ptr = (uint64_t)(uintptr_t)&sKms.connectorId;
-    back.count_connectors = 1;
-    (void)ioctl(sKms.fd, DRM_IOCTL_MODE_SETCRTC, &back);
+    bool shown = true;
+    if (sKms.original.mode_valid && sKms.original.fb_id) {
+        struct drm_mode_crtc back = sKms.original, now = { .crtc_id = sKms.crtcId };
+        back.set_connectors_ptr = (uint64_t)(uintptr_t)&sKms.connectorId;
+        back.count_connectors = 1;
+        shown = KmsIoctl(DRM_IOCTL_MODE_SETCRTC, &back) == 0 && KmsIoctl(DRM_IOCTL_MODE_GETCRTC, &now) == 0 &&
+                now.fb_id == sKms.original.fb_id;
+        const struct timespec settle = { 0, 40000000 }; /* two refreshes before our buffers go */
+        nanosleep(&settle, NULL);
+    }
+    if (masked)
+        (void)pthread_sigmask(SIG_SETMASK, &before, NULL);
+    return shown;
+}
+
+void PortFbKmsRestoreFromSignal(void) {
+    (void)KmsGiveBack();
 }
 
 static void KmsExitHook(void) {
@@ -559,7 +586,8 @@ static void KmsExitHook(void) {
 
 /* Restores the crtc and frees everything (closing the card frees the buffers). */
 static void KmsTeardown(void) {
-    PortFbKmsRestoreFromSignal();
+    const bool shown = KmsGiveBack();
+    PortLog("kms: screen given back: %s", shown ? "yes" : "NO");
     for (int i = 0; i < KMS_BUFFERS; i++) {
         if (sKms.buf[i].pixels)
             munmap(sKms.buf[i].pixels, (size_t)sKms.buf[i].size);
@@ -662,7 +690,10 @@ static bool KmsStart(unsigned fbW, unsigned fbH, char* why, size_t whyLen) {
 static void KmsStop(void) {
     if (!sKms.on)
         return;
+    SDL_LockMutex(sKms.lock);
+    sKms.ready = KMS_NONE; /* no new flip while leaving: KmsGiveBack waits for the one under way */
     SDL_SetAtomicInt(&sKms.run, 0);
+    SDL_UnlockMutex(sKms.lock);
     SDL_WaitThread(sKms.worker, NULL);
     sKms.worker = NULL;
     PortLog("kms: %lu presents, %lu flips, %lu frames replaced unseen, %lu refreshes repeated a frame, %lu lost flips",

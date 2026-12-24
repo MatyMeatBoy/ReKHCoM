@@ -109,6 +109,12 @@ export KHCOM_GA36_ALLMAP_SCALE="${KHCOM_GA36_ALLMAP_SCALE:-2}"
 export KHCOM_PPU_NEON_NARROW_COMPOSE=1
 
 # R36H 5.10: si KMS no arranca, el respaldo fbdev necesita fb0 conectado al panel tras EmulationStation
+# Con el nucleo marcado por un fallo (bits 128 y 512) esa llamada se queda colgada hasta reiniciar: ni se hace ni se abre.
+read -r tainted < /proc/sys/kernel/tainted 2>/dev/null || tainted=0
+if [ $((tainted & 640)) != 0 ]; then
+    echo "ReKHCoM: the console's kernel reported a fault ($tainted): restart the console before playing." >&2
+    exit 3
+fi
 if [ "$(cat /sys/class/graphics/fb0/name 2>/dev/null)" = rockchipdrmfb ]; then
     python3 -c 'import fcntl, os; fd = os.open("/dev/fb0", os.O_RDWR); fcntl.ioctl(fd, 0x4611, 0)' 2>/dev/null || :
 fi
