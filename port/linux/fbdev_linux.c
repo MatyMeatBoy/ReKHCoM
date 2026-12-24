@@ -819,7 +819,10 @@ int PortFbKmsTakePresent(uint64_t* waitTicks) {
 /* The display handed back as it was found (Quit, before SDL_Quit). */
 void PortFbShutdown(void) {
 #ifdef KHCOM_KMS_BUILD
-    KmsStop();
+    if (sKms.on) {
+        KmsStop();
+        sFb = NULL; /* it was a KMS buffer: nothing is drawn any more */
+    }
 #endif
 }
 

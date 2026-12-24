@@ -5532,7 +5532,8 @@ int main(int argc, char** argv) {
     const bool sdlReady = PortSdlInit(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_EVENTS, PortLog);
 #endif
 #if defined(PORT_LINUX) && defined(__arm__)
-    PortQuitSignalsHold(0);
+    if (sdlReady)
+        PortQuitSignalsHold(0); /* else PortFatal leaves by exit, with the screen given back */
 #endif
     if (!sdlReady)
         PortFatal("SDL_Init failed: %s", SDL_GetError());

@@ -74,9 +74,9 @@ void PortFbKmsRestoreFromSignal(void);
 /* The screen first: writing the log may block for good (a crash inside malloc or stdio), and a process that never
  * ends keeps the panel. The log then has three seconds. */
 static void CrashSignal(int sig) {
-    static volatile sig_atomic_t entered;
-    if (entered++) { /* a crash while leaving, or another thread's: the first one finishes */
-        sleep(2);
+    static int entered;
+    if (__atomic_fetch_add(&entered, 1, __ATOMIC_SEQ_CST)) { /* a crash while leaving, or another thread's: the first one finishes */
+        sleep(4);
         _exit(128 + sig);
     }
     PortFbKmsRestoreFromSignal();

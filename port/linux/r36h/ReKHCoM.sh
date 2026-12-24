@@ -137,8 +137,8 @@ stop_game() {
         kill -TERM "$game_pid" 2>/dev/null
         # it gives the screen back and leaves in under a second; forced only if it hangs
         i=0
-        while [ $i -lt 30 ] && kill -0 "$game_pid" 2>/dev/null; do sleep 0.5; i=$((i + 1)); done
-        [ $i -lt 30 ] || kill -KILL "$game_pid" 2>/dev/null
+        while [ $i -lt 60 ] && kill -0 "$game_pid" 2>/dev/null; do sleep 0.5; i=$((i + 1)); done
+        [ $i -lt 60 ] || kill -KILL "$game_pid" 2>/dev/null
         wait "$game_pid" 2>/dev/null
     fi
     exit "$1"
