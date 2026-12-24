@@ -1,7 +1,8 @@
 # Changelog
 
-## v3.1.1 (in progress)
+## v3.1.1
 
+- Title screen: its HD pictures, the words of the language in use and their smaller copies are made before the game starts, not on the frame that first shows them (up to 80 ms on the R36H).
 - Achievements: the names and descriptions of the four lists are translated into every language of the game, with its official names for characters and places. No points are shown anywhere, only how many are earned.
 - The achievement notice grows to show a long name or description whole; it was cut after two lines.
 - The French "oe" letter ("Sans-coeur") no longer shows as "?".

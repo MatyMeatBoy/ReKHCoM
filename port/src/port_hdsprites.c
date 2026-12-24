@@ -57,6 +57,7 @@ typedef struct HdSpriteState {
     uint32_t lastUsed;
     size_t bytes;
     int textureH;
+    uint8_t pinned; /* its bytes are in sPinnedBytes */
     uint8_t present; /* 0 not looked up yet, 1 missing, 2 on disk */
     unsigned char* cpu; /* handhelds: the picture's RGBA, drawn by PortFbRasterQuad (CpuPic below) */
     int cpuW, cpuH;
@@ -86,6 +87,7 @@ typedef struct HdSpriteState {
 
 static HdSpriteState sState[HD_SPRITE_COUNT];
 static size_t sBytes;
+static size_t sPinnedBytes; /* the title's, made before the game starts: outside the budget, never evicted */
 static SDL_Renderer* sRenderer;
 
 typedef struct HdSpriteDraw {
@@ -591,7 +593,9 @@ static void Unload(int i) {
     if (sState[i].image) SDL_DestroyTexture(sState[i].image);
     if (sState[i].white) SDL_DestroyTexture(sState[i].white);
     sState[i].image = sState[i].white = NULL;
-    sBytes -= sState[i].bytes;
+    if (sState[i].pinned) sPinnedBytes -= sState[i].bytes;
+    else sBytes -= sState[i].bytes;
+    sState[i].pinned = 0;
     sState[i].bytes = 0;
 }
 
@@ -667,7 +671,7 @@ static int Load(int i) {
     while (sBytes > budget - need) {
         int victim = -1;
         for (k = 0; k < HD_SPRITE_COUNT; k++)
-            if (sState[k].image && sState[k].lastUsed != PortFrameCount() &&
+            if (sState[k].image && !sState[k].pinned && sState[k].lastUsed != PortFrameCount() &&
                 (victim < 0 || sState[k].lastUsed < sState[victim].lastUsed))
                 victim = k;
         if (victim < 0) {
@@ -816,19 +820,62 @@ int PortHdTitleArtReady(float* aspect) {
 
 /* Keep first-open decoding/upload outside a live menu frame. Shared menu
    and title assets use the existing bounded cache; cards stay on demand. */
+/* The title's own memory. Within the budget they pushed each other out, or were pushed out by the battle's pictures,
+   which load before the title shows: the words then came up in the cartridge's letters. */
+#ifdef PORT_GBA_RELOC
+#define HD_PINNED_MAX 0
+#else
+#define HD_PINNED_MAX (64u * 1024 * 1024)
+#endif
+#if defined(PORT_LINUX) && __STDC_HOSTED__
+static void CpuHalves(HdSpriteState* st);
+#endif
+/* One picture ready before the game starts, outside the limit of one a frame (that is for a running game). */
+static void WarmSprite(int i) {
+    if (sPinnedBytes >= HD_PINNED_MAX || sState[i].pinned) return;
+    sLoadFrame = PortFrameCount() - 1;
+    if (!SpriteReady(i)) return;
+    if (sState[i].bytes <= HD_PINNED_MAX - sPinnedBytes) {
+        sState[i].pinned = 1;
+        sBytes -= sState[i].bytes;
+        sPinnedBytes += sState[i].bytes;
+    }
+#if defined(PORT_LINUX) && __STDC_HOSTED__
+    CpuHalves(&sState[i]);
+#endif
+}
+
+/* The title's words in the language in use: the others are never drawn. */
+static int WarmWord(const char* name) {
+#ifdef VERSION_EU
+    static const char* const kLang[] = { "English", "French", "German", "Italian", "Spanish" };
+    int k;
+    for (k = 0; k < 5; k++)
+        if (SDL_strstr(name, kLang[k])) return k + 1 == gPortConfig.gameLanguage;
+#endif
+    (void)name;
+    return 1;
+}
+
 void PortHdMenuAssetsWarm(SDL_Renderer* renderer) {
     int i;
     if (!PortHdWordsOn() || !renderer) return;
     sRenderer = renderer;
     MenuLightReady(renderer);
+    for (i = 0; i < HD_SPRITE_COUNT; i++)
+        if (kHdSprites[i].group == 7 && WarmWord(kHdSprites[i].name)) WarmSprite(i);
     if (!gPortConfig.hdTitle) return; /* HD text alone: the poster and the logo stay the cartridge's */
     PortHdTitleArtReady(NULL);
     /* Skipping the title's intro exposes its logo parts together. Decode
        that fixed imported set before game audio starts, through the normal
        bounded cache/readiness path. Cards and menu words remain on demand. */
     for (i = 0; i < HD_SPRITE_COUNT; i++)
-        if (kHdSprites[i].group == 2 && !SDL_strncmp(kHdSprites[i].name, "gTitleLogo", 10))
-            (void)SpriteReady(i);
+        if (kHdSprites[i].group == 2 && !SDL_strncmp(kHdSprites[i].name, "gTitleLogo", 10)) WarmSprite(i);
+#if defined(PORT_LINUX) && __STDC_HOSTED__
+    CpuHalves(&sArtCpu);
+#endif
+    PortLog("HD title: %u KB of pictures made before the game", (unsigned)(sPinnedBytes >> 10));
+    sLoadFrame = PortFrameCount() - 1;
 }
 
 /* The illustration in a w x h box at x, y (the Options panel's picture): as tall as the box, its right side kept. */
@@ -1181,6 +1228,24 @@ static int SDLCALL FitJob(void* data) {
     return 0;
 }
 
+static int CpuHalf(HdSpriteState* st, int k, const unsigned char* base, int bw, int bh) {
+    const int hw = bw / 2, hh = bh / 2;
+    if (st->half[k]) return 1;
+    if (hw < 1 || hh < 1 || !(st->half[k] = (unsigned char*)SDL_malloc((size_t)hw * hh * 4))) return 0;
+    BoxScale(base, bw, bh, st->half[k], hw, hh);
+    st->halfW[k] = hw; st->halfH[k] = hh;
+    return 1;
+}
+
+/* Every halving, before the game starts: the first frame that drew the title's poster small made them (30 ms). */
+static void CpuHalves(HdSpriteState* st) {
+    const unsigned char* base = st->cpu;
+    int bw = st->cpuW, bh = st->cpuH, k;
+    for (k = 0; base && k < 4 && CpuHalf(st, k, base, bw, bh); k++) {
+        base = st->half[k]; bw = st->halfW[k]; bh = st->halfH[k];
+    }
+}
+
 static const unsigned char* CpuFit(HdSpriteState* st, int dw, int dh, int* w, int* h, int exact) {
     const unsigned char* base = st->cpu;
     int bw = st->cpuW, bh = st->cpuH, k;
@@ -1206,12 +1271,7 @@ static const unsigned char* CpuFit(HdSpriteState* st, int dw, int dh, int* w, in
         return st->fit;
     }
     for (k = 0; k < 4 && bw / 2 >= dw && bh / 2 >= dh; k++) {
-        if (!st->half[k]) {
-            const int hw = bw / 2, hh = bh / 2;
-            if (!(st->half[k] = (unsigned char*)SDL_malloc((size_t)hw * hh * 4))) break;
-            BoxScale(base, bw, bh, st->half[k], hw, hh);
-            st->halfW[k] = hw; st->halfH[k] = hh;
-        }
+        if (!CpuHalf(st, k, base, bw, bh)) break;
         base = st->half[k]; bw = st->halfW[k]; bh = st->halfH[k];
     }
     if (kSyncFit < 0) kSyncFit = SDL_getenv("KHCOM_HD_FIT_SYNC") != NULL;
@@ -1233,11 +1293,13 @@ static const unsigned char* CpuFit(HdSpriteState* st, int dw, int dh, int* w, in
         SDL_free(st->fit);
         if (!(st->fit = (unsigned char*)SDL_malloc((size_t)dw * dh * 4))) { st->fitW = st->fitH = 0; return NULL; }
     }
+    const uint64_t fitStart = SDL_GetPerformanceCounter();
     BoxScale(base, bw, bh, st->fit, dw, dh);
     static int fitLog = -1;
     if (fitLog < 0) fitLog = SDL_getenv("KHCOM_HD_FIT_LOG") != NULL;
     if (fitLog)
-        PortLog("probe fit f=%u %dx%d from %dx%d (picture %dx%d)", PortFrameCount(), dw, dh, bw, bh, st->cpuW, st->cpuH);
+        PortLog("probe fit f=%u %dx%d from %dx%d (picture %dx%d) %.1f ms", PortFrameCount(), dw, dh, bw, bh, st->cpuW, st->cpuH,
+                (SDL_GetPerformanceCounter() - fitStart) * 1000.0 / SDL_GetPerformanceFrequency());
     st->fitW = dw; st->fitH = dh;
     *w = dw; *h = dh;
     return st->fit;
