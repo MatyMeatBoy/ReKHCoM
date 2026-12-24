@@ -7,6 +7,9 @@
  * is copied to the Linux framebuffer here. Audio (ALSA) and the built-in
  * controls (evdev) still go through SDL.
  */
+/* The panel's buffers are mapped at offsets above 4 GB on a 64-bit kernel: with a 32-bit off_t mmap refuses them
+   (EINVAL) and the game falls back to copying over the picture on screen. */
+#define _FILE_OFFSET_BITS 64
 #include <SDL3/SDL.h>
 #include <fcntl.h>
 #include <limits.h>
@@ -462,6 +465,8 @@ static bool KmsFindOutput(char* why, size_t whyLen, char* card, size_t cardLen) 
     }
     return false;
 }
+
+_Static_assert(sizeof(off_t) == 8, "KMS buffers need a 64-bit off_t");
 
 static bool KmsCreateBuffers(void) {
     for (int i = 0; i < KMS_BUFFERS; i++) {
