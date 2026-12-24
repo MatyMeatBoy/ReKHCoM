@@ -46,8 +46,11 @@ static void TestDecodeFree(void*p){if(p==decodePointer){decodedBytes=0;decodePoi
 #define SDL_BLENDMODE_BLEND 0
 typedef int SDL_Texture; typedef int SDL_Surface; typedef int SDL_ScaleMode;
 typedef struct { int group; const char*name; int padL,w,padR,padT,h,padB; const void*tiles; const void*frame; int x0,y0; } HdSpriteDef; static HdSpriteDef kHdSprites[3]={{.name="test",.w=16,.h=16}};
-static struct {SDL_Texture *image,*white;uint32_t lastUsed;size_t bytes;int textureH,present;} sState[3];
-static size_t sBytes; static void*sRenderer;
+static struct {SDL_Texture *image,*white;uint32_t lastUsed;size_t bytes;int textureH,present;uint8_t pinned;} sState[3];
+static size_t sBytes,sPinnedBytes; static void*sRenderer;
+static unsigned char*sGivenPx;static int sGivenW,sGivenH;
+#define CpuFree(s) ((void)(s))
+static size_t SDL_strlcpy(char*d,const char*s,size_t n){return (size_t)snprintf(d,n,"%s",s);}
 static int width,height,decodedW,decodedH,infoOK,decodeOK,decodes,creates,destroys,failTexture,surfaces,failSurface;
 static char* SpritePath(char*f,size_t n,const char*name){snprintf(f,n,"%s",name);return f;}
 static void* TitleWordAsset(const char*n,size_t*z){*z=1;return malloc(1);}
@@ -68,7 +71,7 @@ static void SDL_SetTextureScaleMode(SDL_Texture*t,int m){}
 static int PortSmoothScaleMode(void){return 0;}
 '''
 cases = r'''
-static void reset(void){for(int i=0;i<3;i++)Unload(i);assert(!decodedBytes&&!decodePointer);memset(sState,0,sizeof(sState));sBytes=0;width=height=decodedW=decodedH=16;infoOK=decodeOK=1;decodes=creates=destroys=failTexture=failDecodeAlloc=surfaces=failSurface=0;peakDecodedBytes=0;kHdSprites[0].group=0;}
+static void reset(void){for(int i=0;i<3;i++)Unload(i);assert(!decodedBytes&&!decodePointer);memset(sState,0,sizeof(sState));sBytes=sPinnedBytes=0;sGivenPx=NULL;width=height=decodedW=decodedH=16;infoOK=decodeOK=1;decodes=creates=destroys=failTexture=failDecodeAlloc=surfaces=failSurface=0;peakDecodedBytes=0;kHdSprites[0].group=0;}
 int main(void){
  size_t budget=BUDGET;
  reset();infoOK=0;assert(!Load(0));assert(!decodes&&!creates&&!sBytes);
@@ -86,6 +89,12 @@ int main(void){
  reset();failDecodeAlloc=1;assert(!Load(0)&&!creates&&!sBytes&&!decodedBytes);
  reset();failSurface=1;assert(!Load(0)&&!creates&&!sBytes&&!decodedBytes);
  reset();assert(Load(0)&&creates==2&&!decodedBytes&&peakDecodedBytes==16*16*4);
+ /* the title's pictures: outside the budget and never the victim, given back to their own count */
+ reset();sState[1].image=(void*)1;sState[1].white=(void*)1;sState[1].bytes=sPinnedBytes=budget;sState[1].pinned=1;sState[1].lastUsed=1;
+ sState[2].image=(void*)1;sState[2].white=(void*)1;sState[2].bytes=sBytes=budget;sState[2].lastUsed=8;
+ assert(Load(0));assert(sState[1].image&&!sState[2].image&&sBytes==16*16*8&&sPinnedBytes==budget);
+ Unload(1);assert(!sPinnedBytes&&sBytes==16*16*8&&!sState[1].pinned);
+ reset();assert(Load(0));
  int released=destroys;Unload(0);assert(!sBytes&&destroys==released+2);
  Unload(0);assert(!sBytes&&destroys==released+2);
  reset();kHdSprites[0].group=7;infoOK=0;assert(!Load(0));assert(!decodes&&!creates);
