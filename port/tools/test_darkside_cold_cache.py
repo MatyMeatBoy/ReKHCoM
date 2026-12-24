@@ -27,6 +27,7 @@ class ColdCache(unittest.TestCase):
         code = r'''
 #include <assert.h>
 #include <stddef.h>
+#include <stdlib.h>
 #define BEACH_W 256
 static int sPrepared, sShoreRow = -1, sPeriod[64], rows, walks, enabled = 1;
 static short sShoreRight[2048], sShoreLeft[2048];
@@ -34,7 +35,10 @@ static unsigned short gBosDsdBgMap0[1], gBosDsdBgMap2[1], gDefaultBgMap[1];
 static const void* gBosDsdFrameMaps[47][4];
 static int PortDarksideBeachOn(void) { return enabled; }
 static void PrepareRow(int row) { ++rows; sPeriod[row] = row == 5 ? -1 : 1; }
-static void Walk(short* out, int edge, int dir) { ++walks; out[0] = (short)(edge + dir); }
+typedef struct { int ready; } ShoreColumns;
+#define PORT_ENV_ONCE(value, get, name) ((value) = get(name))
+static void ReadShoreColumns(ShoreColumns* columns) { columns->ready = 1; }
+static void Walk(const ShoreColumns* columns, short* out, int edge, int dir) { (void)columns; ++walks; out[0] = (short)(edge + dir); }
 PREPARE
 LAYER
 int main(void) {

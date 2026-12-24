@@ -96,6 +96,18 @@ static int PromptForced(void) {
     return forced;
 }
 
+static int PromptHandheld(void) {
+    return PromptForced() || PortFixed480p();
+}
+
+/* The prompt family in use. A handheld names its own buttons: the setting's first value, "as on the GBA" on a PC, is
+   PlayStation there, and its second (Auto, which has no pad to tell apart) keeps the GBA's letters. */
+int PortPromptSetting(void) {
+    int selected = gPortConfig.controllerPrompts;
+    if (!PromptHandheld()) return selected;
+    return selected == KH_PROMPT_ORIGINAL ? KH_PROMPT_PLAYSTATION : selected == KH_PROMPT_AUTO ? KH_PROMPT_ORIGINAL : selected;
+}
+
 int PortPromptMode(void) {
     if (PromptForced() || PortFixed480p() || !sPromptKeyboard) return 1;
     if (sPromptKeySeen) return 0;
@@ -147,7 +159,7 @@ int PortPadPhysicalFace(int binding) {
 }
 
 static int PromptFamily(SDL_Gamepad* pad) {
-    int selected=gPortConfig.controllerPrompts;
+    int selected=PortPromptSetting();
     if (selected != KH_PROMPT_AUTO) return selected;
     switch (pad ? SDL_GetGamepadType(pad) : SDL_GAMEPAD_TYPE_UNKNOWN) {
         case SDL_GAMEPAD_TYPE_PS3: case SDL_GAMEPAD_TYPE_PS4: case SDL_GAMEPAD_TYPE_PS5: return KH_PROMPT_PLAYSTATION;
@@ -162,7 +174,17 @@ static int PromptFamily(SDL_Gamepad* pad) {
 int PortControllerBindingLabel(int binding, char* out, size_t size) {
     SDL_Gamepad* pad=PromptPad();
     const char* label;
-    if (!gPortConfig.controllerPrompts) return 0;
+    if (!PortPromptSetting()) return 0;
+    if (PromptHandheld()) { /* by the button's place, and with the names printed on the console */
+        if (binding == SDL_GAMEPAD_BUTTON_BACK || binding == SDL_GAMEPAD_BUTTON_START) {
+            SDL_strlcpy(out, binding == SDL_GAMEPAD_BUTTON_BACK ? "Share" : "Options", size); /* drawn SE, ST */
+            return 1;
+        }
+        if (binding >= 0 && binding < 4) {
+            SDL_strlcpy(out, KhPromptButtonLabel(PortPadPhysicalFace(binding), PromptFamily(pad), 0), size);
+            return 1;
+        }
+    }
     label=KhPromptButtonLabel(binding,PromptFamily(pad),KhPadIsNintendo(pad,gPortConfig.padLayout));
     if (label[0]=='?' && binding>=0 && binding<SDL_GAMEPAD_BUTTON_COUNT) {
         const char* generic=SDL_GetGamepadStringForButton((SDL_GamepadButton)binding);
@@ -174,8 +196,8 @@ int PortControllerBindingLabel(int binding, char* out, size_t size) {
 
 int PortControllerActionLabel(int action, char* out, size_t size) {
     SDL_Gamepad* pad=PromptPad();
-    if (!gPortConfig.controllerPrompts || action<0 || action>=PORT_ACT_COUNT) return 0;
-    if (sPromptKeyboard || !pad) {
+    if (!PortPromptSetting() || action<0 || action>=PORT_ACT_COUNT) return 0;
+    if (!PromptHandheld() && (sPromptKeyboard || !pad)) {
         int key=gPortConfig.keys[action][0];
         if (!key) key=gPortConfig.keys[action][1];
         const char* label=key ? SDL_GetKeyName((SDL_Keycode)key) : "-";
@@ -192,7 +214,7 @@ int PortControllerActionLabel(int action, char* out, size_t size) {
 int PortControllerActionGlyph(int action) {
     char label[32];
     if(action<0 || action>=PORT_ACT_COUNT)return 0;
-    if(sPromptKeyboard || !PromptPad()) {
+    if(!PromptHandheld() && (sPromptKeyboard || !PromptPad())) {
         if(!gPortConfig.keys[action][0] && !gPortConfig.keys[action][1])return 0;
     } else if(gPortConfig.pad[action]<0)return 0;
     if(!PortControllerActionLabel(action,label,sizeof(label)))return 0;
@@ -255,7 +277,7 @@ int PortControllerSemanticGlyph(int token) {
     if(action<0 || action>=PORT_ACT_COUNT)return 0;
     if((token&64) && gPortConfig.invertCardScroll && (action==PORT_ACT_L || action==PORT_ACT_R))
         action=action==PORT_ACT_L?PORT_ACT_R:PORT_ACT_L;
-    if(!gPortConfig.controllerPrompts) {
+    if(!PortPromptSetting()) {
         static const int gba[]={ 'A','B','L','R',140,141,5,6,7,8 };
         return action<10?gba[action]:'?';
     }
@@ -739,7 +761,7 @@ static void ControllerTutorialOriginal(int message,const TextChar* text) {
     sPromptOriginalSource=NULL;sPromptOriginalLength=0;
     memset(sPromptOriginalTokens,0,sizeof(sPromptOriginalTokens));
     memset(sPromptOriginalFollowers,0,sizeof(sPromptOriginalFollowers));
-    if(!text || gPortConfig.controllerPrompts || !ControllerTutorialMessage(message))return;
+    if(!text || PortPromptSetting() || !ControllerTutorialMessage(message))return;
     size_t length=0;
     while(length<512 && text[length])length++;
     if(length==512)return;
@@ -798,7 +820,7 @@ const void* PortCardScrollTutorialText(int message, const void* source) {
     static TextChar resolved[768];
     size_t i=0,n=0;
     int changed=0;
-    if (!text || !gPortConfig.controllerPrompts || !ControllerTutorialMessage(message)) return text;
+    if (!text || !PortPromptSetting() || !ControllerTutorialMessage(message)) return text;
     while (text[i] && i<512) {
         if (text[i]==MSG_CODE_HIGHLIGHT) {
             size_t end=i+1;
@@ -831,7 +853,7 @@ const void* PortCardScrollTutorialText(int message, const void* source) {
     static unsigned char resolved[1536];
     size_t length=0,i=0,n=0;
     int changed=0;
-    if(!text || !gPortConfig.controllerPrompts || !ControllerTutorialMessage(message))return text;
+    if(!text || !PortPromptSetting() || !ControllerTutorialMessage(message))return text;
     while(length<512 && text[length])length++;
     if(length==512 || (length&1))return text;
     while(i<length) {

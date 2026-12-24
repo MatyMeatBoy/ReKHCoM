@@ -14,6 +14,8 @@ static inline int KhPromptGlyphId(const char* label) {
     if(label[0] && !label[1] && strchr(PORT_PROMPT_LETTERS,label[0]))return (unsigned char)label[0];
     return 0;
 }
+/* The buttons' own palette: dark body, light rim, and each PlayStation symbol in its colour. */
+static const unsigned short KhPromptGlyphPalette[16]={0,0x1CA4,0x7BDE,0x7ECD,0x319F,0x66FF,0x3B66};
 static inline void KhPromptGlyphDot(unsigned char out[128],int x,int y,int value) {
     if(x<0 || x>=16 || y<0 || y>=16)return;
     int at=((y/8)*2+x/8)*32+(y%8)*4+(x%8)/2,shift=(x&1)*4;
@@ -36,7 +38,7 @@ static inline void KhPromptGlyphPixels(int id, unsigned char out[128]) {
                     id==2 ? (((x==3||x==8)&&y>=3&&y<=6)||((y==2||y==7)&&x>=4&&x<=7)) :
                     id==3 ? (x==3||x==8||y==2||y==7) :
                     (y==7 || x==5-(y-2)/2 || x==6+(y-2)/2);
-            if(ink)KhPromptGlyphDot(out,x,y,2);
+            if(ink)KhPromptGlyphDot(out,x,y,2+id); /* 3-6: blue, red, pink, green (KhPromptGlyphPalette) */
         }
     } else if(id<=8) {
         int d=id-5;

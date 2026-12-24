@@ -494,6 +494,7 @@ uint16_t PortInputResolve(uint16_t keys);
 int PortInputKeyBound(int key); /* the keyboard key is bound to a game action */
 void PortInputHandleEvent(const void* sdlEvent);
 void PortPromptHandleEvent(const void* sdlEvent); /* raw, before Nintendo normalization and menu consumption */
+int PortPromptSetting(void); /* the prompt family in use (controller_prompts.h); a handheld starts on PlayStation */
 int PortPromptMode(void); /* what the menus' button pictures show: 0 keyboard keys, 1 a pad's, 2 the touch screen's */
 int PortPadPhysicalFace(int binding); /* 0..3: where that face button is, 0 down, 1 right, 2 left, 3 up */
 int PortControllerBindingLabel(int binding, char* out, size_t size);

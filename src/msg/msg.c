@@ -6354,6 +6354,9 @@ u16 InitCardMsgGlyphSprites(s32 mode, s32 flag) {
     s32 i;
 
     sCardMsgGlyphSprites = EwramAlloc(sizeof(TextGlyphSprite) * 128);
+#ifdef PLATFORM_PC
+    sCardPromptPalette = NULL; /* a mode change empties the object palettes without a release */
+#endif
 
     for (i = 0; i < 128; i++) {
         sCardMsgGlyphSprites[i].x = 0;
@@ -6823,6 +6826,12 @@ void DrawCardMsgGlyphs(u8 n) {
             gPortTextChar = sCardMsgGlyphCodes[i];
 #endif
             if (sprites[i].tiles != NULL) {
+#ifdef PLATFORM_PC
+                if (gPortTextChar == PORT_PROMPT_TOKEN) {
+                    DrawSprite(x >> 8, y >> 8, MSG_FONT_FRAMES[0], sprites[i].tiles,
+                               ControllerPromptPalette(i, sprites[i].palette), NULL, 0, 0);
+                } else
+#endif
                 if (!sprites[i].useAlternatePalette) {
                     DrawSprite(x >> 8, y >> 8, MSG_FONT_FRAMES[0], sprites[i].tiles, sprites[i].palette, NULL, 0, 0);
                 } else {
@@ -6840,6 +6849,7 @@ void FreeCardMsgGlyphSprites() {
     u8 i;
 #ifdef PLATFORM_PC
     ResetControllerPromptGlyphs(); /* restore backups before releasing the owned sprites */
+    ReleaseControllerPromptPalette();
 #endif
 
     for (i = 0; i < 128; i++) {

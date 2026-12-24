@@ -5,6 +5,21 @@ static void* sCardPromptBackupTiles[128];
 static u16 sCardPromptBackupCodes[128];
 static int sCardHasPromptSymbols,sCardHasOriginalPrompts,sCardHasOriginalOverlays;
 static uint64_t sCardPromptRevision;
+/* One palette for every button of the message, loaded when the first one is drawn; without a free slot the text's
+   own palette stays. Like the text, it does not follow the scene's fades. */
+static struct ObjPalette* sCardPromptPalette;
+static void* ControllerPromptPalette(int slot,void* text) {
+    if(sCardMsgGlyphCodes[slot]!=PORT_PROMPT_TOKEN)return text;
+    if(!sCardPromptPalette) {
+        sCardPromptPalette=LoadObjPalette(KhPromptGlyphPalette,sizeof(KhPromptGlyphPalette));
+        if(sCardPromptPalette)FadeSetPaletteExcluded(BIOS_PTR(sCardPromptPalette)->index+16,TRUE);
+    }
+    return sCardPromptPalette?(void*)sCardPromptPalette:text;
+}
+static void ReleaseControllerPromptPalette(void) {
+    if(sCardPromptPalette)ReleaseObjPalette(sCardPromptPalette);
+    sCardPromptPalette=NULL;
+}
 static void RestoreControllerOriginalGlyph(int slot) {
     if(!sCardPromptOverlay[slot] || !sCardMsgGlyphSprites)return;
     TextGlyphSprite* sprite=&sCardMsgGlyphSprites[slot];
@@ -39,7 +54,7 @@ static void RememberControllerOriginalGlyph(int slot,const void* source,int sjis
 static void RefreshControllerPromptGlyphs(void) {
     if((!sCardHasPromptSymbols&&!sCardHasOriginalPrompts) || !sCardMsgGlyphSprites)return;
     /* Original's default draw does no context/SDL queries or tile work. */
-    if(!sCardHasPromptSymbols && !gPortConfig.controllerPrompts) {
+    if(!sCardHasPromptSymbols && !PortPromptSetting()) {
         if(sCardHasOriginalOverlays)for(int i=0;i<128;i++)RestoreControllerOriginalGlyph(i);
         sCardHasOriginalOverlays=0;sCardPromptRevision=0;return;
     }
@@ -50,7 +65,7 @@ static void RefreshControllerPromptGlyphs(void) {
         TextGlyphSprite* sprite=&sCardMsgGlyphSprites[i];
         int original=sCardPromptOriginal[i]||sCardPromptFollower[i];
         if(original) {
-            if(!gPortConfig.controllerPrompts) { RestoreControllerOriginalGlyph(i);continue; }
+            if(!PortPromptSetting()) { RestoreControllerOriginalGlyph(i);continue; }
             if(!sCardPromptOverlay[i]) {
                 /* Move the original reference into our backup; no duplicate retain. */
                 sCardPromptBackupTiles[i]=sprite->tiles;

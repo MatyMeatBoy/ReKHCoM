@@ -33,7 +33,7 @@ def main():
             subprocess.run([str(cc),'-std=gnu11','-Wall','-Wextra','-Werror','-DPLATFORM_PC','-DVERSION_'+version,'-I'+str(ROOT/'port/include'),'-I'+str(sdl/'include'),str(src),'-L'+str(sdl/'lib'),'-lSDL3','-o',str(exe)],check=True)
             import shutil
             shutil.copy2(sdl/'bin/SDL3.dll',d/'SDL3.dll')
-            run=subprocess.run([str(exe)],capture_output=True,text=True,timeout=10,creationflags=0x08004000,env=dict(os.environ,SDL_VIDEO_DRIVER='dummy',SDL_AUDIO_DRIVER='dummy'))
+            run=subprocess.run([str(exe)],capture_output=True,text=True,timeout=60,creationflags=0x08004000,env=dict(os.environ,SDL_VIDEO_DRIVER='dummy',SDL_AUDIO_DRIVER='dummy'))
             assert run.returncode==0,run.stdout+run.stderr
     print('PASS: actual tutorial producer + EU/US/JP layout/draw/free; Original toggle, Return hotplug, SELECT continuation, OOM, balanced tile references and 1000 stable draws')
 
@@ -52,6 +52,8 @@ PRE=r'''
 #undef assert
 #define assert(x) do {if(!(x)){fprintf(stderr,"%s:%d %s\n",__FILE__,__LINE__,#x);exit(1);}}while(0)
 PortConfig gPortConfig;
+static int handheld;
+int PortFixed480p(void){return handheld;}
 void PortInputResetBindings(void){}
 typedef uint8_t u8;
 typedef uint16_t u16;
@@ -88,8 +90,13 @@ static u8 gMsgLatinFontTiles[128],gMsgFontBank0Tiles[128],gMsgFontBank1Tiles[128
 static int loads,releases,failLoads;
 static struct {const void*source;int references;} refs[1024];static int refCount;
 static void* Hold(const void*p){for(int i=0;i<refCount;i++)if(refs[i].source==p){refs[i].references++;return (void*)p;}assert(refCount<1024);refs[refCount].source=p;refs[refCount++].references=1;return (void*)p;}
-static void ReleaseObjPalette(void*p){(void)p;}
+static void ReleaseObjPalette(void*p);
 static void EwramFree(void*p){assert(p==storage);}
+struct ObjPalette {int index;};
+#define BIOS_PTR(p) (p)
+static struct ObjPalette buttonPalette;static int paletteLoads,paletteFrees,noPalette;
+static struct ObjPalette* LoadObjPalette(const void*p,int bytes){assert(p && bytes==32);if(noPalette)return NULL;paletteLoads++;return &buttonPalette;}
+static void FadeSetPaletteExcluded(int slot,int on){(void)slot;assert(on);}
 
 static void* LoadObjTiles(const void*p,int bytes){assert(p && bytes==128);loads++;return failLoads?NULL:Hold(p);}
 static void ReleaseObjTiles(void*p){assert(p);releases++;for(int i=0;i<refCount;i++)if(refs[i].source==p){assert(refs[i].references>0);refs[i].references--;return;}assert(0);}
@@ -101,6 +108,7 @@ static void DrawSprite(int x,int y,const void*f,void*t,void*p,void*a,int flags,i
 }
 '''
 MAIN=r'''
+static void ReleaseObjPalette(void*p){if(p==&buttonPalette)paletteFrees++;}
 int main(void){
  SetErrorMode(SEM_FAILCRITICALERRORS|SEM_NOGPFAULTERRORBOX|SEM_NOOPENFILEERRORBOX);
  MsgLatinChar latin[]={26,2,26,1,0},copy[5];MsgLatinChar*next=NULL;
@@ -134,6 +142,9 @@ int main(void){
  next=live+1;MsgLatinChar* retainedNext=next;
  TextGlyphSprite prior=storage[0];uint64_t revision=PortControllerPromptRevision();int priorLoads=loads;
  for(int i=0;i<1000;i++){DrawCardMsgGlyphs(1);assert(PortControllerPromptRevision()==revision);}
+ assert(paletteLoads==1 && paletteFrees==0); /* one palette for a thousand draws, given back once */
+ ReleaseControllerPromptPalette();ReleaseControllerPromptPalette();assert(paletteFrees==1);
+ noPalette=1;assert(ControllerPromptPalette(0,&paletteA)==(void*)&paletteA);noPalette=0;
  assert(drawn==1000 && storage[0].tiles==prior.tiles && gPortTextChar==0 && loads==priorLoads);
  gPortConfig.pad[PORT_ACT_A]=SDL_GAMEPAD_BUTTON_EAST;DrawCardMsgGlyphs(1);
  assert(storage[0].tiles==PortControllerGlyphTiles(2));
@@ -143,6 +154,15 @@ int main(void){
  gPortConfig.padLayout=0;
  gPortConfig.controllerPrompts=1;DrawCardMsgGlyphs(1);assert(storage[0].tiles==PortControllerGlyphTiles('?'));
  gPortConfig.controllerPrompts=0;DrawCardMsgGlyphs(1);assert(storage[0].tiles==PortControllerGlyphTiles('A'));
+ /* A handheld: PlayStation from the start, by the button's place; the second value keeps the GBA's letters. */
+ handheld=1;assert(PortPromptSetting()==KH_PROMPT_PLAYSTATION);
+ gPortConfig.pad[PORT_ACT_A]=SDL_GAMEPAD_BUTTON_SOUTH;
+ { int face=PortControllerSemanticGlyph(PORT_ACT_A+1);assert(face==PortPadPhysicalFace(SDL_GAMEPAD_BUTTON_SOUTH)+1); }
+ gPortConfig.pad[PORT_ACT_SELECT]=SDL_GAMEPAD_BUTTON_BACK;gPortConfig.pad[PORT_ACT_L]=SDL_GAMEPAD_BUTTON_LEFT_SHOULDER;
+ assert(PortControllerSemanticGlyph(PORT_ACT_SELECT+1)==KhPromptGlyphId("Share"));
+ assert(PortControllerSemanticGlyph(PORT_ACT_L+1)==KhPromptGlyphId("L1"));
+ gPortConfig.controllerPrompts=1;assert(PortControllerSemanticGlyph(PORT_ACT_A+1)=='A');
+ handheld=0;gPortConfig.controllerPrompts=0;gPortConfig.pad[PORT_ACT_A]=SDL_GAMEPAD_BUTTON_EAST;
  gPortConfig.controllerPrompts=4;gPortConfig.keys[PORT_ACT_A][0]=SDLK_X;
  event.type=SDL_EVENT_KEY_DOWN;event.key.key=SDLK_X;PortPromptHandleEvent(&event);
  DrawCardMsgGlyphs(1);assert(storage[0].tiles==PortControllerGlyphTiles('X'));

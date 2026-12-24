@@ -114,7 +114,7 @@ static void DrawControlDiagram(int x, int y, int w, int h) {
         {4,CD_LT,{"L2","ZL","LT"}}, {22,SDL_GAMEPAD_BUTTON_LEFT_SHOULDER,{"L1","L","LB"}},
         {65,SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER,{"R1","R","RB"}}, {83,CD_RT,{"R2","ZR","RT"}}
     };
-    int family = gPortConfig.controllerPrompts == 2 ? 1 : gPortConfig.controllerPrompts == 3 ? 2 : 0; /* as DrawIcon */
+    int family = PortPromptSetting() == 2 ? 1 : PortPromptSetting() == 3 ? 2 : 0; /* as DrawIcon */
     unsigned lit[CD_COUNT] = {0};
     int scale = SDL_min(w / CONTROL_ART_W, h / HEIGHT);
     if (scale < 1) return;

@@ -1502,10 +1502,38 @@ static int IsoEntry(const BgLatch* l, int tx, int ty) {
     return e;
 }
 
+/* Parasite Cage's wall: pillars every 12 tiles, but the map's two halves are out of step and a pillar is cut at
+   x 256. The camera stays in 256-312, so the cartridge never showed it; the wide view's left margin did. Outside the
+   right half the wall goes on from it. Found by the map itself: the stage shown twice, one above the other, with
+   those rows (3-17) repeating every 12 tiles in both halves. */
+#define PILLAR_PERIOD 96
+static uint8_t sPillarWall[4];
+
+static int PillarWall(const BgLatch* l) {
+    const uint16_t* side[2];
+    int x, y;
+    if (!sBattleView || !l->valid || !l->map || l->width != 2 || l->height != 3 || l->map[0] != l->map[2] ||
+        l->map[1] != l->map[3] || l->map[4] != l->map[5] || l->map[0] == l->map[1])
+        return 0;
+    side[0] = (const uint16_t*)l->map[0];
+    side[1] = (const uint16_t*)l->map[1];
+    if (!PORT_GBA_MAP_MEMORY(side[0]) || !PORT_GBA_MAP_MEMORY(side[1]))
+        return 0;
+    for (y = 3; y < 18; y++)
+        for (x = 0; x < 12; x++)
+            if (side[0][y * 32 + x] != side[0][y * 32 + x + 12] || side[1][y * 32 + 8 + x] != side[1][y * 32 + 20 + x])
+                return 0;
+    return 1;
+}
+
 static int WorldEntry(const BgLatch* l, int wx, int wy) {
     const uint16_t* block;
     if (sSinglePanelBg >= 0 && l == &sBgLatch[sSinglePanelBg] &&
         (wx < 0 || wy < 0 || wx >= 256 || wy >= 256)) return -1;
+
+    if ((wx < 256 || wx >= 512) && sPillarWall[l - sBgLatch] && (wy & 255) >= 24 && (wy & 255) < 144)
+        wx = wx < 256 ? 256 + PILLAR_PERIOD - 1 - (255 - wx) % PILLAR_PERIOD
+                    : 512 - PILLAR_PERIOD + (wx - 512) % PILLAR_PERIOD;
 
     /* battle stages continue sideways instead of ending in the void */
     if (sBattleView && l->width > 0 && (wx < 0 || wx >= l->width * 256))
@@ -5590,6 +5618,8 @@ void PortPpuBeginFrame(void) {
     for (b = 0; b < 2; b++)
         sDarksideLayer[b] = sBgLatch[b].valid ? PortDarksideLayer((const void* const*)sBgLatch[b].map) : 0;
     sDarksideLayer[2] = sDarksideLayer[3] = 0;
+    for (b = 0; b < 4; b++)
+        sPillarWall[b] = (uint8_t)PillarWall(&sBgLatch[b]);
     memset(sAgrabah109Layer, 0, sizeof(sAgrabah109Layer));
     sAgrabah109ShopPal[0] = sAgrabah109ShopPal[1] = -1;
     if (sPreliminarV1 || FrameArtOn("KHCOM_AGRABAH109_WIDE")) {

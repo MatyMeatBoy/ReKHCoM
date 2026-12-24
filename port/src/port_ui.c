@@ -808,7 +808,7 @@ static const char* const sTitleHint[LANG_COUNT] = { "SELECT  OPTIONS", "SELECT  
 static const char* const sDifficulty[3][LANG_COUNT] = {
     { "Standard", "Standard", "Standard", "Standard", "Estándar", "スタンダード" },
     { "Beginner", "Débutant", "Anfänger", "Principiante", "Principiante", "ビギナー" },
-    { "Proud", "Fier", "Stolz", "Orgoglioso", "Experto", "プラウド" },
+    { "Proud", "Expert", "Profi", "Esperto", "Experto", "プラウド" },
 };
 static const char* const sTouchWithPad[LANG_COUNT] = { /* Hide touch controls: while a controller is used (#710) */
     "With controller", "Avec manette", "Mit Controller", "Con controller", "Con mando", "コントローラー使用時" };
@@ -1723,7 +1723,8 @@ static void ValueText(int item, char* out, size_t size) {
             break;
         case ITEM_CONTROLLER_PROMPTS: {
             static const char* const names[]={"Original / GBA","Auto","Nintendo","Xbox","PlayStation"};
-            SDL_strlcpy(out,names[SDL_clamp(gPortConfig.controllerPrompts,0,4)],size);
+            static const char* const handheld[]={"PlayStation","Original / GBA","Nintendo","Xbox","PlayStation"};
+            SDL_strlcpy(out,(PortFixed480p()?handheld:names)[SDL_clamp(gPortConfig.controllerPrompts,0,4)],size);
             break;
         }
         case ITEM_CONTROLLER_CONFIRM_PRESET:
@@ -2066,7 +2067,7 @@ static void Change(int item, int dir) {
             gPortConfig.padLayout = gPortConfig.padLayout == 2 ? 0 : 2; /* off: detect the pad */
             break;
         case ITEM_CONTROLLER_PROMPTS:
-            gPortConfig.controllerPrompts=Wrap(gPortConfig.controllerPrompts+(dir ? dir : 1),5);
+            gPortConfig.controllerPrompts=Wrap(gPortConfig.controllerPrompts%(PortFixed480p()?4:5)+(dir ? dir : 1),PortFixed480p()?4:5);
             break;
         case ITEM_CONTROLLER_CONFIRM_PRESET:
             if(dir>=0 && PortControllerPresetFamily()) {
@@ -3531,7 +3532,7 @@ static void IconLabel(ButtonIcon* k, int kind, const char* label) {
 static void IconOfBinding(int binding, ButtonIcon* k) {
     static const char* const letters[2][4] = { { "B", "A", "Y", "X" }, { "A", "B", "X", "Y" } }; /* Nintendo, Xbox */
     static const char* const side[3][4] = { { "L1", "R1", "L2", "R2" }, { "L", "R", "ZL", "ZR" }, { "LB", "RB", "LT", "RT" } };
-    int family = gPortConfig.controllerPrompts == 2 ? 1 : gPortConfig.controllerPrompts == 3 ? 2 : 0;
+    int family = PortPromptSetting() == 2 ? 1 : PortPromptSetting() == 3 ? 2 : 0;
     if (binding >= 0 && binding < 4) {
         k->kind = ICON_FACE;
         k->face = PortPadPhysicalFace(binding);

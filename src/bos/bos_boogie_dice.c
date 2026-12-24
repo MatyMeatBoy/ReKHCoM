@@ -1224,7 +1224,11 @@ void task_bos_boogie_knife_2(BoogieKnifeWork* work) {
 
     WorldToScreen(&x, &y, obj->x + work->drawOffsetX, obj->y - 0x2400, obj->z);
 
+#ifdef PLATFORM_PC
+    if (x < VIEW_LEFT - 0x20 || x > VIEW_RIGHT + 0x20) { /* the wide view shows more than 240: drawing only */
+#else
     if ((u16)(x + 0x20) > 0x130) {
+#endif
         return;
     }
 

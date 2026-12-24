@@ -15,6 +15,7 @@
 #include <stddef.h>
 #include "taskpool.h"
 #include "types.h"
+#include "gba/defines.h"
 
 enum BosDsdItaState {
     BOS_DSD_ITA_STATE_ENTER,
@@ -309,7 +310,15 @@ void task_bos_dsd_rock_2(DsdRockWork* work) {
         flags = SPRITE_PRIORITY(3);
     }
 
+#ifdef PLATFORM_PC
+    /* They live within 136 pixels of the view's centre, inside the wide view: only the drawing is spread, so they
+       come in and leave at the picture's own edge. */
+    WorldToScreen(&x, &y,
+                  gBtlWork->viewX + (s32)((s64)(work->x - gBtlWork->viewX) * (136 + VIEW_RIGHT - DISPLAY_WIDTH) / 136),
+                  work->y, work->z);
+#else
     WorldToScreen(&x, &y, work->x, work->y, work->z);
+#endif
     DrawSprite(x, y, work->gfx, work->dsd->tiles2, work->dsd->palette2, affine, flags, priority);
 }
 

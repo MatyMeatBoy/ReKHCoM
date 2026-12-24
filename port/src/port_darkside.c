@@ -256,6 +256,17 @@ static const DarksidePose kPoses[] = {
 };
 #undef DARKSIDE_POSE
 
+/* Animation slots that show another slot's body: the same frame again on the way back (5-7, 11, 12), or only the
+   head's tiles changed over the punch's body (14-20 in slot 13's place, 29-35 in slot 28's). Their right edge is the
+   same tiles in the same cells, so they take that slot's drawing; without it he was cut at the edge. */
+static int BodySlot(int slot) {
+    if (slot >= 5 && slot <= 7) return 8 - slot;
+    if (slot == 11 || slot == 12) return 20 - slot;
+    if (slot >= 14 && slot <= 20) return 13;
+    if (slot >= 29 && slot <= 35) return 28;
+    return slot;
+}
+
 static int PoseIndex(int slot) {
     if (slot >= 0 && slot <= 4) return 0;
     if (slot == 8) return 1;
@@ -310,17 +321,18 @@ static int FramePixel(const uint16_t* frame, const uint8_t* tiles, int x, int y)
 /* The block's own coordinates, in the copy of the map nearest the original picture (cx, cy: its middle, in
    pixels). 1: drawn here. */
 int PortDarksideBodyPixel(const void* const* maps, int x, int y, int cx, int cy, uint16_t* color) {
-    const uint16_t* frame = (const uint16_t*)maps[2];
+    const uint16_t* frame;
     const DarksidePose* pose;
     const uint8_t* tiles;
     int mx, my, v, slot, pi;
     uintptr_t offset = (uintptr_t)maps - (uintptr_t)gBosDsdFrameMaps;
     slot = offset < sizeof(gBosDsdFrameMaps) && offset % sizeof(gBosDsdFrameMaps[0]) == 0
-        ? (int)(offset / sizeof(gBosDsdFrameMaps[0])) : 47;
+        ? BodySlot((int)(offset / sizeof(gBosDsdFrameMaps[0]))) : 47;
     pi = PoseIndex(slot);
     if (pi < 0)
         return 0;
     pose = &kPoses[pi];
+    frame = gBosDsdFrameMaps[slot][2];
     tiles = (const uint8_t*)gBosDsdFrameTiles[slot];
     if (2 * (x - cx) < -512 || 2 * (x - cx) >= 512 || 2 * (y - cy) < -512 || 2 * (y - cy) >= 512)
         return 0;
@@ -342,7 +354,7 @@ void PortDarksidePrepareBodyRow(PortDarksideBodyRow* row, const void* const* map
     row->art = NULL;
     if (offset >= sizeof(gBosDsdFrameMaps) || offset % sizeof(gBosDsdFrameMaps[0]) || y < cy - 256 || y >= cy + 256)
         return;
-    const int slot = (int)(offset / sizeof(gBosDsdFrameMaps[0]));
+    const int slot = BodySlot((int)(offset / sizeof(gBosDsdFrameMaps[0])));
     const int index = PoseIndex(slot);
     if (index < 0)
         return;
@@ -351,7 +363,7 @@ void PortDarksidePrepareBodyRow(PortDarksideBodyRow* row, const void* const* map
     const int artY = nativeY - pose->top;
     if ((unsigned)artY >= (unsigned)pose->rows)
         return;
-    row->frame = (const uint16_t*)maps[2];
+    row->frame = gBosDsdFrameMaps[slot][2];
     row->tiles = (const uint8_t*)gBosDsdFrameTiles[slot];
     row->art = pose->art + artY * pose->stride;
     row->dissolve = index == 3 ? pose : NULL;
@@ -386,7 +398,7 @@ int PortDarksidePunchFlankPixel(const void* const* maps, int x, int y, int cx, i
     if ((enabled && atoi(enabled)!=1) || offset>=sizeof(gBosDsdFrameMaps) ||
         offset%sizeof(gBosDsdFrameMaps[0])) return 0;
     if (2*(x-cx)<-512 || 2*(x-cx)>=512 || 2*(y-cy)<-512 || 2*(y-cy)>=512) return 0;
-    slot=(int)(offset/sizeof(gBosDsdFrameMaps[0]));
+    slot=BodySlot((int)(offset/sizeof(gBosDsdFrameMaps[0])));
     v=PortDarksidePunchFlankIndex(slot,x&511,(y&511)-256);
     if (!v) return 0;
     *color=((const uint16_t*)(uintptr_t)GBA_PLTT)[v]&0x7fff;

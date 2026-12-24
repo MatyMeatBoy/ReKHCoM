@@ -55,7 +55,8 @@ int main(void){
  assert(KhPromptGlyphId("unsupported")==0);
  for(int id=1;id<256;id++){
   unsigned char pixels[128];KhPromptGlyphPixels(id,pixels);
-  for(int i=0;i<128;i++)assert((pixels[i]&15)<=2 && (pixels[i]>>4)<=2);
+  int top=id<=4?2+id:2; /* the PlayStation symbols have a colour each */
+  for(int i=0;i<128;i++)assert((pixels[i]&15)<=top && (pixels[i]>>4)<=top);
  }
  unsigned char pixels[128];KhPromptGlyphPixels(1,pixels);int ink=0;
  for(int i=0;i<128;i++)ink+=pixels[i]!=0;assert(ink>10);
