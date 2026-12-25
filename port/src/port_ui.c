@@ -1028,6 +1028,7 @@ static uint32_t Mix(uint32_t a, uint32_t b, int t) {
    resolution with HUD HD. Record paint order so modal panels and fades also
    cover/shade text that has already been queued. */
 int PortHdWordsOn(void); /* port_config.c */
+int PortPortableHdReady(void); /* the HD text's backend */
 static struct { int code, x, y, alive, pw, run; uint32_t face, shadow; } sHdUiGlyphs[2048];
 static int sHdUiCount, sHdUiRun, sHdUiInText;
 static uint32_t* sHdUiFrame;
@@ -3103,53 +3104,35 @@ void PortUiIntroSkipReset(void) {
     PortUiSkipPrompt(0);
 }
 
-/* The port's credit, over the black the second legal screen leaves (mode_copyright2.c): once per start, about two
-   seconds, ended by any button. credito_intro=0 in kh_com.ini takes it away (CREDITO-INTRO.md). Scripted runs go
-   without it, so their recorded frames stay where they were; KHCOM_INTRO_CREDIT=1 shows it there too. */
-#define CREDIT_FRAMES 128
-#define CREDIT_FADE 16
-static int sCreditLeft = -1; /* -1 not shown yet, 0 done */
+/* The handheld port's credit, part of the title (CREDITO-INTRO.md): still, in the white strip under PRESS START that only
+   the 640x480 picture has, in the title bar's crimson; the decompilation's authors under "DEVELOPED BY", in that line's
+   grey. Both follow the screen's fade. credito_intro=0 in kh_com.ini takes them away. */
+static int sTitleCreditFrames, sTitleCreditLogo;
+extern uint16_t FadeGetColor(void), FadeGetPresentedAmount(void);
 
-int PortUiIntroCredit(int pressed) {
-    static const char* const scripted[] = { "KHCOM_KEYS", "KHCOM_FAST", "KHCOM_BOT", "KHCOM_MODE", "KHCOM_BATTLE",
-        "KHCOM_EVENT", "KHCOM_TAS" };
-    if (sCreditLeft < 0) {
-        size_t i;
-        sCreditLeft = gPortConfig.introCredit ? CREDIT_FRAMES : 0;
-        if (!SDL_getenv("KHCOM_INTRO_CREDIT"))
-            for (i = 0; i < SDL_arraysize(scripted); i++)
-                if (SDL_getenv(scripted[i])) sCreditLeft = 0;
-        PortUiIntroSkipReset();
-        if (sCreditLeft) PortLog("intro credit: shown");
-        pressed = 0; /* a press meant for the screen before */
+/* each frame the logo or the menu is up; logo: the logo's screen, not the menu that takes its place */
+void PortUiTitleCredit(int logo) {
+    sTitleCreditFrames = gPortConfig.introCredit && PortFixed480p() ? 2 : 0;
+    sTitleCreditLogo = logo;
+}
+
+static void DrawTitleCredit(int l) {
+    static const char port[] = "R36S Port by MatyMeatBoy"; /* the same in every language */
+    static const char* const base[LANG_COUNT] = { "Decompilation: Pheenoh", "Décompilation : Pheenoh",
+        "Dekompilierung: Pheenoh", "Decompilazione: Pheenoh", "Decompilación: Pheenoh", "Decompilation: Pheenoh" };
+    uint32_t to = FadeGetColor() == 0x7FFF ? 0xFFFFFFFFu : 0xFF000000u;
+    int fade = SDL_min(FadeGetPresentedAmount() * 256 / (31 << 8), 256);
+    int x = gPortScreen.originX, y = gPortScreen.originY;
+    uint32_t ink = Mix(0xFF880033u, to, fade), edge = Mix(0xFFE4D4DAu, to, fade);
+    int under = sTitleCreditLogo && sSaveSignFrames <= 0; /* the damaged save's sign takes the same place */
+    if (!sHdUiFrame || !gPortConfig.hdText) { /* without the HD letters that strip can be black or cut: the port's line under the developers' */
+        if (under)
+            DrawText(port, x + 3, y + GBA_SCREEN_H - 30, ink, edge);
+        return;
     }
-    if (pressed && sCreditLeft > CREDIT_FADE)
-        sCreditLeft = CREDIT_FADE;
-    if (sCreditLeft > 0)
-        sCreditLeft--;
-    return sCreditLeft > 0;
-}
-
-static uint32_t CreditInk(int level, int amount) {
-    uint32_t v = (uint32_t)(level * amount / CREDIT_FADE);
-    return 0xFF000000u | v << 16 | v << 8 | v;
-}
-
-static void DrawIntroCredit(int l) {
-    static const char* const port[2][LANG_COUNT] = {
-        { "Native port: MatyMeatBoy", "Portage natif : MatyMeatBoy", "Native Portierung: MatyMeatBoy",
-          "Port nativo: MatyMeatBoy", "Port nativo: MatyMeatBoy", "移植: MatyMeatBoy" },
-        { "Port for R36H: MatyMeatBoy", "Portage R36H : MatyMeatBoy", "Port für R36H: MatyMeatBoy",
-          "Port per R36H: MatyMeatBoy", "Port para R36H: MatyMeatBoy", "R36H 移植: MatyMeatBoy" } };
-    static const char* const base[LANG_COUNT] = {
-        "Decompilation: Pheenoh and contributors", "Décompilation : Pheenoh et contributeurs",
-        "Dekompilierung: Pheenoh und Mitwirkende", "Decompilazione: Pheenoh e collaboratori",
-        "Decompilación: Pheenoh y colaboradores", "デコンパイル: Pheenoh" };
-    const char* text = port[PortFixed480p() != 0][l];
-    int amount = SDL_min(CREDIT_FADE, SDL_min(sCreditLeft, CREDIT_FRAMES - sCreditLeft));
-    int middle = gPortScreen.originX + GBA_SCREEN_W / 2, y = gPortScreen.originY + 66;
-    DrawText(text, middle - TextWidth(text) / 2, y, CreditInk(240, amount), 0xFF000000u);
-    DrawText(base[l], middle - TextWidth(base[l]) / 2, y + 18, CreditInk(150, amount), 0xFF000000u);
+    DrawText(port, x + 7, y + GBA_SCREEN_H - 3, ink, edge);
+    if (under)
+        DrawText(base[l], x + 3, y + GBA_SCREEN_H - 30, Mix(0xFFAAAAAAu, to, fade), Mix(0xFFEEEEEEu, to, fade));
 }
 
 static void MenuButton(int x, int y, const char* text, int key);
@@ -6292,7 +6275,7 @@ static void DrawScenePause(int l, int width, int height) {
    the options, the scene pause, the skip prompt or the title hint. Keep in step with PortUiDraw below. */
 int PortUiDrawsOnFrame(void) {
     return sScenePause || sOpen || (sSkipPrompt && !sSkipOwnLayer) || sTitleHintFrames > 0 ||
-           sSaveSignFrames > 0 || sCreditLeft > 0;
+           sSaveSignFrames > 0 || sTitleCreditFrames > 0;
 }
 
 void PortUiDraw(uint32_t* frame, int width, int height) {
@@ -6304,7 +6287,8 @@ void PortUiDraw(uint32_t* frame, int width, int height) {
     QuitTrack();
 
     sHdUiCount = 0;
-    sHdUiFrame = PortHdWordsOn() ? frame : NULL; /* the panels and the notices over the game (SELECT Options...) */
+    /* the panels and the notices over the game (SELECT Options...); without an HD face, the cartridge's letters */
+    sHdUiFrame = PortHdWordsOn() && PortPortableHdReady() ? frame : NULL;
     sHdArt[2] = 0;
     sFb = frame;
     sFbW = width;
@@ -6343,8 +6327,10 @@ void PortUiDraw(uint32_t* frame, int width, int height) {
     if (!sOpen) {
         if (sSkipPrompt && !sSkipOwnLayer)
             DrawSkipPrompt(l);
-        if (sCreditLeft > 0)
-            DrawIntroCredit(l);
+        if (sTitleCreditFrames > 0) {
+            sTitleCreditFrames--;
+            DrawTitleCredit(l);
+        }
         if (sTitleHintFrames > 0) {
             sTitleHintFrames--;
             if (!gPortConfig.hideTitleHint) DrawTitleHint(l);

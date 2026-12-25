@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.1.4
+
+- R36S: the port's credit, "R36S Port by MatyMeatBoy", is part of the title screen, with the decompilation's author under the developers' line; `credito_intro=0` in `kh_com.ini` takes both away. The two-second screen before the title is gone.
+- Japanese version: without a Japanese font in the system, the port's texts use the cartridge's letters; "オプション" was missing from the title's SELECT sign.
+
 ## v3.1.3
 
 - The notices about the state of the achievements ("Re:CoM achievements", "Achievements paused") show once per installation, not on every start; after an update they count as seen. Each achievement earned is announced as before.

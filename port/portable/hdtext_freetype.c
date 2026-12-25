@@ -81,6 +81,11 @@ static void OpenJapanese(void) {
         }
     }
 #endif
+    /* fc-match answers with its default face when no font has Japanese: every kana would be missing from it */
+    if (japanese && (!FT_Get_Char_Index(japanese,0x3042) || !FT_Get_Char_Index(japanese,0x30AA))) {
+        FT_Done_Face(japanese);japanese=NULL;
+        PortLog("HD text: no Japanese face, the cartridge's letters stay");
+    }
     if (japanese) PortLog("HD text: CJK face found");
 }
 

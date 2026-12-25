@@ -247,6 +247,7 @@ void mode_title_0() {
 
 #ifdef PLATFORM_PC
 void PortUiTitleHint(void);
+void PortUiTitleCredit(int logo);
 void PortUiOpenOptions(void);
 int PortUiNeedsModeChoice(void);
 void PortUiOpenModeChoice(void);
@@ -476,6 +477,11 @@ void mode_title_1() {
         TitleFinishIntro();
         sTitleState = TITLE_STATE_PRESS_START;
     }
+
+#ifdef PLATFORM_PC
+    if (sTitleState > TITLE_STATE_WHITE_OUT)
+        PortUiTitleCredit(sTitleState <= TITLE_STATE_PRESS_START);
+#endif
 }
 
 void mode_title_2() {
