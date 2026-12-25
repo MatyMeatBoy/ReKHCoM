@@ -237,7 +237,8 @@ void PortAchievementsRomLoaded(const uint8_t* rom, size_t size) {
 }
 
 /* Issue #78: a paused session was only in kh_com.log, so players in Re:CoM mode thought achievements were
-   broken. The first time play starts paused, a toast says why (game language: en fr de it es ja). */
+   broken. The first time play starts paused, a toast says why (game language: en fr de it es ja): once per
+   installation, kept in kh_com.ini (achievement_notices). */
 static int sPauseNotice; /* 0 none, 1 Re:CoM mode, 2 cheats or other modifiers; -1 shown */
 
 static void PauseNoticeFrame(void) {
@@ -260,6 +261,10 @@ static void PauseNoticeFrame(void) {
     int l = ACHIEVEMENT_TEXT_LANGUAGE;
 
     if (sPauseNotice <= 0 || (gCurrentMode != &gModeMapFld && gCurrentMode != &gModeBattle)) return;
+    if (gPortConfig.achievementNotices & sPauseNotice) { sPauseNotice = -1; return; }
+    gPortConfig.achievementNotices |= sPauseNotice;
+    PortConfigSave();
+    PortLog("achievements: status notice %d shown", sPauseNotice);
     if (l < 0 || l > 5) l = 0;
     PortAchievementToast(sPauseNotice == 1 ? kRecomTitle[l] : kTitle[l], sPauseNotice == 1 ? kRecom[l] : kCheat[l], "", -1);
     sPauseNotice = -1;

@@ -192,6 +192,7 @@ typedef struct PortConfig {
     int netDelay;              /* net_delay: the online link's input delay in frames (0 automatic, from the round trip) */
     int netStats;              /* net_stats: during an online link, the round trip, input delay and last rollback on screen */
     char onlineName[25];       /* online_name: the player's name on the lobby's rooms (relay servers; Steam uses its own) */
+    int achievementNotices;    /* achievement_notices: the status notices already shown (1 Re:CoM list, 2 paused), once per installation */
     int assetsSeen;            /* assets_seen: the PORT_ASSET_* found on the last start (-1 unknown); new ones are offered */
     int touchTheme;            /* touch_theme: the touch buttons' look, 0 Clear, 1 Dark, 2 Color (touch_android.c) */
     int touchPos[7][2];        /* touch_<group>_x/_y: where the player moved each touch group (d-pad, L, R, face buttons,

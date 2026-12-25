@@ -185,6 +185,7 @@ static const Key sKeys[] = {
     { "hd_hud", &gPortConfig.hdHud, 0, 1 },
     { "aspect", &gPortConfig.aspect, 0, PORT_ASPECT_COUNT - 1 },
     { "hd_hud_pack", &gPortConfig.hdHudPack, 0, 1 },
+    { "achievement_notices", &gPortConfig.achievementNotices, 0, 3 },
     { "assets_seen", &gPortConfig.assetsSeen, -1, (1 << PORT_ASSET_COUNT) - 1 },
 #define BIND(name, act)                                                           { "kb_" name, &gPortConfig.keys[act][0], 0, 0x7FFFFFFF },                     { "kb_" name "_2", &gPortConfig.keys[act][1], 0, 0x7FFFFFFF },                { "pad_" name, &gPortConfig.pad[act], -1, PORT_PAD_BINDING_MAX }
     BIND("a", PORT_ACT_A), BIND("b", PORT_ACT_B), BIND("l", PORT_ACT_L), BIND("r", PORT_ACT_R),
@@ -491,6 +492,7 @@ static void PortConfigLoadFile(void) {
     /* a package preset (the Steam Deck's fullscreen) ships as
        kh_com.default.ini, so an update extracted over an install never
        replaces the player's own kh_com.ini */
+    gPortConfig.achievementNotices = f != NULL ? 3 : 0; /* settings from before this key: nothing to say again */
     sUpgradedSettings = f != NULL; /* the player's own file (not the package's preset) */
     if (f == NULL)
         f = fopen(PortConfigPath("kh_com.default.ini"), "r");

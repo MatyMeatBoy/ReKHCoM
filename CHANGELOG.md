@@ -1,5 +1,9 @@
 # Changelog
 
+## v3.1.3
+
+- The notices about the state of the achievements ("Re:CoM achievements", "Achievements paused") show once per installation, not on every start; after an update they count as seen. Each achievement earned is announced as before.
+
 ## v3.1.2
 
 - R36H: the screen is given back to the console's menu on every way out, also while the game is starting, when the terminal closes or after a crash in any thread; no picture change is left halfway.
