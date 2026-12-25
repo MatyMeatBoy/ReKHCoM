@@ -28,7 +28,7 @@ void PortUiTitleHint(void);
 void PortUiNotice(const char* text);
 void PortUiTouchEdit(int on); /* the touch layout editor holds the game while it is open (touch_android.c) */
 void PortUiLinkWaitingNotice(int seconds, int canGiveUp); /* after 10 s: "hold B: leave" */
-void PortUiLinkNotice(const char* en, const char* es, const char* name);
+void PortUiLinkNotice(const char* const text[6], const char* name); /* en fr de it es ja */
 void PortUiZoomStep(int dir); /* the main zoom, one step (dir < 0: closer), with a notice */
 /* Transparent single-line text using the cartridge font. Caller owns pixels. */
 int PortUiRenderTextLine(uint32_t* pixels, int width, int height, const char* text, uint32_t color);

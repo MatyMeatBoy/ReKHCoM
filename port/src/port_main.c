@@ -4779,12 +4779,11 @@ static void PumpEvents(void) {
                     continue;
                 }
                 if ((ev.key.key == SDLK_F6 || ev.key.key == SDLK_F7) && gPortConfig.cheatSaveStates) {
-                    char msg[32];
+                    extern void PortUiStateNotice(int what, int slot);
                     gPortStateSlot = (gPortStateSlot + (ev.key.key == SDLK_F7 ? 1 : 8)) % 9;
                     if (gPortStateSlot == 0)
                         gPortStateSlot = 9;
-                    SDL_snprintf(msg, sizeof(msg), "Slot %d", gPortStateSlot);
-                    PortUiNotice(msg);
+                    PortUiStateNotice(0, gPortStateSlot);
                     continue;
                 }
                 if ((ev.key.key == SDLK_RETURN && (ev.key.mod & SDL_KMOD_ALT)) || ev.key.key == SDLK_F11) {

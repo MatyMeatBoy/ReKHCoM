@@ -569,18 +569,18 @@ static const char* const sLabels[ITEM_COUNT][LANG_COUNT] = {
     { "GBA title brightness", "Luminosité du titre GBA", "GBA-Titelhelligkeit", "Luminosità titolo GBA",
       "Brillo del título GBA", "GBAタイトルの明るさ" },
     { "Back", "Retour", "Zurück", "Indietro", "Volver", "戻る" },
-    { "Guard Armor", "Guard Armor", "Guard Armor", "Guard Armor", "Guard Armor", "Guard Armor" },
-    { "Trickmaster", "Trickmaster", "Trickmaster", "Trickmaster", "Trickmaster", "Trickmaster" },
-    { "Jafar", "Jafar", "Jafar", "Jafar", "Jafar", "Jafar" },
-    { "Hades", "Hades", "Hades", "Hades", "Hades", "Hades" },
-    { "Ursula", "Ursula", "Ursula", "Ursula", "Ursula", "Ursula" },
-    { "Parasite Cage", "Parasite Cage", "Parasite Cage", "Parasite Cage", "Parasite Cage", "Parasite Cage" },
-    { "Oogie Boogie", "Oogie Boogie", "Oogie Boogie", "Oogie Boogie", "Oogie Boogie", "Oogie Boogie" },
-    { "Hook", "Hook", "Hook", "Hook", "Hook", "Hook" },
-    { "Darkside", "Darkside", "Darkside", "Darkside", "Darkside", "Darkside" },
-    { "Dragon Maleficent", "Dragon Maleficent", "Dragon Maleficent", "Dragon Maleficent", "Dragon Maleficent", "Dragon Maleficent" },
-    { "Riku", "Riku", "Riku", "Riku", "Riku", "Riku" },
-    { "Vexen", "Vexen", "Vexen", "Vexen", "Vexen", "Vexen" },
+    { "Guard Armor", "Armure gardienne", "Panzerrüstor", "Guardia di Ferro", "Armadura", "ガードアーマー" }, /* the bosses as the cartridge's own cards name them */
+    { "Trickmaster", "Maître des tours", "Stelzenknüppler", "Trickmaster", "Prestidigitador", "トリックマスター" },
+    { "Jafar", "Jafar", "Dschafar", "Jafar", "Yafar", "ジャファー" },
+    { "Hades", "Hadès", "Hades", "Ade", "Hades", "ハデス" },
+    { "Ursula", "Ursula", "Ursula", "Ursula", "Úrsula", "アースラ" },
+    { "Parasite Cage", "Parasitocage", "Parasitakel", "Parassigabbia", "Jaula parásita", "パラサイトケイジ" },
+    { "Oogie Boogie", "Oogie Boogie", "Oogie Boogie", "Il Baubau", "Oogie Boogie", "ブギー" },
+    { "Hook", "Crochet", "Hook", "Uncino", "Garfio", "フック" },
+    { "Darkside", "Darkside", "Schattenborn", "Darkside", "Lado oscuro", "ダークサイド" },
+    { "Dragon Maleficent", "Maléfique Dragon", "Malefiz-Drache", "Malefica-Drago", "Dragón", "マレフィセントドラゴン" },
+    { "Riku", "Riku", "Riku", "Riku", "Riku", "リク" },
+    { "Vexen", "Vexen", "Vexen", "Vexen", "Vexen", "ヴィクセン" },
     { "Battle tutorial 1", "Tutoriel de combat 1", "Kampf-Tutorial 1", "Tutorial di battaglia 1", "Tutorial de combate 1", "バトルチュートリアル1" },
     { "Battle tutorial 2", "Tutoriel de combat 2", "Kampf-Tutorial 2", "Tutorial di battaglia 2", "Tutorial de combate 2", "バトルチュートリアル2" },
     { "Back", "Retour", "Zurück", "Indietro", "Volver", "戻る" },
@@ -1797,8 +1797,11 @@ static void ValueText(int item, char* out, size_t size) {
             SDL_strlcpy(out, gPortConfig.hideTouchControls == 2 ? sTouchWithPad[l] : sOnOff[gPortConfig.hideTouchControls != 0][l], size);
             break;
         case ITEM_TOUCH_THEME: {
-            static const char* const names[3] = { "Clear", "Dark", "Color" };
-            SDL_strlcpy(out, names[SDL_clamp(gPortConfig.touchTheme, 0, 2)], size);
+            static const char* const names[3][LANG_COUNT] = {
+                { "Clear", "Transparent", "Transparent", "Trasparente", "Transparente", "クリア" },
+                { "Dark", "Sombre", "Dunkel", "Scuro", "Oscuro", "ダーク" },
+                { "Color", "Couleur", "Farbe", "Colori", "Color", "カラー" } };
+            SDL_strlcpy(out, names[SDL_clamp(gPortConfig.touchTheme, 0, 2)][l], size);
             break;
         }
         case ITEM_PS2_MODE:
@@ -2354,9 +2357,17 @@ void PortUiInit(void) {
         } else if ((f = fopen(mark, "w")) != NULL) {
             fputs("shown\n", f);
             fclose(f);
-            PortAchievementToast(Lang() == LANG_ES ? "Versión nativa de Linux (alpha)" : "Native Linux build (alpha)",
-                                 Lang() == LANG_ES ? "La versión de Windows también funciona por Proton, con la GPU."
-                                                   : "The Windows version also runs through Proton, with the GPU.",
+            static const char* const title[LANG_COUNT] = {
+                "Native Linux build (alpha)", "Version Linux native (alpha)", "Native Linux-Version (Alpha)",
+                "Versione Linux nativa (alpha)", "Versión nativa de Linux (alpha)", "Linux ネイティブ (アルファ)" };
+            static const char* const detail[LANG_COUNT] = {
+                "The Windows version also runs through Proton, with the GPU.",
+                "La version Windows fonctionne aussi avec Proton, avec le GPU.",
+                "Die Windows-Version läuft auch über Proton, mit der GPU.",
+                "Anche la versione Windows funziona con Proton, con la GPU.",
+                "La versión de Windows también funciona por Proton, con la GPU.",
+                "WindowsのゲームもProtonでGPUを使って動きます。" };
+            PortAchievementToast(title[Lang()], detail[Lang()],
                                  "ReKHCoM", -1);
         }
     }
@@ -2653,20 +2664,40 @@ void PortUiLinkWaitingNotice(int seconds, int canGiveUp) {
     static const char* const text[LANG_COUNT] = {
         "Waiting for the other player... %d s", "En attente de l'autre joueur... %d s",
         "Warte auf den anderen Spieler... %d s", "In attesa dell'altro giocatore... %d s",
-        "Esperando al otro jugador... %d s", "Waiting for the other player... %d s",
+        "Esperando al otro jugador... %d s", "相手を待っています... %d",
     };
     static const char* const giveUp[LANG_COUNT] = { "   (hold " B_NO ": leave)", "   (maintenir " B_NO " : quitter)",
                                                     "   (" B_NO " halten: verlassen)", "   (tieni " B_NO ": esci)",
-                                                    "   (mantén " B_NO ": salir)", "   (hold " B_NO ": leave)" };
+                                                    "   (mantén " B_NO ": salir)", "   (" B_NO " 長押し: やめる)" };
     SDL_snprintf(sNotice, sizeof(sNotice), text[Lang()], seconds);
     if (canGiveUp)
         SDL_strlcat(sNotice, giveUp[Lang()], sizeof(sNotice));
     sNoticeFrames = 90;
 }
 
-/* port_steamlink.c's state on screen: Spanish for the Spanish game, English otherwise */
-void PortUiLinkNotice(const char* en, const char* es, const char* name) {
-    SDL_snprintf(sNotice, sizeof(sNotice), Lang() == LANG_ES ? es : en, name ? name : "");
+/* the save states' notices (F5, F8, F6/F7), what: 0 slot, 1 saved, 2 save failed, 3 loaded, 4 other version, 5 empty */
+void PortUiStateNotice(int what, int slot) {
+    static const char* const text[6][LANG_COUNT] = {
+        { "Slot %d", "Emplacement %d", "Platz %d", "Slot %d", "Ranura %d", "スロット %d" },
+        { "State %d saved", "État %d sauvegardé", "Zustand %d gespeichert", "Stato %d salvato", "Estado %d guardado",
+          "ステート%d セーブ完了" },
+        { "State %d: save failed", "État %d : échec de la sauvegarde", "Zustand %d: Speichern fehlgeschlagen",
+          "Stato %d: salvataggio non riuscito", "Estado %d: no se pudo guardar", "ステート%d セーブ失敗" },
+        { "State %d loaded", "État %d chargé", "Zustand %d geladen", "Stato %d caricato", "Estado %d cargado",
+          "ステート%d ロード完了" },
+        { "State %d: other version", "État %d : autre version", "Zustand %d: andere Version", "Stato %d: altra versione",
+          "Estado %d: otra versión", "ステート%d ちがうバージョン" },
+        { "State %d: empty", "État %d : vide", "Zustand %d: leer", "Stato %d: vuoto", "Estado %d: vacío",
+          "ステート%d データなし" },
+    };
+    char line[96];
+    SDL_snprintf(line, sizeof(line), text[what][Lang()], slot);
+    PortUiNotice(line);
+}
+
+/* port_steamlink.c's state on screen, in the game's language (en fr de it es ja) */
+void PortUiLinkNotice(const char* const text[6], const char* name) {
+    SDL_snprintf(sNotice, sizeof(sNotice), text[Lang()], name ? name : "");
     sNoticeFrames = 240;
 }
 
@@ -3119,7 +3150,7 @@ void PortUiTitleCredit(int logo) {
 static void DrawTitleCredit(int l) {
     static const char port[] = "R36S Port by MatyMeatBoy"; /* the same in every language */
     static const char* const base[LANG_COUNT] = { "Decompilation: Pheenoh", "Décompilation : Pheenoh",
-        "Dekompilierung: Pheenoh", "Decompilazione: Pheenoh", "Decompilación: Pheenoh", "Decompilation: Pheenoh" };
+        "Dekompilierung: Pheenoh", "Decompilazione: Pheenoh", "Decompilación: Pheenoh", "デコンパイル: Pheenoh" };
     uint32_t to = FadeGetColor() == 0x7FFF ? 0xFFFFFFFFu : 0xFF000000u;
     int fade = SDL_min(FadeGetPresentedAmount() * 256 / (31 << 8), 256);
     int x = gPortScreen.originX, y = gPortScreen.originY;
@@ -3189,8 +3220,10 @@ static const char* NetLine(void) {
     int rtt, delay;
     if (!gPortConfig.netStats || !NetLinkStats(&rtt, &delay))
         return NULL;
-    SDL_snprintf(text, sizeof(text), Lang() == LANG_ES ? "Red %d ms  retardo %d  rollback %d" :
-                                                         "Net %d ms  delay %d  rollback %d",
+    static const char* const line[LANG_COUNT] = {
+        "Net %d ms  delay %d  rollback %d", "Réseau %d ms  délai %d  rollback %d", "Netz %d ms  Verzög. %d  Rollback %d",
+        "Rete %d ms  ritardo %d  rollback %d", "Red %d ms  retardo %d  rollback %d", "通信 %d ms  おくれ %d  ロールバック %d" };
+    SDL_snprintf(text, sizeof(text), line[Lang()],
                  rtt, delay, PortRollbackLastDepth());
     return text;
 }
@@ -4711,64 +4744,64 @@ void PortLobbyCancel(void);
 /* the buttons under the list */
 enum { LBTN_CREATE, LBTN_FILTER, LBTN_REFRESH, LBTN_CABLE, LBTN_COUNT };
 static const char* const sLobbyTitle[LANG_COUNT] = { "Online rooms", "Salles en ligne", "Online-Räume",
-                                                     "Stanze online", "Salas en línea", "Online rooms" };
+                                                     "Stanze online", "Salas en línea", "オンラインルーム" };
 static const char* const sLobbyColumns[4][LANG_COUNT] = {
-    { "Room", "Salle", "Raum", "Stanza", "Sala", "Room" },
-    { "Level", "Niveau", "Stufe", "Livello", "Nivel", "Level" },
-    { "Region", "Région", "Region", "Regione", "Región", "Region" },
-    { "Players", "Joueurs", "Spieler", "Giocatori", "Jugadores", "Players" },
+    { "Room", "Salle", "Raum", "Stanza", "Sala", "ルーム" },
+    { "Level", "Niveau", "Stufe", "Livello", "Nivel", "レベル" },
+    { "Region", "Région", "Region", "Regione", "Región", "地いき" },
+    { "Players", "Joueurs", "Spieler", "Giocatori", "Jugadores", "人数" },
 };
 static const char* const sLobbyButtons[LBTN_COUNT][LANG_COUNT] = {
-    { "Create room", "Créer", "Erstellen", "Crea stanza", "Crear sala", "Create room" },
-    { "Filter", "Filtre", "Filter", "Filtro", "Filtro", "Filter" },
-    { "Refresh", "Actualiser", "Aktualisieren", "Aggiorna", "Actualizar", "Refresh" },
-    { "Cable", "Câble", "Kabel", "Cavo", "Cable", "Cable" },
+    { "Create room", "Créer", "Erstellen", "Crea stanza", "Crear sala", "ルーム作成" },
+    { "Filter", "Filtre", "Filter", "Filtro", "Filtro", "フィルター" },
+    { "Refresh", "Actualiser", "Aktualisieren", "Aggiorna", "Actualizar", "更新" },
+    { "Cable", "Câble", "Kabel", "Cavo", "Cable", "ケーブル" },
 };
 static const char* const sLobbyFilterNames[2][LANG_COUNT] = {
-    { "all regions", "toutes régions", "alle Regionen", "tutte le regioni", "todas las regiones", "all regions" },
-    { "my region", "ma région", "meine Region", "la mia regione", "mi región", "my region" },
+    { "all regions", "toutes régions", "alle Regionen", "tutte le regioni", "todas las regiones", "すべての地いき" },
+    { "my region", "ma région", "meine Region", "la mia regione", "mi región", "自分の地いき" },
 };
 static const char* const sLobbyShowing[LANG_COUNT] = { "%d of %d rooms, %s", "%d sur %d salles, %s",
                                                        "%d von %d Räumen, %s", "%d di %d stanze, %s",
-                                                       "%d de %d salas, %s", "%d of %d rooms, %s" };
+                                                       "%d de %d salas, %s", "%d / %d ルーム、%s" };
 static const char* const sLobbyLevelShort[LANG_COUNT] = { "Lv", "Niv", "St", "Liv", "Nv", "Lv" };
 static const char* const sLobbyRoom[LANG_COUNT] = { "%s's room", "Salle de %s", "Raum von %s", "Stanza di %s",
-                                                    "Sala de %s", "%s's room" };
+                                                    "Sala de %s", "%sのルーム" };
 static const char* const sLobbyLogin[LANG_COUNT] = {
     "Open Steam and sign in to play online.", "Ouvrez Steam et connectez-vous pour jouer en ligne.",
     "Öffne Steam und melde dich an, um online zu spielen.", "Apri Steam e accedi per giocare online.",
-    "Abre Steam e inicia sesión para jugar en línea.", "Open Steam and sign in to play online." };
+    "Abre Steam e inicia sesión para jugar en línea.", "Steamを起動してログインしてください。" };
 static const char* const sLobbyNoServer[LANG_COUNT] = {
     "The room server does not answer.", "Le serveur de salles ne répond pas.", "Der Raumserver antwortet nicht.",
-    "Il server delle stanze non risponde.", "El servidor de salas no responde.", "The room server does not answer." };
+    "Il server delle stanze non risponde.", "El servidor de salas no responde.", "サーバーからおうとうがありません。" };
 static const char* const sLobbyAsking[LANG_COUNT] = { "Looking for rooms...", "Recherche de salles...",
                                                       "Suche nach Räumen...", "Ricerca di stanze...",
-                                                      "Buscando salas...", "Looking for rooms..." };
+                                                      "Buscando salas...", "ルームをさがしています..." };
 static const char* const sLobbyEmpty[LANG_COUNT] = {
     "No public rooms right now: open one.", "Aucune salle publique : ouvrez-en une.",
     "Gerade keine öffentlichen Räume: öffne einen.", "Nessuna stanza pubblica: aprine una.",
-    "No hay salas públicas ahora: abre una.", "No public rooms right now: open one." };
+    "No hay salas públicas ahora: abre una.", "ルームがありません。作成してください。" };
 static const char* const sLobbyHelp[LANG_COUNT] = {
     B_UD " Rooms   " B_LR " Buttons   " B_OK " Enter   " B_NO " Title",
     B_UD " Salles   " B_LR " Boutons   " B_OK " Entrer   " B_NO " Titre",
     B_UD " Räume   " B_LR " Tasten   " B_OK " Betreten   " B_NO " Titel",
     B_UD " Stanze   " B_LR " Pulsanti   " B_OK " Entra   " B_NO " Titolo",
     B_UD " Salas   " B_LR " Botones   " B_OK " Entrar   " B_NO " Título",
-    B_UD " Rooms   " B_LR " Buttons   " B_OK " Enter   " B_NO " Title",
+    B_UD " ルーム   " B_LR " ボタン   " B_OK " 入る   " B_NO " タイトル",
 };
 static const char* const sLobbyNameTitle[LANG_COUNT] = { "Room name", "Nom de la salle", "Name des Raums",
-                                                         "Nome della stanza", "Nombre de la sala", "Room name" };
+                                                         "Nome della stanza", "Nombre de la sala", "ルーム名" };
 static const char* const sLobbyNameNote[LANG_COUNT] = {
     "Type a name, or confirm this one.", "Écrivez un nom ou validez celui-ci.",
     "Gib einen Namen ein oder bestätige diesen.", "Scrivi un nome o conferma questo.",
-    "Escribe un nombre o confirma este.", "Type a name, or confirm this one." };
+    "Escribe un nombre o confirma este.", "名前を入力するか、このまま決定。" };
 static const char* const sLobbyNameHelp[LANG_COUNT] = {
     B_OK " Open the room   " B_NO " Back",
     B_OK " Ouvrir   " B_NO " Retour",
     B_OK " Öffnen   " B_NO " Zurück",
     B_OK " Apri   " B_NO " Indietro",
     B_OK " Abrir la sala   " B_NO " Volver",
-    B_OK " Open the room   " B_NO " Back",
+    B_OK " ルームを開く   " B_NO " 戻る",
 };
 
 /* "Open a room" asks its name: "<player>'s room" offered (Confirm takes it), the keyboard writes another. 24 bytes
@@ -4875,7 +4908,11 @@ static void LobbyKey(int key) {
         } else if (key == 3 && *p) {
             LobbyNameEnd();
             PortLobbyCreate(sLobbyName);
-            PortUiLinkNotice("Room \"%s\" open: waiting for a rival", "Sala \"%s\" abierta: esperando rival", sLobbyName);
+            static const char* const kOpen[LANG_COUNT] = {
+                "Room \"%s\" open: waiting for a rival", "Salle \"%s\" ouverte : en attente d'un rival",
+                "Raum \"%s\" offen: Warten auf einen Gegner", "Stanza \"%s\" aperta: in attesa di un rivale",
+                "Sala \"%s\" abierta: esperando rival", "ルーム「%s」 相手を待っています" };
+            PortUiLinkNotice(kOpen, sLobbyName);
             Close();
         }
         return;

@@ -128,14 +128,15 @@ static int sRoomRegions[ROOMS_MAX];
 static int sRegion;
 static char sRoomTitle[25]; /* PortSteamlinkRoomName */
 
-/* the link's state, in the log and on screen (English, Spanish) */
-static void Status2(const char* en, const char* es, const char* name) {
+/* the link's state, in the log (English) and on screen, in the game's language: en fr de it es ja */
+#define LINK_TEXT(...) ((const char* const[6]){ __VA_ARGS__ })
+static void Status2(const char* const* text6, const char* name) {
     char text[160];
-    SDL_snprintf(text, sizeof(text), en, name ? name : "");
+    SDL_snprintf(text, sizeof(text), text6[0], name ? name : "");
     if (SDL_strcmp(text, sStatus) != 0) {
         SDL_strlcpy(sStatus, text, sizeof(sStatus));
         PortLog("steamlink: %s", sStatus);
-        PortUiLinkNotice(en, es, name);
+        PortUiLinkNotice(text6, name);
     }
 }
 
@@ -150,12 +151,12 @@ static int Load(void) {
     if (!S.dll)
         S.dll = LoadLibraryA("steam_api.dll");
     if (!S.dll) {
-        Status2("steam_api.dll not found next to the game%s", "Falta steam_api.dll junto al juego%s", NULL);
+        Status2(LINK_TEXT("steam_api.dll not found next to the game%s", "steam_api.dll est absent du dossier du jeu%s", "steam_api.dll fehlt im Spielordner%s", "Manca steam_api.dll nella cartella del gioco%s", "Falta steam_api.dll junto al juego%s", "steam_api.dllが見つかりません%s"), NULL);
         return 0;
     }
 #define F(field, name)                                                                                                  \
     if ((*(FARPROC*)&S.field = GetProcAddress(S.dll, name)) == NULL) {                                                  \
-        Status2("steam_api.dll lacks %s", "A steam_api.dll le falta %s", name);                                                                         \
+        Status2(LINK_TEXT("steam_api.dll lacks %s", "steam_api.dll : il manque %s", "In steam_api.dll fehlt %s", "A steam_api.dll manca %s", "A steam_api.dll le falta %s", "steam_api.dllに%sがありません"), name);                                                                         \
         return 0;                                                                                                       \
     }
     F(Init, "SteamAPI_InitSafe");
@@ -203,7 +204,7 @@ static void Search(void) {
     sPending = S.RequestLobbyList(mm);
     sNextSearch = SDL_GetTicks() + 3000;
     if (!sListing) /* the lobby's own list says what it does */
-        Status2("Steam: looking for your friend's room%s", "Steam: buscando la sala de tu amigo%s", NULL);
+        Status2(LINK_TEXT("Steam: looking for your friend's room%s", "Steam : recherche de la salle de votre ami%s", "Steam: Raum deines Freundes wird gesucht%s", "Steam: ricerca della stanza del tuo amico%s", "Steam: buscando la sala de tu amigo%s", "Steam: フレンドのルームをさがしています%s"), NULL);
 }
 
 static void SetPeer(SteamId peer) {
@@ -212,14 +213,14 @@ static void SetPeer(SteamId peer) {
     sPeer = peer;
     SDL_memset(sPeerIdentity, 0, sizeof(sPeerIdentity));
     S.SetIdentity(sPeerIdentity, peer);
-    Status2("Steam: linked with %s", "Steam: enlazado con %s", S.FriendName(S.Friends(), peer));
+    Status2(LINK_TEXT("Steam: linked with %s", "Steam : connecté avec %s", "Steam: verbunden mit %s", "Steam: collegato con %s", "Steam: enlazado con %s", "Steam: %sとつながりました"), S.FriendName(S.Friends(), peer));
 }
 
 static void OnResult(int id, const unsigned char* p) {
     if (id == CB_LOBBY_CREATED) {
         const LobbyCreated* c = (const LobbyCreated*)p;
         if (c->result != 1 /* k_EResultOK */) {
-            Status2("Steam: the room could not be created%s", "Steam: no se pudo crear la sala%s", NULL);
+            Status2(LINK_TEXT("Steam: the room could not be created%s", "Steam : impossible de créer la salle%s", "Steam: Raum konnte nicht erstellt werden%s", "Steam: impossibile creare la stanza%s", "Steam: no se pudo crear la sala%s", "Steam: ルームを作成できませんでした%s"), NULL);
             return;
         }
         sLobby = c->lobby;
@@ -230,7 +231,7 @@ static void OnResult(int id, const unsigned char* p) {
             SDL_snprintf(region, sizeof(region), "%d", sRegion);
             S.SetLobbyData(S.Matchmaking(), sLobby, "region", region);
         }
-        Status2("Steam: room open, waiting for your friend%s", "Steam: sala abierta, esperando a tu amigo%s", NULL);
+        Status2(LINK_TEXT("Steam: room open, waiting for your friend%s", "Steam : salle ouverte, en attente de votre ami%s", "Steam: Raum offen, Warten auf deinen Freund%s", "Steam: stanza aperta, in attesa del tuo amico%s", "Steam: sala abierta, esperando a tu amigo%s", "Steam: ルームを開きました。フレンドを待っています%s"), NULL);
     } else if (id == CB_LOBBY_MATCH_LIST) {
         const LobbyMatchList* m = (const LobbyMatchList*)p;
         SteamId pick = 0;
@@ -264,7 +265,7 @@ static void OnResult(int id, const unsigned char* p) {
         }
         if (pick) {
             sPending = S.JoinLobby(S.Matchmaking(), pick);
-            Status2("Steam: entering the room%s", "Steam: entrando a la sala%s", NULL);
+            Status2(LINK_TEXT("Steam: entering the room%s", "Steam : entrée dans la salle%s", "Steam: Raum wird betreten%s", "Steam: ingresso nella stanza%s", "Steam: entrando a la sala%s", "Steam: ルームに入っています%s"), NULL);
         }
     } else if (id == CB_LOBBY_ENTER) {
         const LobbyEnter* e = (const LobbyEnter*)p;
@@ -322,7 +323,7 @@ static int Init(void) {
     if (!loaded && !(loaded = Load()))
         return 0;
     if (!S.Init()) {
-        Status2("Open Steam and sign in to link%s", "Abre Steam e inicia sesion para enlazar%s", NULL);
+        Status2(LINK_TEXT("Open Steam and sign in to link%s", "Ouvrez Steam et connectez-vous%s", "Öffne Steam und melde dich an%s", "Apri Steam e accedi%s", "Abre Steam e inicia sesión para enlazar%s", "Steamを起動してログインしてください%s"), NULL);
         return 0;
     }
     S.DispatchInit();
@@ -386,10 +387,10 @@ int PortSteamlinkStart(int role) {
     sListing = 0;
     if (role == PORT_NETLINK_HOST) {
         sPending = S.CreateLobby(S.Matchmaking(), 2 /* public */, 2);
-        Status2("Steam: opening a room%s", "Steam: abriendo una sala%s", NULL);
+        Status2(LINK_TEXT("Steam: opening a room%s", "Steam : ouverture d'une salle%s", "Steam: Raum wird geöffnet%s", "Steam: apertura di una stanza%s", "Steam: abriendo una sala%s", "Steam: ルームを開いています%s"), NULL);
     } else if (sTarget) {
         sPending = S.JoinLobby(S.Matchmaking(), sTarget);
-        Status2("Steam: entering the room%s", "Steam: entrando a la sala%s", NULL);
+        Status2(LINK_TEXT("Steam: entering the room%s", "Steam : entrée dans la salle%s", "Steam: Raum wird betreten%s", "Steam: ingresso nella stanza%s", "Steam: entrando a la sala%s", "Steam: ルームに入っています%s"), NULL);
     } else {
         Search();
     }

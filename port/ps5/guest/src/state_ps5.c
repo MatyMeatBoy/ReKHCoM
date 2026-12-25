@@ -221,7 +221,7 @@ int PortStateLastResult(void) {
 
 /* Called at the top of every frame; acts only at the main loop's wait. */
 void PortStateService(void) {
-    char msg[96];
+    extern void PortUiStateNotice(int what, int slot);
     int r;
 
     if (!gPortInMainLoop || (!sPendingSave && !sPendingLoad))
@@ -231,20 +231,16 @@ void PortStateService(void) {
         r = Save(sPendingPath);
         PortLog("state: save %s -> %s", sPendingPath, r ? "ok" : "failed");
         sLastResult = r;
-        SDL_snprintf(msg, sizeof(msg), r ? "State %d saved" : "State %d: save failed", gPortStateSlot);
         if (!sQuiet)
-            PortUiNotice(msg);
+            PortUiStateNotice(r ? 1 : 2, gPortStateSlot);
     }
     if (sPendingLoad) {
         sPendingLoad = 0;
         r = Load(sPendingPath);
         PortLog("state: load %s -> %d", sPendingPath, r);
         sLastResult = r;
-        SDL_snprintf(msg, sizeof(msg),
-                     r > 0 ? "State %d loaded" : (r < 0 ? "State %d: other version" : "State %d: empty"),
-                     gPortStateSlot);
         if (!sQuiet)
-            PortUiNotice(msg);
+            PortUiStateNotice(r > 0 ? 3 : r < 0 ? 4 : 5, gPortStateSlot);
     }
     sQuiet = 0;
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## v3.1.5
+
+- One language at a time: the "achievement unlocked" label, the save state notices, the link and Steam notices, the network line and the touch theme names follow the game's language; they were English, or English and Spanish.
+- Bosses in the rematch list and worlds in the achievements and on Discord carry the names the cartridge gives them in each language.
+- Japanese version: the online rooms and the wait for the other player are in Japanese.
+- `recomplauncher.json`: the Windows game's entry for RecompLauncher.
+
 ## v3.1.4
 
 - R36S: the port's credit, "R36S Port by MatyMeatBoy", is part of the title screen, with the decompilation's author under the developers' line; `credito_intro=0` in `kh_com.ini` takes both away. The two-second screen before the title is gone.

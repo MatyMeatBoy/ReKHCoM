@@ -448,7 +448,10 @@ void PortAchievementsFrame(void) {
     if (!PortUiActive()) {
         RecomNoticesFrame();
         SectionsNoticesFrame();
-        int i, account = 0, spanish;
+        static const char* const kUnlocked[6] = { "ACHIEVEMENT UNLOCKED", "SUCCÈS DÉVERROUILLÉ", "ERFOLG FREIGESCHALTET",
+            "OBIETTIVO SBLOCCATO", "LOGRO DESBLOQUEADO", "じっせき解除" };
+        int i, account = 0, l = ACHIEVEMENT_TEXT_LANGUAGE;
+        if (l < 0 || l > 5) l = 0;
 #ifdef PORT_RETROACHIEVEMENTS
         /* signed in: RetroAchievements' own notice announces it; here it is only kept */
         {
@@ -456,13 +459,12 @@ void PortAchievementsFrame(void) {
             account = client && rc_client_get_user_info(client) && rc_client_is_game_loaded(client);
         }
 #endif
-        spanish = ACHIEVEMENT_TEXT_LANGUAGE == 4;
         for (i = 0; i < KhOfficialCount(); ++i)
             if (sPendingNotices[i / 64] & (1ull << (i % 64))) {
                 sPendingNotices[i / 64] &= ~(1ull << (i % 64));
                 if (!account)
                     PortAchievementToast(KhOfficialText(KhOfficialAt(i), ACHIEVEMENT_TEXT_LANGUAGE, 0), KhOfficialText(KhOfficialAt(i), ACHIEVEMENT_TEXT_LANGUAGE, 1),
-                                         spanish ? "LOGRO DESBLOQUEADO" : "ACHIEVEMENT UNLOCKED", i);
+                                         kUnlocked[l], i);
             }
     }
 #endif

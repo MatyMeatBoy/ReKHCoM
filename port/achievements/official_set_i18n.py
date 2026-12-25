@@ -16,8 +16,8 @@ T = {
 15582: {
  'es': ("Recuerdo de mundos perdidos", "Completa Ciudad de Paso en la historia de Sora."),
  'fr': ("Souvenir des mondes perdus", "Termine la Ville de Traverse dans l'histoire de Sora."),
- 'de': ("Erinnerung an verlorene Welten", "Schließe Traverse Town in Soras Geschichte ab."),
- 'it': ("Ricordo dei mondi perduti", "Completa Traverse Town nella storia di Sora."),
+ 'de': ("Erinnerung an verlorene Welten", "Schließe die Stadt Traverse in Soras Geschichte ab."),
+ 'it': ("Ricordo dei mondi perduti", "Completa la Città di mezzo nella storia di Sora."),
  'ja': ("失われた世界の記憶", "ソラ編でトラヴァースタウンをクリアする。"),
 },
 15583: {
@@ -36,16 +36,16 @@ T = {
 },
 15585: {
  'es': ("Recuerdo de la memoria", "Completa Ciudad de Halloween en la historia de Sora."),
- 'fr': ("Souvenir de la mémoire", "Termine Halloween Town dans l'histoire de Sora."),
+ 'fr': ("Souvenir de la mémoire", "Termine la Ville d'Halloween dans l'histoire de Sora."),
  'de': ("Erinnerung an die Erinnerung", "Schließe Halloween Town in Soras Geschichte ab."),
- 'it': ("Ricordo della memoria", "Completa Halloween Town nella storia di Sora."),
+ 'it': ("Ricordo della memoria", "Completa la Città di Halloween nella storia di Sora."),
  'ja': ("記憶の記憶", "ソラ編でハロウィンタウンをクリアする。"),
 },
 15587: {
  'es': ("Recuerdo de un deseo", "Completa Monstruo en la historia de Sora."),
  'fr': ("Souvenir d'un vœu", "Termine Monstro dans l'histoire de Sora."),
  'de': ("Erinnerung an einen Wunsch", "Schließe Monstro in Soras Geschichte ab."),
- 'it': ("Ricordo di un desiderio", "Completa Monstro nella storia di Sora."),
+ 'it': ("Ricordo di un desiderio", "Completa la balena nella storia di Sora."),
  'ja': ("願いの記憶", "ソラ編でモンストロをクリアする。"),
 },
 15588: {

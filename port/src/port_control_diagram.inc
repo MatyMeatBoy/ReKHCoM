@@ -2,6 +2,7 @@
  * All edges, labels and highlights share the framebuffer's integer pixel grid.
  * No texture filtering, device-specific remapping, or input side effects. */
 static void ControlBindingName(int binding, int l, char* out, size_t size) {
+    static const char* const cross[LANG_COUNT] = { "D-pad", "Croix", "Steuerkreuz", "Croce", "Cruceta", "じゅうじキー" };
     if (binding >= PORT_PAD_RAW_BUTTON_BASE && binding < PORT_PAD_RAW_BUTTON_BASE + PORT_PAD_RAW_BUTTON_COUNT) {
         static const char* const button[LANG_COUNT] = { "Button %d", "Bouton %d", "Taste %d", "Tasto %d", "Botón %d", "ボタン %d" };
         SDL_snprintf(out, size, button[l], binding - PORT_PAD_RAW_BUTTON_BASE + 1);
@@ -16,7 +17,6 @@ static void ControlBindingName(int binding, int l, char* out, size_t size) {
     }
     if (binding >= PORT_PAD_RAW_HAT_BASE && binding <= PORT_PAD_BINDING_MAX) {
         static const char* const directions[] = { "↑", "→", "↓", "←" };
-        static const char* const cross[LANG_COUNT] = { "D-pad", "Croix", "Steuerkreuz", "Croce", "Cruceta", "じゅうじキー" };
         int encoded = binding - PORT_PAD_RAW_HAT_BASE;
         SDL_snprintf(out, size, "%s %s", cross[l], directions[encoded % 4]);
         return;
@@ -36,7 +36,7 @@ static void ControlBindingName(int binding, int l, char* out, size_t size) {
         else SDL_strlcpy(out, "?", size);
     } else if (binding >= 0 && binding < 11) SDL_strlcpy(out, names[binding], size);
     else if (binding >= SDL_GAMEPAD_BUTTON_DPAD_UP && binding <= SDL_GAMEPAD_BUTTON_DPAD_RIGHT)
-        SDL_snprintf(out, size, "%s %s", l == LANG_ES ? "Cruceta" : "D-pad", arrows[binding - SDL_GAMEPAD_BUTTON_DPAD_UP]);
+        SDL_snprintf(out, size, "%s %s", cross[l], arrows[binding - SDL_GAMEPAD_BUTTON_DPAD_UP]);
     else {
         const char* name = binding < 0 ? "-" : SDL_GetGamepadStringForButton((SDL_GamepadButton)binding);
         SDL_strlcpy(out, name ? name : "?", size);
