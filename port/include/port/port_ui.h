@@ -44,6 +44,7 @@ int PortUiIntroSkip(int pressed);
 void PortUiOpenMoviePause(void);
 void PortUiCancelHdMoviePause(void);
 void PortUiIntroSkipReset(void);
+int PortUiIntroCredit(int pressed); /* the port's credit, once per start: 1 while it is up */
 /* Movies shown cropped and enlarged: the presenter draws the prompt itself
    (PortUiDrawSkipLayer) at the picture's normal size and place, so it is
    left out of the frame while on is set. */

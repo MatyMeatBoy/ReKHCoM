@@ -45,7 +45,7 @@ void mode_copyright2_0(s32 arg) {
 void mode_copyright2_1() {
 #ifdef PLATFORM_PC
     /* #24: A twice skips to the title (see mode_copyright1.c) */
-    if (!sCopyright2Skipping && PortUiIntroSkip(GetKeysPressed() & A_BUTTON)) {
+    if (!sCopyright2Skipping && !(sCopyright2Timer == 0 && !FadeIsActive()) && PortUiIntroSkip(GetKeysPressed() & A_BUTTON)) {
         sCopyright2Skipping = TRUE;
         PortStartupCaptureSkipFade();
         FadeStartOut(FADE_MODE_BLACK, 0x10);
@@ -64,6 +64,11 @@ void mode_copyright2_1() {
                 FadeStartOut(FADE_MODE_BLACK, 0x43);
             }
         } else {
+#ifdef PLATFORM_PC
+            /* the screen is black here: the port's credit, about two seconds, any button ends it */
+            if (PortUiIntroCredit(GetKeysPressed()))
+                return;
+#endif
             ModeRequest(&gModeTitle, 0);
         }
     }

@@ -3,6 +3,7 @@
 ## v3.1.3
 
 - The notices about the state of the achievements ("Re:CoM achievements", "Achievements paused") show once per installation, not on every start; after an update they count as seen. Each achievement earned is announced as before.
+- A two-second credit for the port and its decompilation, between the legal screens and the title. Any button ends it; `credito_intro=0` in `kh_com.ini` takes it away.
 
 ## v3.1.2
 

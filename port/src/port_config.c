@@ -185,6 +185,7 @@ static const Key sKeys[] = {
     { "hd_hud", &gPortConfig.hdHud, 0, 1 },
     { "aspect", &gPortConfig.aspect, 0, PORT_ASPECT_COUNT - 1 },
     { "hd_hud_pack", &gPortConfig.hdHudPack, 0, 1 },
+    { "credito_intro", &gPortConfig.introCredit, 0, 1 },
     { "achievement_notices", &gPortConfig.achievementNotices, 0, 3 },
     { "assets_seen", &gPortConfig.assetsSeen, -1, (1 << PORT_ASSET_COUNT) - 1 },
 #define BIND(name, act)                                                           { "kb_" name, &gPortConfig.keys[act][0], 0, 0x7FFFFFFF },                     { "kb_" name "_2", &gPortConfig.keys[act][1], 0, 0x7FFFFFFF },                { "pad_" name, &gPortConfig.pad[act], -1, PORT_PAD_BINDING_MAX }
@@ -485,6 +486,7 @@ static void PortConfigLoadFile(void) {
 #if defined(__ANDROID__) || defined(PORT_ANDROID64)
     gPortConfig.hideTouchControls = 2; /* a new install hides them while a controller is used (issue #710) */
 #endif
+    gPortConfig.introCredit = 1;
     gPortConfig.hdSubtitles = 1;
     gPortConfig.hdMovies = 1;        /* the HD mod is used once imported (HD_MOD.md); the full scenes mod is opt-in */
     gPortConfig.hdMusic = 1;
