@@ -372,6 +372,12 @@ void PortConfigAutoView(int outW, int outH, int battle, int* w, int* h, int* sca
         if (tall)
             f *= (outH * 16.0f) / (outW * 9.0f);
     }
+    /* never closer than the GBA's own 240x160: a 4:3 window at zoom x4 had its sides, the HP gauge and the cards cut */
+    if (outW > 0 && outH > 0 && !PortFixed480p()) { /* the 640x480 handheld has its own fit */
+        float most = SDL_min(outW / (float)GBA_SCREEN_W, outH / (float)GBA_SCREEN_H);
+        if (f > most * 1.001f)
+            f = most;
+    }
     while (SDL_ceilf(outW / f) > PORT_MAX_W || SDL_ceilf(outH / f) > PORT_MAX_H)
         f += 0.25f;
     *w = SDL_max((int)SDL_ceilf(outW / f), GBA_SCREEN_W);

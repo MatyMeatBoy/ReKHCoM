@@ -988,7 +988,7 @@ static int NextChar(const char** s) {
             return ':'; /* the Japanese font has no full-width colon */
     }
 #ifdef VERSION_JP
-    if (c >= 0x3000)
+    if (c >= 0x3000 || c == 0x2026) /* the ellipsis too, a full cell in that font */
         return JP_CHAR | (int)c; /* kana, kanji and full-width forms */
 #endif
     return c < 256 ? (int)c : '?';
@@ -6326,6 +6326,9 @@ void PortUiDraw(uint32_t* frame, int width, int height) {
     sHdUiCount = 0;
     /* the panels and the notices over the game (SELECT Options...); without an HD face, the cartridge's letters */
     sHdUiFrame = PortHdWordsOn() && PortPortableHdReady() ? frame : NULL;
+#if defined(VERSION_JP) && defined(PORT_PS5_GUEST)
+    sHdUiFrame = NULL; /* no Japanese HD face in these hosts (hdtext_ps5.c) */
+#endif
     sHdArt[2] = 0;
     sFb = frame;
     sFbW = width;

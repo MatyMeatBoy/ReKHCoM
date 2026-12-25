@@ -4,7 +4,8 @@
 
 - One language at a time: the "achievement unlocked" label, the save state notices, the link and Steam notices, the network line and the touch theme names follow the game's language; they were English, or English and Spanish.
 - Bosses in the rematch list and worlds in the achievements and on Discord carry the names the cartridge gives them in each language.
-- Japanese version: the online rooms and the wait for the other player are in Japanese.
+- Japanese version: the online rooms and the wait for the other player are in Japanese, and so are the port's menus in the 64-bit builds. Two achievement names lost their ellipsis.
+- 4:3 and small windows: the picture no longer comes closer than the GBA's own screen, which cut the HP gauge and the cards.
 - `recomplauncher.json`: the Windows game's entry for RecompLauncher.
 
 ## v3.1.4

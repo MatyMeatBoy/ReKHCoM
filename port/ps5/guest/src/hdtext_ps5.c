@@ -719,8 +719,20 @@ void PortHdTextDraw(SDL_Renderer* renderer, int hudLayer, float originX, float o
 
 
 /* Shift-JIS code of a Unicode character (two-byte codes only), 0 if none: the options overlay draws Japanese with the
-   cartridge's own font. Only ASCII is known here (no code page tables). */
+   cartridge's own font. No code page tables here: ASCII and, in the Japanese version, that font's letters. */
 int PortCodepointToSjis(unsigned cp) {
+#ifdef VERSION_JP
+    static const struct { unsigned short cp, sjis; } table[] = {
+#include "sjis_table.inc"
+    };
+    int low = 0, high = (int)(sizeof(table) / sizeof(table[0])) - 1;
+    while (cp >= 128 && low <= high) {
+        int mid = (low + high) / 2;
+        if (table[mid].cp == cp) return table[mid].sjis;
+        if (table[mid].cp < cp) low = mid + 1;
+        else high = mid - 1;
+    }
+#endif
     return cp < 128 ? (int)cp : 0;
 }
 

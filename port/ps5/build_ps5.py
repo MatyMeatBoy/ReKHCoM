@@ -34,8 +34,6 @@ PORT_PATCHES = {
                    '        case ITEM_FS_RES: return 0;\n'
                    '        case ITEM_VSYNC: { int interval; return SDL_GetRenderVSync(SDL_GetRenderer(NULL), &interval); }\n'
                    '        case ITEM_INTZOOM:\n        case ITEM_SCALE: return 0;'),
-                  # the Japanese cartridge's options menu is in English (no Japanese font is available here)
-                  ('#elif defined(VERSION_JP)\n    return LANG_JA;', '#elif defined(VERSION_JP)\n    return LANG_EN;'),
                   # the title screen's hint names the DualSense's touchpad, which is Select here (every language)
                   ('static const char* const sTitleHint[LANG_COUNT]', '};', 'SELECT  ', 'TOUCH  '),
                   # the MMPX 3.2 filter: a row above Scanlines, off / on / on without edge blending (gPortMmpx, saved as mmpx=)
