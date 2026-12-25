@@ -165,8 +165,13 @@ static void NetHashCompare(u32 at) {
                     sNet.checks++;
                     if (sNet.hash[i] != sNet.peerHash[j]) {
                         if (sNet.mismatches++ == 0)
-                            PortUiLinkNotice("Link: the games differ (desync); reported in the log",
-                                             "Enlace: las partidas difieren (desincronizacion); queda en el registro", NULL);
+                            PortUiLinkNotice((const char* const[6]){
+                                     "Link: the games differ (desync); reported in the log",
+                                     "Liaison : les parties diffèrent (désynchronisation) ; détails dans le journal",
+                                     "Verbindung: Die Spiele weichen ab (Desync); Details im Protokoll",
+                                     "Link: le partite differiscono (desincronizzazione); dettagli nel registro",
+                                     "Enlace: las partidas difieren (desincronización); queda en el registro",
+                                     "通信: ゲームのデータがちがいます。ログを見てください" }, NULL);
                         PortLog("netlink: DESYNC at link frame %u: %08x here, %08x there", (unsigned)at,
                                 (unsigned)sNet.hash[i], (unsigned)sNet.peerHash[j]);
                     } else if (sNet.checks % 10 == 0) {
@@ -273,8 +278,13 @@ static void NetReceive(void) {
                 sNetVersionWarned = 1;
                 PortLog("netlink: the other game plays link version %d, this one %d: update both", sNetPeerVersion,
                         NET_VERSION);
-                PortUiLinkNotice("Link: the other player's ReKHCoM is a different version",
-                                 "Enlace: el ReKHCoM del otro jugador es de otra version", NULL);
+                PortUiLinkNotice((const char* const[6]){
+                                     "Link: the other player's ReKHCoM is a different version",
+                                     "Liaison : l'autre joueur a une autre version de ReKHCoM",
+                                     "Verbindung: Der andere Spieler hat eine andere ReKHCoM-Version",
+                                     "Link: l'altro giocatore ha un'altra versione di ReKHCoM",
+                                     "Enlace: el ReKHCoM del otro jugador es de otra versión",
+                                     "通信: 相手のReKHCoMはちがうバージョンです" }, NULL);
             }
             continue;
         }

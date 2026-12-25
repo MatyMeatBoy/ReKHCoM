@@ -165,7 +165,7 @@ static void RebelStart(void) {
         "Cheats sind okay! Diese Erfolge bleiben auf diesem PC, in eigener Liste, nicht bei RetroAchievements.",
         "I trucchi ci vanno bene! Questi obiettivi restano su questo PC, in una lista a parte, non su RetroAchievements.",
         "¡Los trucos nos parecen bien! Estos logros quedan en este equipo, en su propia lista, no en RetroAchievements.",
-        "チートもOK! これらの実績はこのPCだけの別リストで、RetroAchievementsには送られません。" };
+        "チートもOK! これらのじっせきはこのPCだけの別リストで、RetroAchievementsには送られません。" };
     int l = ACHIEVEMENT_TEXT_LANGUAGE;
     FILE* f;
     if (sRebel)
@@ -243,15 +243,15 @@ static int sPauseNotice; /* 0 none, 1 Re:CoM mode, 2 cheats or other modifiers; 
 
 static void PauseNoticeFrame(void) {
     static const char* const kTitle[6] = { "Achievements paused", "Succès en pause", "Erfolge pausiert",
-        "Obiettivi in pausa", "Logros en pausa", "実績は一時停止中" };
+        "Obiettivi in pausa", "Logros en pausa", "じっせきはポーズ中" };
     static const char* const kRecomTitle[6] = { "Re:CoM achievements", "Succès Re:CoM", "Re:CoM-Erfolge",
-        "Obiettivi Re:CoM", "Logros Re:CoM", "Re:CoM 実績" };
+        "Obiettivi Re:CoM", "Logros Re:CoM", "Re:CoM じっせき" };
     static const char* const kRecom[6] = { "Their own list, kept offline.",
         "Leur propre liste, hors ligne.",
         "Eigene Liste, nur offline.",
         "Lista propria, solo offline.",
         "Su propia lista, sin conexión.",
-        "専用リスト(オフライン)。" };
+        "べつリスト(オフライン)。" };
     static const char* const kCheat[6] = { "Cheats or debug tools were used.",
         "Astuces ou débogage utilisés.",
         "Cheats oder Debug benutzt.",
@@ -449,7 +449,7 @@ void PortAchievementsFrame(void) {
         RecomNoticesFrame();
         SectionsNoticesFrame();
         static const char* const kUnlocked[6] = { "ACHIEVEMENT UNLOCKED", "SUCCÈS DÉVERROUILLÉ", "ERFOLG FREIGESCHALTET",
-            "OBIETTIVO SBLOCCATO", "LOGRO DESBLOQUEADO", "じっせき解除" };
+            "OBIETTIVO SBLOCCATO", "LOGRO DESBLOQUEADO", "じっせきロックかいじょ" };
         int i, account = 0, l = ACHIEVEMENT_TEXT_LANGUAGE;
         if (l < 0 || l > 5) l = 0;
 #ifdef PORT_RETROACHIEVEMENTS
