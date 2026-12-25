@@ -73,7 +73,8 @@
   "exit_codes": {
     "2": "The game files are incomplete or the start arguments were invalid. Reinstall the complete release.",
     "3": "The memory range the game needs could not be reserved.",
-    "4": "The picture or the controls could not be started."
+    "4": "The picture or the controls could not be started.",
+    "5": "This game needs a processor with SSE4.1. Open ReKHCoM.exe to play the 32-bit version."
   },
   "games": [
     {
