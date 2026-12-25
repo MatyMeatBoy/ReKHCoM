@@ -1,0 +1,319 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "ReKHCoM",
+  "repo": "MatyMeatBoy/ReKHCoM",
+  "inputs": [
+    {
+      "id": "eu",
+      "label": "Kingdom Hearts: Chain of Memories (Europe), unmodified .gba dump",
+      "role": "game",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "gba"
+          ]
+        }
+      ],
+      "dumps": [
+        {
+          "name": "Europe",
+          "size": 33554432,
+          "crc32": "772d97fb"
+        }
+      ]
+    },
+    {
+      "id": "us",
+      "label": "Kingdom Hearts: Chain of Memories (USA), unmodified .gba dump",
+      "role": "game",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "gba"
+          ]
+        }
+      ],
+      "dumps": [
+        {
+          "name": "USA",
+          "size": 33554432,
+          "crc32": "d031ce67"
+        }
+      ]
+    },
+    {
+      "id": "jp",
+      "label": "Kingdom Hearts: Chain of Memories (Japan), unmodified .gba dump",
+      "role": "game",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "gba"
+          ]
+        }
+      ],
+      "dumps": [
+        {
+          "name": "Japan",
+          "size": 33554432,
+          "crc32": "8d5a0d84"
+        }
+      ]
+    }
+  ],
+  "start": {
+    "program": [
+      "bin64/rekhcom64.exe"
+    ]
+  },
+  "exit_codes": {
+    "2": "The game files are incomplete or the start arguments were invalid. Reinstall the complete release.",
+    "3": "The memory range the game needs could not be reserved.",
+    "4": "The picture or the controls could not be started."
+  },
+  "games": [
+    {
+      "id": "eu",
+      "name": "Kingdom Hearts: Chain of Memories (Europe)",
+      "inputs": [
+        "eu"
+      ],
+      "args": [
+        "{install}/bin64/guest-eu.bin",
+        "--data",
+        "{install}",
+        "--rom",
+        "{input:eu}"
+      ],
+      "saves": [
+        "{install}/kh_com.sav",
+        "{install}/kh_com_bank2.sav",
+        "{install}/kh_com_bank3.sav",
+        "{install}/kh_com_bank4.sav",
+        "{install}/kh_com_bank5.sav"
+      ]
+    },
+    {
+      "id": "us",
+      "name": "Kingdom Hearts: Chain of Memories (USA)",
+      "inputs": [
+        "us"
+      ],
+      "args": [
+        "{install}/bin64/guest-us.bin",
+        "--data",
+        "{install}",
+        "--rom",
+        "{input:us}"
+      ],
+      "saves": [
+        "{install}/kh_com_us.sav",
+        "{install}/kh_com_us_bank2.sav",
+        "{install}/kh_com_us_bank3.sav",
+        "{install}/kh_com_us_bank4.sav",
+        "{install}/kh_com_us_bank5.sav"
+      ]
+    },
+    {
+      "id": "jp",
+      "name": "Kingdom Hearts: Chain of Memories (Japan)",
+      "inputs": [
+        "jp"
+      ],
+      "args": [
+        "{install}/bin64/guest-jp.bin",
+        "--data",
+        "{install}",
+        "--rom",
+        "{input:jp}"
+      ],
+      "saves": [
+        "{install}/kh_com_jp.sav",
+        "{install}/kh_com_jp_bank2.sav",
+        "{install}/kh_com_jp_bank3.sav",
+        "{install}/kh_com_jp_bank4.sav",
+        "{install}/kh_com_jp_bank5.sav"
+      ]
+    }
+  ],
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [
+        {
+          "path": "{install}/kh_com.ini"
+        }
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "id": "graphics",
+      "label": "Graphics",
+      "help": "HD redraws the art and text. GBA enhanced keeps the pixels and shows more of the world. Classic keeps the original picture.",
+      "choices": [
+        {
+          "label": "Ask on first start",
+          "set": {
+            "graphics_mode": "0"
+          }
+        },
+        {
+          "label": "HD",
+          "set": {
+            "graphics_mode": "1"
+          }
+        },
+        {
+          "label": "GBA enhanced",
+          "set": {
+            "graphics_mode": "2"
+          }
+        },
+        {
+          "label": "GBA classic",
+          "set": {
+            "graphics_mode": "3"
+          }
+        }
+      ],
+      "defaults": {
+        "graphics_mode": "0"
+      }
+    },
+    {
+      "id": "aspect",
+      "label": "Aspect ratio",
+      "help": "Shows more or less of the world; the picture is never stretched.",
+      "choices": [
+        {
+          "label": "Fill the window",
+          "set": {
+            "aspect": "0"
+          }
+        },
+        {
+          "label": "Up to 16:9",
+          "set": {
+            "aspect": "1"
+          }
+        },
+        {
+          "label": "Up to 21:9",
+          "set": {
+            "aspect": "2"
+          }
+        },
+        {
+          "label": "4:3",
+          "set": {
+            "aspect": "5"
+          }
+        },
+        {
+          "label": "GBA 3:2",
+          "set": {
+            "aspect": "6"
+          }
+        }
+      ],
+      "defaults": {
+        "aspect": "0"
+      }
+    },
+    {
+      "id": "fullscreen",
+      "label": "Fullscreen",
+      "help": "Covers the display or opens in a window.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "fullscreen": "1"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "fullscreen": "0"
+          }
+        }
+      ],
+      "defaults": {
+        "fullscreen": "0"
+      }
+    },
+    {
+      "id": "language",
+      "label": "Language (European game)",
+      "help": "Text language of the European version.",
+      "choices": [
+        {
+          "label": "Ask on first start",
+          "set": {
+            "game_language": "0"
+          }
+        },
+        {
+          "label": "English",
+          "set": {
+            "game_language": "1"
+          }
+        },
+        {
+          "label": "Français",
+          "set": {
+            "game_language": "2"
+          }
+        },
+        {
+          "label": "Deutsch",
+          "set": {
+            "game_language": "3"
+          }
+        },
+        {
+          "label": "Italiano",
+          "set": {
+            "game_language": "4"
+          }
+        },
+        {
+          "label": "Español",
+          "set": {
+            "game_language": "5"
+          }
+        }
+      ],
+      "defaults": {
+        "game_language": "0"
+      }
+    },
+    {
+      "id": "volume",
+      "label": "Volume",
+      "slider": {
+        "key": "master_volume",
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "format": "%d"
+      },
+      "defaults": {
+        "master_volume": "100"
+      }
+    }
+  ],
+  "folders": {
+    "logs": [
+      {
+        "path": "{install}"
+      }
+    ]
+  }
+}
