@@ -3143,12 +3143,16 @@ extern uint16_t FadeGetColor(void), FadeGetPresentedAmount(void);
 
 /* each frame the logo or the menu is up; logo: the logo's screen, not the menu that takes its place */
 void PortUiTitleCredit(int logo) {
-    sTitleCreditFrames = gPortConfig.introCredit && PortFixed480p() ? 2 : 0;
+#if defined(_WIN32) || defined(PORT_LINUX) || defined(PORT_LINUX64_GUEST)
+    sTitleCreditFrames = gPortConfig.introCredit ? 2 : 0;
+#else
+    sTitleCreditFrames = 0; /* the credit names the handheld and the PC ports only */
+#endif
     sTitleCreditLogo = logo;
 }
 
 static void DrawTitleCredit(int l) {
-    static const char port[] = "R36S Port by MatyMeatBoy"; /* the same in every language */
+    const char* port = PortFixed480p() ? "R36S Port by MatyMeatBoy" : "PC Port by MatyMeatBoy"; /* the same in every language */
     static const char* const base[LANG_COUNT] = { "Decompilation: Pheenoh", "Décompilation : Pheenoh",
         "Dekompilierung: Pheenoh", "Decompilazione: Pheenoh", "Decompilación: Pheenoh", "デコンパイル: Pheenoh" };
     uint32_t to = FadeGetColor() == 0x7FFF ? 0xFFFFFFFFu : 0xFF000000u;
@@ -3156,7 +3160,9 @@ static void DrawTitleCredit(int l) {
     int x = gPortScreen.originX, y = gPortScreen.originY;
     uint32_t ink = Mix(0xFF880033u, to, fade), edge = Mix(0xFFE4D4DAu, to, fade);
     int under = sTitleCreditLogo && sSaveSignFrames <= 0; /* the damaged save's sign takes the same place */
-    if (!sHdUiFrame || !gPortConfig.hdText) { /* without the HD letters that strip can be black or cut: the port's line under the developers' */
+    /* a PC window can have no strip under the picture, and without the HD letters it can be black or cut: the port's
+       line under the developers' */
+    if (!PortFixed480p() || !sHdUiFrame || !gPortConfig.hdText) {
         if (under)
             DrawText(port, x + 3, y + GBA_SCREEN_H - 30, ink, edge);
         return;

@@ -1,5 +1,9 @@
 # Changelog
 
+## Next version
+
+- Windows and Linux: the port's credit, "PC Port by MatyMeatBoy", is on the title screen; `credito_intro=0` in `kh_com.ini` takes it away.
+
 ## v3.1.5
 
 - One language at a time: the "achievement unlocked" label, the save state notices, the link and Steam notices, the network line and the touch theme names follow the game's language; they were English, or English and Spanish.
