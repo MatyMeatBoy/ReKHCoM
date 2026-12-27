@@ -1,7 +1,9 @@
 # Changelog
 
-## Next version
+## v3.1.6
 
+- Title: no black strips above and below the picture with HD text off, or in Japanese without a Japanese font.
+- Android and browser: the notice that there are no save states follows the game's language.
 - Windows and Linux: the port's credit, "PC Port by MatyMeatBoy", is on the title screen; `credito_intro=0` in `kh_com.ini` takes it away.
 
 ## v3.1.5

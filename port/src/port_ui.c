@@ -2677,7 +2677,7 @@ void PortUiLinkWaitingNotice(int seconds, int canGiveUp) {
 
 /* the save states' notices (F5, F8, F6/F7), what: 0 slot, 1 saved, 2 save failed, 3 loaded, 4 other version, 5 empty */
 void PortUiStateNotice(int what, int slot) {
-    static const char* const text[6][LANG_COUNT] = {
+    static const char* const text[7][LANG_COUNT] = {
         { "Slot %d", "Emplacement %d", "Platz %d", "Slot %d", "Ranura %d", "スロット %d" },
         { "State %d saved", "État %d sauvegardé", "Zustand %d gespeichert", "Stato %d salvato", "Estado %d guardado",
           "ステート%d セーブ完了" },
@@ -2689,6 +2689,9 @@ void PortUiStateNotice(int what, int slot) {
           "Estado %d: otra versión", "ステート%d ちがうバージョン" },
         { "State %d: empty", "État %d : vide", "Zustand %d: leer", "Stato %d: vuoto", "Estado %d: vacío",
           "ステート%d データなし" },
+        { "No states here: save inside the game", "Pas d'états ici : sauvegarde dans le jeu",
+          "Hier keine Zustände: im Spiel speichern", "Qui niente stati: salva nel gioco",
+          "Aquí no hay estados: guarda dentro del juego", "ステートなし ゲームでセーブしてください" }, /* Android, web */
     };
     char line[96];
     SDL_snprintf(line, sizeof(line), text[what][Lang()], slot);

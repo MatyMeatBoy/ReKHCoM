@@ -7583,6 +7583,17 @@ static void QueueStillHdParts(void) {
    intro's close-up on BG0 and the whole picture on BG1, and keeps the title's own timing: where the cartridge
    dissolves the close-up into the picture (BLDALPHA, 16 steps), the HD picture zooms out from the close-up's framing
    to its own in those same steps; the white and black fades (BLDY, the palette's fade) follow the game. */
+/* a part drawn HD over the picture: the lines collect the occupancy (who is in front where) for MainHdOver, and the
+   rows and margins they leave alone must not keep an old one (the title's strips came out black without HD text) */
+static void MainHdAnyBegin(void) {
+    if (!sMainHdAny && !sHudLayer && !sHdText) {
+        memset(sOccBg, 4, (size_t)gPortScreen.width * gPortScreen.height);
+        memset(sOccBgLayer, 4, (size_t)gPortScreen.width * gPortScreen.height);
+        memset(sOccObj, 0xFF, (size_t)gPortScreen.width * gPortScreen.height * 2);
+    }
+    sMainHdAny = 1;
+}
+
 static void TitleArtQueue(void) {
     static const float kFinal[4] = { 112.5f, -4.0f, 168.0f, 0.0f }; /* left, top, height in GBA pixels */
     uint16_t dispcnt = IO16(0x00), bld = IO16(0x50);
@@ -7634,7 +7645,7 @@ static void TitleArtQueue(void) {
             return;
     PortHdTitleArtQueue(x, y, u0, v0, u1, v1, 255, dark, white);
     sTitleArtHd = (intro ? 1 : 0) | (whole ? 2 : 0);
-    sMainHdAny = 1;
+    MainHdAnyBegin();
 }
 
 static int TitlePressStartTiles(const void* tiles) {
@@ -7814,13 +7825,7 @@ static void QueueMainHdParts(void) {
                 if (x1 > x0)
                     for (int y = y0; y < y1; y++) memset(sWorldBlendMask + y * sWorldBlendW + x0, 1, x1 - x0);
             }
-            if (!sMainHdAny && !sHudLayer && !sHdText) {
-                /* the lines collect the occupancy (who is in front where) for MainHdOver */
-                memset(sOccBg, 4, (size_t)gPortScreen.width * gPortScreen.height);
-                memset(sOccBgLayer, 4, (size_t)gPortScreen.width * gPortScreen.height);
-                memset(sOccObj, 0xFF, (size_t)gPortScreen.width * gPortScreen.height * 2);
-            }
-            sMainHdAny = 1;
+            MainHdAnyBegin();
         }
     }
     if (sTitleBarHd && !TitleBarWordsReady()) sTitleBarHd = 0;

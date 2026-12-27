@@ -6,6 +6,7 @@
 #include "port/port_audio.h"
 #include "port/port_state.h"
 #include "port/port_ui.h"
+void PortUiStateNotice(int what, int slot);
 #include "web_sjis.h"
 static char noSnapshot;
 static int hidden;
@@ -14,8 +15,8 @@ void PortGameSections(char** data,size_t* size,char** bss,size_t* bsize) {
 }
 int gPortInMainLoop,gPortStateSlot=1;
 const char* PortStatePath(int slot) { (void)slot;return ""; }
-void PortStateRequestSave(const char* p) { (void)p;PortUiNotice("Use normal saves in the browser"); }
-void PortStateRequestLoad(const char* p) { (void)p;PortUiNotice("Use normal saves in the browser"); }
+void PortStateRequestSave(const char* p) { (void)p;PortUiStateNotice(6, 0); }
+void PortStateRequestLoad(const char* p) { (void)p;PortUiStateNotice(6, 0); }
 void PortStateService(void) {}
 /* no states here: boss rematches stay hidden (port_ui.c) */
 void PortStateRequestQuiet(int load, const char* path) { (void)load; (void)path; }

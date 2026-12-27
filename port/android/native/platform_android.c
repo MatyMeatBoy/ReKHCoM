@@ -6,6 +6,7 @@
 #include "port/port.h"
 #include "port/port_state.h"
 #include "port/port_ui.h"
+void PortUiStateNotice(int what, int slot);
 
 extern char __start_khdata[], __stop_khdata[], __start_khbss[], __stop_khbss[];
 void PortGameSections(char** data,size_t* size,char** bss,size_t* bsize) {
@@ -14,8 +15,8 @@ void PortGameSections(char** data,size_t* size,char** bss,size_t* bsize) {
 }
 int gPortInMainLoop, gPortStateSlot=1;
 const char* PortStatePath(int slot) { (void)slot; return ""; }
-void PortStateRequestSave(const char* path) { (void)path; PortUiNotice("Quick states unavailable in Android alpha"); }
-void PortStateRequestLoad(const char* path) { (void)path; PortUiNotice("Quick states unavailable in Android alpha"); }
+void PortStateRequestSave(const char* path) { (void)path; PortUiStateNotice(6, 0); }
+void PortStateRequestLoad(const char* path) { (void)path; PortUiStateNotice(6, 0); }
 void PortStateService(void) {}
 /* no states here: boss rematches stay hidden (port_ui.c) */
 void PortStateRequestQuiet(int load, const char* path) { (void)load; (void)path; }
