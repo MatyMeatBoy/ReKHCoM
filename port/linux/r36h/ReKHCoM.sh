@@ -59,7 +59,7 @@ export KHCOM_PPU_THREADS=4 KHCOM_PPU_INNER=1
 export KHCOM_HD_DECK_CARDS=1 # the deck's menus with the HD cards too
 export KHCOM_KMS_HZ=0 # never touch the panel clock: the game takes the panel's own mode nearest 60 Hz
 export KHCOM_KMS_TINT="${KHCOM_KMS_TINT-0.93,0.97,1}"
-export KHCOM_PPU_STATIC_MOSAIC=1 KHCOM_PPU_MOSAIC_MARGINS=1
+export KHCOM_PPU_STATIC_MOSAIC=1 KHCOM_PPU_MOSAIC_MARGINS=1 KHCOM_PPU_TEXT_MOSAIC_RUNS=1 KHCOM_PPU_MOSAIC_SCROLL_DMA=1
 export KHCOM_PPU_LIBRARY_PAIR=1
 export KHCOM_DARKSIDE_INDEX_SHORE=1
 export KHCOM_CONFIG="$KHCOM_CONFIG;graphics_mode=2;hd_text=1;experimental_frame_skip=0"
