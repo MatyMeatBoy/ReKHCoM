@@ -22,6 +22,7 @@
 #define PORT_NEON 1
 #endif
 
+#include <limits.h>
 #include <math.h>
 #include <stdbool.h>
 #include <string.h>
