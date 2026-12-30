@@ -291,6 +291,15 @@ static const MdFrameDef sMdFrameDefs[41] = {
     },
 };
 
+#ifdef PLATFORM_PC
+#include <stdint.h>
+/* the animation slot whose blocks these are, -1 if none (wide view only) */
+int PortMdFrameSlot(const void* const* maps) {
+    uintptr_t off = (uintptr_t)maps - (uintptr_t)sMdFrameDefs[0].blocks;
+    return off < sizeof(sMdFrameDefs) && off % sizeof(sMdFrameDefs[0]) == 0 ? (int)(off / sizeof(sMdFrameDefs[0])) : -1;
+}
+#endif
+
 static const MdAnimFrame sMdIdleFrames[4] = { { 1, 18 }, { 2, 12 }, { 3, 24 }, { 2, 12 } };
 
 static const MdAnimFrame sMdIdleNearFrames[4] = { { 4, 18 }, { 5, 12 }, { 6, 24 }, { 5, 12 } };

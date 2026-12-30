@@ -2502,6 +2502,11 @@ static void DrawTextBg(int bg, int gy, uint16_t dispcnt, LibraryScanline* librar
                 dtInWorld[x] = 1;
                 continue;
             }
+            if (mdLayer == 2 && (outside || gx < 0 || gx >= GBA_SCREEN_W) &&
+                PortMaleficentElbowPixel((const void* const*)l->map, wx, wy, cx, cy, &out[x])) {
+                dtInWorld[x] = 1;
+                continue;
+            }
             if (mdLayer == 2 && PortMaleficentDragonPixel(l->map[3], wx, wy, cx, cy, &out[x])) {
                 dtInWorld[x] = 1;
                 continue;

@@ -64,5 +64,6 @@ int PortDarksideBodyRowPixel(const PortDarksideBodyRow* row, int x, uint16_t* co
 int PortDarksidePunchFlankPixel(const void* const* maps, int x, int y, int cx, int cy, uint16_t* color);
 
 int PortMaleficentDragonPixel(const void* map, int x, int y, int cx, int cy, uint16_t* color);
+int PortMaleficentElbowPixel(const void* const* maps, int x, int y, int cx, int cy, uint16_t* color);
 
 #endif

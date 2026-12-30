@@ -131,3 +131,24 @@ int PortMaleficentDragonPixel(const void* map, int x, int y, int cx, int cy, uin
     *color=((const uint16_t*)(uintptr_t)GBA_PLTT)[index]&0x7fff;
     return 1;
 }
+
+/* the elbow of her near leg, cut by the cartridge at its sprite's edge */
+#include "port/maleficent_elbow.inc"
+int PortMdFrameSlot(const void* const* maps);
+int PortMaleficentElbowPixel(const void* const* maps, int x, int y, int cx, int cy, uint16_t* color) {
+    const MdElbow* e;
+    int slot, n, index;
+    x -= 256 + FloorDiv(cx - 128, 512) * 512;
+    y -= 256 + FloorDiv(cy - 128, 512) * 512;
+    if (x < 200 || x >= 256 || y < 130 || y >= 225) return 0; /* all the elbows lie in here */
+    slot = PortMdFrameSlot(maps);
+    if (slot < 0 || !(e = &kMdElbows[slot])->art) return 0;
+    x -= e->x;
+    y -= e->y;
+    if (x < 0 || x >= e->w || y < 0 || y >= e->h) return 0;
+    n = y * e->w + x;
+    index = (e->art[n / 2] >> ((n & 1) * 4)) & 15;
+    if (!index) return 0;
+    *color = ((const uint16_t*)(uintptr_t)GBA_PLTT)[index] & 0x7fff;
+    return 1;
+}
