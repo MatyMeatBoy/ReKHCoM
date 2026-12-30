@@ -5996,10 +5996,11 @@ void PortPpuBeginFrame(void) {
                 if (sBgLatch[b].valid) sCanvas[b] = &empty;
         }
     }
-    /* two arenas are drawn on a text BG0 */
-    if (sBattleView && (dispcnt & 7) < 2 && sBgLatch[0].valid && sBgLatch[0].width <= 4 && sBgLatch[0].height <= 4 &&
-        FrameArtOn("KHCOM_SCENE_CANVAS"))
-        sCanvas[0] = PortSceneCanvasFind(0, HashWorldMap(&sBgLatch[0]), 0, -1);
+    /* three arenas are drawn on a text layer: BG0, or BG1 (Ursula) */
+    if (sBattleView && (dispcnt & 7) < 2 && FrameArtOn("KHCOM_SCENE_CANVAS"))
+        for (b = 0; b < 2; b++)
+            if (sBgLatch[b].valid && sBgLatch[b].width <= 4 && sBgLatch[b].height <= 4)
+                sCanvas[b] = PortSceneCanvasFind(b, HashWorldMap(&sBgLatch[b]), b, -1);
     /* An affine backdrop of 512x512, of a scene (125, BG2), an arena (BG3 in mode 2) or the
        link battle's options, which show the arenas on BG2. Its drawing is filed as "bg 2"
        whichever layer shows it. Its slot belongs to a layer that is no text then: BG3 in mode 1, BG0 and BG3 in mode 2. */
