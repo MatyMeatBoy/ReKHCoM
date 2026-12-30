@@ -67,6 +67,8 @@ static const char* PortTunedEnv(const char* name); /* defined at the end, after 
 #include "port/port_scene074_tiles.h"
 #include "port/port_agrabah_tiles.h"
 #include "port/port_agrabah109_tiles.h"
+#include "port/port_scene_voids.h"
+#include "port/port_scene_canvas.h"
 #include "port/port_preliminar_v1_tiles.h"
 #include "port/port_scene130_library.h"
 #include "port/port_scene120_engraving.h"
@@ -175,6 +177,14 @@ static BgWorld sBgWorldLatched[4];
 static int sBgIso[4];
 static int sBgIsoLatched[4];
 int PortEventId(void); /* mode_event.c */
+/* A scene's number as event_ids.h names it: the European cartridge lacks 127 and 128 */
+static int SceneNumber(int event) {
+#ifdef VERSION_EU
+    return event >= 127 ? event + 2 : event;
+#else
+    return event;
+#endif
+}
 static int sEventBackdropProfile = -1; /* derived at frame start, not saved */
 static int sUseSceneProfiles;
 static int sPreliminarV1;
@@ -195,6 +205,8 @@ static int PortArtOn(const char* var) {
     return v == NULL || atoi(v) != 0;
 }
 static const PortPreliminarRecipe* sPreliminarRecipe[4];
+static const PortCanvasView* sAffineCanvas[2]; /* the same for an affine backdrop on BG2 (scene 125) or BG3 (arenas) */
+static const PortCanvasView* sCanvas[4]; /* the layer's drawing past its map (port_scene_canvas.h) */
 static int sPreviewScene120Masonry;
 static int sAgrabahLayer[4]; /* rebuilt from actual map data each frame */
 static int sAgrabah109Layer[4];
@@ -243,6 +255,7 @@ static int sBgShiftLatched[4];
 static int sBgDocked[4];
 static int sBgDockedLatched[4];
 static int sBattleView;
+static int sEffectSingle; /* EffectIsMotif, this frame */
 static int sArenaBands[6]; /* bounds, left source/width, right source/width */
 typedef struct BgTextTile {
     uint16_t code;
@@ -1278,8 +1291,9 @@ void PortLatchBgMaps(const BgEntry* entries) {
         l->map = entries[b].map;
         l->width = entries[b].width;
         l->height = entries[b].height;
-        l->x = entries[b].x;
-        l->y = entries[b].y;
+        /* the camera is 16 bits wide and may stand a pixel before its map (075 opens at -1) */
+        l->x = (int16_t)entries[b].x;
+        l->y = (int16_t)entries[b].y;
         l->hofs = IO16(0x10 + b * 4) & 0x1FF;
         l->vofs = IO16(0x12 + b * 4) & 0x1FF;
         sBgShiftLatched[b] = sBgShift[b];
@@ -1558,6 +1572,13 @@ static int WorldEntry(const BgLatch* l, int wx, int wy) {
  * so apply profiles before testing declared map bounds. */
 static int ExtendedWorldEntry(const BgLatch* l, int wx, int wy) {
     int bg = (int)(l - sBgLatch), tx = wx >> 3, ty = wy >> 3, supported = 0, ok = 0;
+    if (sCanvas[bg]) { /* extra tiles are drawn by CanvasPixel before this is asked */
+        int cell = PortCanvasCell(sCanvas[bg], tx, ty), kind = cell < 0 ? CANVAS_EMPTY : sCanvas[bg]->kind[cell];
+        if (kind == CANVAS_TILE) return sCanvas[bg]->cells[cell];
+        if (kind == CANVAS_MAP && tx >= 0 && ty >= 0 && tx < l->width * 32 && ty < l->height * 32)
+            return MapTile(l, tx, ty);
+        return -1;
+    }
     if (sPreliminarRecipe[bg]) {
         ok = PortPreliminarTileSourceForPreview(sPreliminarRecipe[bg], &tx, &ty, sPreviewScene097Trees);
         return ok ? MapTile(l, tx, ty) : -1;
@@ -1592,11 +1613,29 @@ static int ExtendedWorldEntry(const BgLatch* l, int wx, int wy) {
     return WorldEntry(l, wx, wy);
 }
 
+/* One pixel of a canvas' extra tile; 0 where the cell is not one. */
+static int CanvasPixel(int bg, const uint8_t* chars, int wx, int wy, uint16_t* color) {
+    const PortCanvasView* v = sCanvas[bg];
+    int cell = PortCanvasCell(v, wx >> 3, wy >> 3), kind = cell < 0 ? CANVAS_EMPTY : v->kind[cell], c;
+    uint32_t p;
+    if (kind == CANVAS_TILE || kind >= CANVAS_EMPTY) return 0;
+    p = v->extra[(kind - 1) * 64 + (wy & 7) * 8 + (wx & 7)];
+    if (p & CANVAS_INK) c = p & 255;
+    else if (p & CANVAS_REF) {
+        unsigned off = ((p >> 6) & 1023) * 32 + ((p & 63) >> 1);
+        c = chars + off < VRAM8 + 0x10000 ? (chars[off] >> ((p & 1) * 4)) & 15 : 0;
+        if (c) c += ((p >> 16) & 15) * 16;
+    } else c = 0;
+    *color = c & 15 ? PLTT16[c] & 0x7FFF : TRANSPARENT;
+    return 1;
+}
+
 /* Only a completely uniform, opaque corner tile is safe exterior padding.
  * Carry its palette colour beyond the map without stretching scenery or UI. */
 static uint16_t WorldPadding(int bg, const BgLatch* l) {
     int corner, bpp8 = (IO16(8 + bg * 2) & 0x80) != 0;
     unsigned base = ((IO16(8 + bg * 2) >> 2) & 3) * 0x4000;
+    if (sCanvas[bg]) return TRANSPARENT;
     if (sDarksideLayer[bg] == 2) return TRANSPARENT; /* one Darkside: nothing beside his frame */
     if (!l->valid || sBgDockedLatched[bg] || sScreenBg[bg] ||
         (sPreliminarRecipe[bg] && bg!=3)) return TRANSPARENT;
@@ -1627,7 +1666,7 @@ static void FindTiledBackdrop(int bg) {
     unsigned base;
     sTiledBackdropBg = -1;
     if (bg < 0 || bg > 3 || sSinglePanelBg >= 0 || sBattleView || sOverlay ||
-        sScreenBg[bg] || sBgDockedLatched[bg] || sWorldPadding[bg] != TRANSPARENT) return;
+        sScreenBg[bg] || sBgDockedLatched[bg] || sCanvas[bg] || sWorldPadding[bg] != TRANSPARENT) return;
     l = &sBgLatch[bg];
     if (!l->valid || l->width > 4 || l->height > 4) return;
     left = l->width * 32; top = l->height * 32;
@@ -1755,6 +1794,8 @@ static int VramEntry(int bg, int gx, int gy) {
     return screen[block * 0x400 + (ty & 31) * 32 + (tx & 31)];
 }
 
+static const char* FrameEnv(const char* name);
+
 /* A map-block BG can be extended when what VRAM shows is the world map. */
 static int ValidateBgLatch(int bg, uint16_t dispcnt) {
     static const int xs[3] = { 8, 120, 232 }, ys[3] = { 8, 80, 152 };
@@ -1778,6 +1819,14 @@ static int ValidateBgLatch(int bg, uint16_t dispcnt) {
     if (PortJafarWide() && l->width == 2 && l->height == 2 &&
         PortJafarLayer((const void* const*)l->map))
         return 1;
+    /* Maleficent's dragon, the same: while her hall is on screen her layer is known by its maps, or her back and tail
+       came and went with her poses. */
+    if (PortArenasApproved() && l->width == 2 && l->height == 2 &&
+        PortMaleficentDragonLayer((const void* const*)l->map))
+        for (i = 0; i < 4; i++)
+            if (i != bg && (dispcnt & (0x100 << i)) && sBgLatch[i].map && sBgLatch[i].width == 2 &&
+                sBgLatch[i].height == 2 && PortMaleficentLayer((const void* const*)sBgLatch[i].map))
+                return 1;
     for (i = 0; i < 3; i++) {
         for (j = 0; j < 3; j++) {
             int we = WorldEntry(l, l->x + xs[i], l->y + ys[j]), ve = VramEntry(bg, xs[i], ys[j]);
@@ -1785,6 +1834,8 @@ static int ValidateBgLatch(int bg, uint16_t dispcnt) {
                 match++;
         }
     }
+    if (match < 7 && FrameEnv("KHCOM_PPULOG"))
+        PortLog("ppu: bg%d latch refused %d/9 at %d,%d of %dx%d blocks", bg, match, l->x, l->y, l->width, l->height);
     return match >= 7;
 }
 
@@ -2270,7 +2321,7 @@ static void DrawTextBg(int bg, int gy, uint16_t dispcnt, LibraryScanline* librar
                     mdLayer = 2;
     }
 
-    const bool library = (bg == 2 || bg == 3) && sPreliminarRecipe[2] && sPreliminarRecipe[3] &&
+    const bool library = (bg == 2 || bg == 3) && !sCanvas[bg] && sPreliminarRecipe[2] && sPreliminarRecipe[3] &&
         sPreliminarRecipe[2]->v[0] == 130 && sPreliminarRecipe[3]->v[0] == 130;
     LibraryPanelRow libraryRow;
     if (library) {
@@ -2338,7 +2389,7 @@ static void DrawTextBg(int bg, int gy, uint16_t dispcnt, LibraryScanline* librar
 
     if (sBgPlainRows && !bpp8 && (!mosaic || (sTextMosaicRuns && mosH == 1 && mosV == 1)) && !sSpotlight && !sWorldNameOn && !guardPatio && !tmBoard && !ursLayer &&
         !jfLayer && !mxField && !oogieHall && !mdLayer && !sDarksideLayer[bg] &&
-        !(bg == sSinglePanelBg && sBgLatch[bg].valid) && !sPreliminarRecipe[bg] && !sAgrabahLayer[bg] &&
+        !(bg == sSinglePanelBg && sBgLatch[bg].valid) && !sPreliminarRecipe[bg] && !sCanvas[bg] && !sAgrabahLayer[bg] &&
         !sAgrabah109Layer[bg] && bg != sTiledBackdropBg && DrawTextBgPlain(bg, gy, cnt, hofs, vofs))
         return;
 
@@ -2493,7 +2544,15 @@ static void DrawTextBg(int bg, int gy, uint16_t dispcnt, LibraryScanline* librar
         }
         if (tmBoard && (outside || gx < 0 || gx >= GBA_SCREEN_W)) {
             const BgLatch* l = &sBgLatch[bg];
-            if (PortTrickmasterBackdropPixel(l->x + gx + (hofs - l->hofs), l->y + gy + (vofs - l->vofs),
+            const int wx = l->x + gx + (hofs - l->hofs), wy = l->y + gy + (vofs - l->vofs);
+            const int cell = sCanvas[bg] ? PortCanvasCell(sCanvas[bg], wx >> 3, wy >> 3) : -1;
+            if (sCanvas[bg] && CanvasPixel(bg, chars, wx, wy, &out[x])) {
+                dtInWorld[x] = 1;
+                continue;
+            }
+            /* the drawing's own cells go on below; past it, the board's rule */
+            if ((cell < 0 || sCanvas[bg]->kind[cell] == CANVAS_EMPTY || mosH > 1) &&
+                PortTrickmasterBackdropPixel(l->x + gx + (hofs - l->hofs), l->y + gy + (vofs - l->vofs),
                     l->x + GBA_SCREEN_W / 2 + (hofs - l->hofs),
                     l->y + GBA_SCREEN_H / 2 + (vofs - l->vofs), &out[x])) {
                 dtInWorld[x] = 1;
@@ -2522,7 +2581,7 @@ static void DrawTextBg(int bg, int gy, uint16_t dispcnt, LibraryScanline* librar
                 continue;
             }
         }
-        if (bg == sSinglePanelBg && sBgLatch[bg].valid &&
+        if (bg == sSinglePanelBg && sBgLatch[bg].valid && !sCanvas[bg] &&
             (outside || gx < 0 || gx >= GBA_SCREEN_W)) {
             const BgLatch* l = &sBgLatch[bg];
             int wx = l->x + gx + (hofs - l->hofs), wy = l->y + gy + (vofs - l->vofs);
@@ -2544,7 +2603,12 @@ static void DrawTextBg(int bg, int gy, uint16_t dispcnt, LibraryScanline* librar
             const BgWorld* wd = &sBgWorldLatched[bg];
             int wx = l->valid ? l->x + gx + (hofs - l->hofs) : wd->x + gx + (hofs - wd->hofs);
             int wy = l->valid ? l->y + gy + (vofs - l->vofs) : wd->y + gy + (vofs - wd->vofs);
-            if (sPreliminarRecipe[bg] &&
+            if (sCanvas[bg]) {
+                if (CanvasPixel(bg, chars, wx, wy, &out[x])) {
+                    dtInWorld[x] = 1;
+                    continue;
+                }
+            } else if (sPreliminarRecipe[bg] &&
                 ((bg==2 && (sPreliminarRecipe[bg]->v[0]==44 || sPreliminarRecipe[bg]->v[0]==45)) ||
                  ((bg==2 || bg==3) && sPreliminarRecipe[bg]->v[0]==87 && PortPreliminar087VineRun(wx,wy)) ||
                  sPreliminarRecipe[bg]->v[0]==81 || sPreliminarRecipe[bg]->v[0]==95 || sPreliminarRecipe[bg]->v[0]==99 || (bg==2 && sPreliminarRecipe[bg]->v[0]==104) ||
@@ -2580,7 +2644,7 @@ static void DrawTextBg(int bg, int gy, uint16_t dispcnt, LibraryScanline* librar
                 }
                 goto scalar_world;
             }
-            if (sAgrabahLayer[bg] && PortAgrabahPixelRunNeeded(sAgrabahLayer[bg],wx,wy)) {
+            if (!sCanvas[bg] && sAgrabahLayer[bg] && PortAgrabahPixelRunNeeded(sAgrabahLayer[bg],wx,wy)) {
                 int sx,sy;
                 if (PortAgrabahPixelSource(sAgrabahLayer[bg],wx,wy,&sx,&sy)) {
                     int index=SinglePanelIndex(l,cnt,sx,sy);
@@ -2590,7 +2654,7 @@ static void DrawTextBg(int bg, int gy, uint16_t dispcnt, LibraryScanline* librar
                 }
                 goto scalar_world;
             }
-            if (sAgrabah109Layer[bg] == 2) {
+            if (!sCanvas[bg] && sAgrabah109Layer[bg] == 2) {
                 if (Agrabah109DecorPixel(l, chars, wx, wy, &out[x])) {
                     dtInWorld[x] = 1;
                     continue;
@@ -2601,6 +2665,9 @@ static void DrawTextBg(int bg, int gy, uint16_t dispcnt, LibraryScanline* librar
             /* Reflected bands can change direction within a tile: retain the
                scalar sampler there rather than assuming a forward tile run. */
             if (bg == sTiledBackdropBg) goto scalar_world;
+            /* The bodies completed beyond the cartridge's cut (Darkside, Maleficent's dragon) are drawn pixel by pixel:
+               a tile run started at one of their transparent pixels would skip the drawing behind it. */
+            if (mdLayer == 2 || sDarksideLayer[bg] == 2) goto scalar_world;
             int run = 8 - (wx & 7), we, j;
             if (run > w - x) run = w - x;
             if (run > sRight - (x - gPortScreen.originX)) run = sRight - (x - gPortScreen.originX);
@@ -2700,6 +2767,10 @@ scalar_world:
             }
             {
                 int wx = l->x + gx + (hofs - l->hofs), wy = l->y + gy + (vofs - l->vofs);
+                if (sCanvas[bg] && CanvasPixel(bg, chars, wx, wy, &out[x])) {
+                    dtInWorld[x] = 1;
+                    continue;
+                }
                 TiledBackdropCoordinates(bg, &wx, &wy);
                 if (!cachedValid || cachedTx != (wx >> 3) || cachedTy != (wy >> 3)) {
                     cachedTx = wx >> 3; cachedTy = wy >> 3;
@@ -2708,7 +2779,7 @@ scalar_world:
                 }
                 we = cachedEntry;
                 if (we < 0) {
-                    if (gPortScreen.wide && bg == 3 && sPreliminarRecipe[bg] &&
+                    if (gPortScreen.wide && bg == 3 && !sCanvas[bg] && sPreliminarRecipe[bg] &&
                         sPreliminarRecipe[bg]->v[0] == 102)
                         out[x] = Preliminar102Underlay(chars, bpp8, wx, wy);
                     else
@@ -2909,9 +2980,70 @@ static int AffineCopyShown(int px, int a, int b, int size) {
     int d = 2 * px - (a + b);
     return d >= -size && d < size;
 }
+/* A battle effect on BG2 (an orb, a flame) that is a motif with nothing around it, not a pattern that fills the
+   screen: some whole column of its map is one blank tile. A view past 512 pixels showed it twice. */
+static int EffectIsMotif(uint16_t cnt) {
+    const int tiles = (128 << (cnt >> 14)) >> 3;
+    const uint8_t* map = VRAM8 + ((cnt >> 8) & 31) * 0x800;
+    const uint8_t* chars = VRAM8 + ((cnt >> 2) & 3) * 0x4000;
+    int c, r, i;
+    if (map + tiles * tiles > VRAM8 + 0x10000) return 0;
+    for (c = 0; c < tiles; c++) {
+        const uint8_t* tile = chars + map[c] * 64;
+        for (r = 1; r < tiles && map[r * tiles + c] == map[c]; r++) {}
+        if (r < tiles || tile + 64 > VRAM8 + 0x10000) continue;
+        for (i = 0; i < 64 && !tile[i]; i++) {}
+        if (i == 64) return 1;
+    }
+    return 0;
+}
+
 /* Layers that wrap on the GBA only by chance: one copy in the wide view. */
 static int AffineSingleCopy(int bg) {
-    return bg == 2 && sDarksideLayer[0] == 1;
+    return bg == 2 && (sDarksideLayer[0] == 1 || sEffectSingle);
+}
+
+/* A row of an affine backdrop that has a canvas (scene 125, the battle arenas): inside the GBA picture what the
+   cartridge draws, around it the canvas, whatever the zoom, the tilt or the mosaic. */
+static void DrawCanvasAffine(int bg, int gy, uint16_t cnt, int32_t refX, int32_t refY, int pa, int pc, int mosH) {
+    const int size = 128 << (cnt >> 14), wrap = (cnt >> 13) & 1, w = gPortScreen.width, origin = gPortScreen.originX;
+    const int first = SDL_clamp(origin + sLeft, 0, w), end = SDL_clamp(origin + sRight, first, w);
+    const int rowMargin = gy < 0 || gy >= GBA_SCREEN_H;
+    const uint8_t* chars = VRAM8 + ((cnt >> 2) & 3) * 0x4000;
+    const uint8_t* screen = VRAM8 + ((cnt >> 8) & 31) * 0x800;
+    const uint16_t* const palette = PLTT16;
+    const uint8_t* pixels = NULL;
+    uint16_t* out = sBgLine[bg];
+    const PortCanvasView* const canvas = sAffineCanvas[bg - 2];
+    int x, lastX = INT_MIN, lastY = 0, lastMargin = -1;
+    for (x = 0; x < first; x++) out[x] = TRANSPARENT;
+    for (x = end; x < w; x++) out[x] = TRANSPARENT;
+    for (x = first; x < end; x++) {
+        const int gx = x - origin, margin = rowMargin || gx < 0 || gx >= GBA_SCREEN_W;
+        const int sample = mosH > 1 ? gx - ((gx % mosH) + mosH) % mosH : gx;
+        const int px = (refX + (int32_t)pa * sample) >> 8, py = (refY + (int32_t)pc * sample) >> 8;
+        int index;
+        if (px >> 3 != lastX || py >> 3 != lastY || margin != lastMargin) {
+            int tx = px >> 3, ty = py >> 3, tile = -1, onMap = 1;
+            lastX = tx; lastY = ty; lastMargin = margin;
+            if (margin) {
+                const int cell = PortCanvasCell(canvas, tx, ty);
+                const int kind = cell < 0 ? CANVAS_EMPTY : canvas->kind[cell];
+                if (kind == CANVAS_TILE) tile = canvas->cells[cell] & 255;
+                else if (kind != CANVAS_MAP) onMap = 0;
+            } else if (wrap) {
+                tx &= (size >> 3) - 1;
+                ty &= (size >> 3) - 1;
+            }
+            if (tile < 0 && onMap && tx >= 0 && ty >= 0 && tx < size >> 3 && ty < size >> 3)
+                tile = screen[ty * (size >> 3) + tx];
+            pixels = tile < 0 ? NULL : chars + tile * 64;
+        }
+        if (!pixels) { out[x] = TRANSPARENT; continue; }
+        sInWorld[x] = 1;
+        index = pixels[(py & 7) * 8 + (px & 7)];
+        out[x] = index ? palette[index] & 0x7FFF : TRANSPARENT;
+    }
 }
 
 /* Axis-aligned affine stages reuse their horizontal address calculation
@@ -3135,6 +3267,10 @@ static void DrawAffineBg(int bg, int gy, uint16_t dispcnt) {
         }
         refX = sMosAffX[a];
         refY = sMosAffY[a];
+    }
+    if (sAffineCanvas[bg - 2]) {
+        DrawCanvasAffine(bg, gy, cnt, refX, refY, pa, pc, mosH);
+        return;
     }
     if (pa == 256 && pc == 0 && mosH == 1 &&
         !(sHalloweenFloor && gy >= GBA_SCREEN_H && (refY >> 8) >= 512 && size == 512 &&
@@ -3396,6 +3532,114 @@ static int Preliminar130Shadow(int i) {
     return 0;
 }
 
+static uint8_t sActorParked[PORT_OAM_CAPACITY]; /* PrepareParkedActors: this frame's sprites that wait out of sight */
+static int sActorParkedAny;
+
+/* The scene map's pixel at the picture's corner. */
+static int SceneCamera(int* x, int* y) {
+    int b;
+    for (b = 3; b > 1; b--) {
+        const BgLatch* l = &sBgLatch[b];
+        if (!l->valid) continue;
+        *x = l->x + (IO16(0x10 + b * 4) & 0x1FF) - l->hofs;
+        *y = l->y + (IO16(0x12 + b * 4) & 0x1FF) - l->vofs;
+        return 1;
+    }
+    return 0;
+}
+
+static int ObjInPicture(int i) {
+    const uint16_t a0 = OamAttr(i, 0), a1 = OamAttr(i, 1);
+    const int shape = a0 >> 14, size = a1 >> 14, dbl = ((a0 >> 8) & 3) == 3;
+    int x = a1 & 0x1FF, y = a0 & 0xFF, w, h;
+    if (shape == 3 || ((a0 >> 8) & 3) == 2) return 0;
+    w = sObjSize[shape][size][0] << dbl;
+    h = sObjSize[shape][size][1] << dbl;
+    if ((sOamExt[i].x & 0x1FF) == x && (sOamExt[i].y & 0xFF) == y) {
+        x = sOamExt[i].x;
+        y = sOamExt[i].y;
+    } else {
+        if (y >= sBottom) y -= 256;
+        if (x >= sRight) x -= 512;
+    }
+    return x < GBA_SCREEN_W && x + w > 0 && y < GBA_SCREEN_H && y + h > 0;
+}
+
+/* An actor is all the sprites that share its origin: seen whole, or not at all. */
+static int ActorInPicture(int i) {
+    int j;
+    for (j = 0; j < OamCount(); j++)
+        if (sOamTag[j].anchorValid && sOamTag[j].anchorX == sOamTag[i].anchorX &&
+            sOamTag[j].anchorY == sOamTag[i].anchorY && ObjInPicture(j)) return 1;
+    return 0;
+}
+
+static int WorldActor(int i) {
+    const SpriteTag* t = &sOamTag[i];
+    return t->anchorValid && !t->screen && !t->hud && !t->text;
+}
+
+/* Nothing of the scene's layers at a point of the picture's surroundings: past the room its canvas draws. */
+static int SceneEmptyAt(int gx, int gy) {
+    int b, layers = 0, canvases = 0;
+    for (b = 1; b < 4; b++) {
+        const BgLatch* l = &sBgLatch[b];
+        const uint16_t cnt = IO16(8 + b * 2);
+        const uint8_t* tile;
+        int wx, wy, entry = -1, i;
+        if (!l->valid) continue;
+        layers++;
+        wx = l->x + gx + (IO16(0x10 + b * 4) & 0x1FF) - l->hofs;
+        wy = l->y + gy + (IO16(0x12 + b * 4) & 0x1FF) - l->vofs;
+        if (sCanvas[b]) {
+            const PortCanvasView* v = sCanvas[b];
+            const int cell = PortCanvasCell(v, wx >> 3, wy >> 3), kind = cell < 0 ? CANVAS_EMPTY : v->kind[cell];
+            canvases++;
+            if (kind == CANVAS_EMPTY) continue;
+            if (kind == CANVAS_TILE) entry = v->cells[cell];
+            else if (kind != CANVAS_MAP) return 0;
+        }
+        if (entry < 0) entry = WorldEntry(l, wx, wy);
+        if (entry < 0) continue;
+        tile = VRAM8 + ((cnt >> 2) & 3) * 0x4000 + (entry & 1023) * 32;
+        if ((cnt & 0x80) || tile + 32 > VRAM8 + 0x10000) return 0;
+        for (i = 0; i < 32; i++)
+            if (tile[i]) return 0;
+    }
+    return layers && canvases;
+}
+
+static void PrepareParkedActors(void) {
+    int i, k, x, y, here = 0;
+    sActorParkedAny = 0;
+    if (!gPortScreen.wide || sEnvActorFrameOff || sActorSceneKey < 0) return;
+    for (k = 0; k < (int)(sizeof(kSceneVoids) / sizeof(kSceneVoids[0])); k++) here |= kSceneVoids[k].event == SceneNumber(sActorSceneKey);
+    for (k = 1; k < 4; k++) here |= sCanvas[k] != NULL;
+    if (FrameEnv("KHCOM_ACTORLOG") && SceneCamera(&x, &y)) /* to fill port_scene_voids.h: who stands wholly outside, and where */
+        for (i = 0; i < OamCount(); i++)
+            if (WorldActor(i) && !ActorInPicture(i))
+                PortLog("actor %d: %d,%d camera %d,%d", SceneNumber(sActorSceneKey), x + sOamTag[i].anchorX,
+                        y + sOamTag[i].anchorY, x, y);
+    if (!here || !SceneCamera(&x, &y)) return;
+    memset(sActorParked, 0, sizeof(sActorParked));
+    for (i = 0; i < OamCount(); i++) {
+        int ax, ay;
+        if (!WorldActor(i)) continue;
+        ax = x + sOamTag[i].anchorX;
+        ay = y + sOamTag[i].anchorY;
+        if (SceneEmptyAt(sOamTag[i].anchorX, sOamTag[i].anchorY)) {
+            if (!ActorInPicture(i)) sActorParked[i] = 1, sActorParkedAny = 1;
+            continue;
+        }
+        for (k = 0; k < (int)(sizeof(kSceneVoids) / sizeof(kSceneVoids[0])); k++) {
+            const PortSceneVoid* v = &kSceneVoids[k];
+            if (v->event != SceneNumber(sActorSceneKey) || ax < v->x0 || ax >= v->x1 || ay < v->y0 || ay >= v->y1) continue;
+            if (!ActorInPicture(i)) sActorParked[i] = 1, sActorParkedAny = 1;
+            break;
+        }
+    }
+}
+
 /* Pixels from tx onwards, in screen order, that are transparent within one
    eight-pixel tile row. tx's own pixel must be transparent. */
 static int ObjClearRun(const uint8_t* row, int tx, int bpp8, int flip) {
@@ -3602,6 +3846,8 @@ static void DrawObjs(int gy, uint16_t dispcnt) {
            object's vertical span. The normal path can reject those rows now. */
         if (!sceneActorFrame && (line < 0 || line >= bh))
             continue;
+        if (sActorParkedAny && sActorParked[i])
+            continue;
         int bandOnly = sMainHdPart[i] && !PortHdSpriteKeepsCartridge(sOamHd[i].id);
         int blendTarget = sWorldBlendActive && bandOnly && SpriteOnScreen(sOamTag[i].screen) == sWorldBlendScreen &&
             PortHdSpriteGroup(sOamHd[i].id) == 4;
@@ -3770,7 +4016,7 @@ static void DrawObjs(int gy, uint16_t dispcnt) {
              * over the empty map cap. Keep the real backdrop, only outside
              * the native frame; actors and the other decorations bypass it. */
             if (gPortScreen.wide && sActorSceneKey == EVENT_081_MONSTORO_E3 &&
-                sBgLatch[1].valid && sPreliminarRecipe[1] && sPreliminarRecipe[1]->v[0] == 81 &&
+                sBgLatch[1].valid && !sCanvas[1] && sPreliminarRecipe[1] && sPreliminarRecipe[1]->v[0] == 81 &&
                 sOamHd[i].tiles == gMapGmkMonstro03Tiles &&
                 !sOamTag[i].screen && !sOamTag[i].hud && !sOamTag[i].text) {
                 const BgLatch* l = &sBgLatch[1];
@@ -4320,7 +4566,7 @@ static void ComposeLine(int y, uint16_t dispcnt, const int* bgOn, const int* bgP
     uint16_t marginFill = TRANSPARENT;
     int gyLine = y - gPortScreen.originY;
     int collect = objects && (sHudLayer || sHdText || sMainHdAny || PortHd2dActive());
-    int scene102Fill = gPortScreen.wide && !sBattleView && sBgLatch[3].valid &&
+    int scene102Fill = gPortScreen.wide && !sBattleView && sBgLatch[3].valid && !sCanvas[3] &&
         sPreliminarRecipe[3] && sPreliminarRecipe[3]->v[0] == 102;
     int row = y * w;
 
@@ -5511,6 +5757,106 @@ static int FrameArtOn(const char* name) {
     return v == NULL || atoi(v) != 0;
 }
 
+/* The scene plays over an empty corner of its map (194: Riku and the King in the dark): the picture holds none of it,
+   so the wide view must not show the room beside it. */
+static int PictureOffMap(const BgLatch* l, int bg) {
+    const uint8_t* chars = VRAM8 + ((IO16(8 + bg * 2) >> 2) & 3) * 0x4000;
+    int x, y, i, px = l->x + (IO16(0x10 + bg * 4) & 0x1FF) - l->hofs, py = l->y + (IO16(0x12 + bg * 4) & 0x1FF) - l->vofs;
+    for (y = 0; y < GBA_SCREEN_H; y += 8)
+        for (x = 0; x < GBA_SCREEN_W; x += 8) {
+            int entry = WorldEntry(l, px + x, py + y);
+            const uint8_t* tile = chars + (entry & 1023) * 32;
+            if (entry < 0) continue;
+            if (tile + 32 > VRAM8 + 0x10000) return 0;
+            for (i = 0; i < 32; i++)
+                if (tile[i]) return 0;
+        }
+    return 1;
+}
+
+/* Drawing tools (port/tools/lienzo.py). KHCOM_CAMLOG=1: each scene layer's position over its map, when it changes.
+   KHCOM_CANVASDUMP=frame[:margin]: what every pixel around each layer's map shows today, as canvas pixels
+   (layer<bg>.dump: hash, bg, origin, size, then a word per pixel), a drawing to start from. */
+static void SceneCanvasTools(void) {
+    static int last[4][3];
+    static uint32_t frame;
+    const char* dump = FrameEnv("KHCOM_CANVASDUMP");
+    int b, x, y, camera = FrameEnv("KHCOM_CAMLOG") != NULL;
+    frame++;
+    if (!camera && !dump) return;
+    /* actors beyond the picture, and where on the map their feet are: port_scene_voids.h */
+    if (camera && PortFrameCount() % 20 == 0 && SceneCamera(&x, &y))
+        for (b = 0; b < OamCount(); b++) {
+            int j;
+            if (!WorldActor(b) || ActorInPicture(b)) continue;
+            for (j = 0; j < b; j++)
+                if (WorldActor(j) && sOamTag[j].anchorX == sOamTag[b].anchorX && sOamTag[j].anchorY == sOamTag[b].anchorY) break;
+            if (j == b)
+                PortLog("out %u event %d at %d %d screen %d %d", (unsigned)PortFrameCount(), sActorSceneKey,
+                        x + sOamTag[b].anchorX, y + sOamTag[b].anchorY, sOamTag[b].anchorX, sOamTag[b].anchorY);
+        }
+    for (b = 1; b < 4; b++) {
+        const BgLatch* l = &sBgLatch[b];
+        int hofs = IO16(0x10 + b * 4) & 0x1FF, vofs = IO16(0x12 + b * 4) & 0x1FF, on = l->valid;
+        x = on ? l->x + hofs - l->hofs : 0;
+        y = on ? l->y + vofs - l->vofs : 0;
+        if (camera && (last[b][0] != x || last[b][1] != y || last[b][2] != on)) {
+            last[b][0] = x; last[b][1] = y; last[b][2] = on;
+            PortLog("cam %u bg%d %d %d %d %dx%d %08x prio %d base %d", (unsigned)PortFrameCount(), b, on, x, y,
+                    on ? l->width : 0, on ? l->height : 0, on ? (unsigned)HashWorldMap(l) : 0u, IO16(8 + b * 2) & 3,
+                    (IO16(8 + b * 2) >> 2) & 3);
+        }
+        if (dump && (int)PortFrameCount() == atoi(dump) && on) {
+            const char* colon = strchr(dump, ':');
+            int m = colon ? atoi(colon + 1) : 480, w = l->width * 256 + 2 * m, h = l->height * 256 + 2 * m;
+            int32_t head[6] = { (int32_t)HashWorldMap(l), b, -m, -m, w, h };
+            uint32_t* px = (uint32_t*)calloc((size_t)w * h, 4);
+            char name[] = "layer0.dump";
+            FILE* f;
+            name[5] = (char)('0' + b);
+            if (!px || !(f = fopen(name, "wb"))) { free(px); continue; }
+            for (y = 0; y < h; y++)
+                for (x = 0; x < w; x++) {
+                    int wx = x - m, wy = y - m, sx, sy, e = -1, inside;
+                    inside = wx >= 0 && wy >= 0 && wx < l->width * 256 && wy < l->height * 256;
+                    if (inside) { sx = wx; sy = wy; e = MapTile(l, wx >> 3, wy >> 3); goto put; }
+                    if (sPreliminarRecipe[b] && PortPreliminarPixelSource(sPreliminarRecipe[b], wx, wy, &sx, &sy)) {
+                        if (sx >= 0 && sy >= 0 && sx < l->width * 256 && sy < l->height * 256)
+                            e = MapTile(l, sx >> 3, sy >> 3);
+                    } else if (sAgrabahLayer[b] && PortAgrabahPixelRunNeeded(sAgrabahLayer[b], wx, wy) &&
+                               PortAgrabahPixelSource(sAgrabahLayer[b], wx, wy, &sx, &sy)) {
+                        e = MapTile(l, sx >> 3, sy >> 3);
+                    } else {
+                        sx = wx; sy = wy;
+                        TiledBackdropCoordinates(b, &sx, &sy);
+                        e = ExtendedWorldEntry(l, sx, sy);
+                    }
+                put:
+                    if (e >= 0) {
+                        int u = sx & 7, v = sy & 7;
+                        if (e & 0x400) u = 7 - u;
+                        if (e & 0x800) v = 7 - v;
+                        px[y * w + x] = CANVAS_REF | (uint32_t)(e >> 12) << 16 | (uint32_t)(e & 1023) << 6 | v * 8 | u;
+                    } else if (sWorldPadding[b] != TRANSPARENT)
+                        px[y * w + x] = 0x20000000u | sWorldPadding[b];
+                }
+            fwrite(head, 4, 6, f);
+            fwrite(px, 4, (size_t)w * h, f);
+            fclose(f);
+            free(px);
+        }
+    }
+    if (dump && (int)PortFrameCount() == atoi(dump)) {
+        FILE* f = fopen("vram.dump", "wb");
+        if (f) {
+            fwrite(VRAM8, 1, 0x10000, f);
+            fwrite((const void*)PLTT16, 2, 256, f);
+            for (x = 0; x < 0x60; x += 2) { uint16_t v = IO16(x); fwrite(&v, 2, 1, f); }
+            fclose(f);
+        }
+    }
+}
+
 int PortPpuParallelRows(void (*fn)(void* ctx, int begin, int end), void* ctx, int count, int chunk);
 /* the occupancy the HUD and HD text read (what is in front of each pixel), back to empty for rows [begin, end) */
 static void ClearOccupancyRows(void* ctx, int begin, int end) {
@@ -5600,6 +5946,45 @@ void PortPpuBeginFrame(void) {
      * Preview is opt-in until visually approved. */
     memset(sAgrabahLayer, 0, sizeof(sAgrabahLayer));
     memset(sPreliminarRecipe, 0, sizeof(sPreliminarRecipe));
+    memset(sCanvas, 0, sizeof(sCanvas));
+    memset(sAffineCanvas, 0, sizeof(sAffineCanvas));
+    sEffectSingle = gPortScreen.wide && sBattleView && ((dispcnt & 7) == 1 || (dispcnt & 7) == 2) && (dispcnt & 0x400) &&
+                    EffectIsMotif(IO16(12));
+    if (!sBattleView && sActorSceneKey >= 0 && FrameArtOn("KHCOM_SCENE_CANVAS")) {
+        const int event = SceneNumber(sActorSceneKey);
+        for (b = 1; b < 4; b++)
+            if (sBgLatch[b].valid && sBgLatch[b].width <= 4 && sBgLatch[b].height <= 4)
+                sCanvas[b] = PortSceneCanvasFind(b, HashWorldMap(&sBgLatch[b]), b, event);
+        if (event == 194 && sCanvas[3] && PictureOffMap(&sBgLatch[3], 3)) {
+            static const PortSceneCanvas nothing;
+            static const PortCanvasView empty = { &nothing, NULL, NULL, NULL };
+            for (b = 1; b < 4; b++)
+                if (sBgLatch[b].valid) sCanvas[b] = &empty;
+        }
+    }
+    /* two arenas are drawn on a text BG0 */
+    if (sBattleView && (dispcnt & 7) < 2 && sBgLatch[0].valid && sBgLatch[0].width <= 4 && sBgLatch[0].height <= 4 &&
+        FrameArtOn("KHCOM_SCENE_CANVAS"))
+        sCanvas[0] = PortSceneCanvasFind(0, HashWorldMap(&sBgLatch[0]), 0, -1);
+    /* An affine backdrop of 512x512, of a scene (125, BG2), an arena (BG3 in mode 2) or the
+       link battle's options, which show the arenas on BG2. Its drawing is filed as "bg 2"
+       whichever layer shows it. Its slot belongs to a layer that is no text then: BG3 in mode 1, BG0 and BG3 in mode 2. */
+    for (b = 2; b < 4; b++) {
+        const uint16_t cnt = IO16(8 + b * 2);
+        const uint8_t* map = VRAM8 + ((cnt >> 8) & 31) * 0x800;
+        uint32_t hash = 2166136261u;
+        int i;
+        if (!((dispcnt & 7) == 2 || ((dispcnt & 7) == 1 && b == 2)) ||
+            !(dispcnt & (0x100 << b)) || cnt >> 14 != 2 || map + 4096 > VRAM8 + 0x10000 || !FrameArtOn("KHCOM_SCENE_CANVAS"))
+            continue;
+        for (i = 0; i < 4096; i++) hash = (hash ^ map[i]) * 16777619u;
+        sAffineCanvas[b - 2] = PortSceneCanvasFind(b == 2 && (dispcnt & 7) == 2 ? 0 : 3, hash, 2, sBattleView || sActorSceneKey < 0 ? -1 : SceneNumber(sActorSceneKey));
+        if (FrameEnv("KHCOM_PPULOG")) {
+            static uint32_t said[2];
+            if (said[b - 2] != hash)
+                PortLog("ppu: affine backdrop %d %08x canvas %d", b, (unsigned)(said[b - 2] = hash), sAffineCanvas[b - 2] != NULL);
+        }
+    }
     /* Preliminar V1 is opt-in until approved; scenes approved with honours are on for everyone (=0 turns one off) */
     sPreliminarApprovedOnly = !sPreliminarV1;
     static int approvedRead, anyApprovedRead;
@@ -5766,6 +6151,8 @@ void PortPpuBeginFrame(void) {
         memset(gPortOverlay, 0, (size_t)gPortOverlayW * GBA_SCREEN_H * 4);
     for (b = 0; b < 4; b++) sWorldPadding[b] = WorldPadding(b, &sBgLatch[b]);
     FindTiledBackdrop(PortEventTiledBackdrop());
+    PrepareParkedActors();
+    SceneCanvasTools();
     /* Texture identity includes every byte, rather than guessing from shared
      * arena registers/bands. This also handles EU's compressed map and every
      * platform's shared PPU without adding guest state or touching gameplay. */

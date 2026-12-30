@@ -8,8 +8,9 @@
  *    the fight (the teeth grate in the middle, the three counters whose glow goes out with each die broken: there the
  *    ledge and panel of the gap between two counters);
  *  - above, the pillars and the two plain brick rows go on up;
- *  - in front, complete one cut green motif beside each edge, then leave an abyss. The authored half supplies
- *    hand-drawn missing contour inside widening green planes; the abyss stays outside;
+ *  - in front, complete one cut green motif beside each edge (hand-drawn missing contour inside widening green
+ *    planes), then the board goes on: plain red and green lanes in turn with the room's own teeth, no figures.
+ *    KHCOM_OOGIE_PREVIEW=abyss leaves black outside the two green planes instead;
  *  - below, the path: its white lines go on along their slopes (measured on rows 408..470), the black teeth of the
  *    red follow their line and the carpet continues in plain red. Side planes use the live native green.
  * Source tiles stay in the user's ROM; palette indices resolved live (the game's fades are kept). */
@@ -20,6 +21,7 @@
 #include "port/port_oogie_motifs.h"
 #include "port/port_oogie_motifs_detail_preview.h"
 #include "port/port_oogie_motifs_shapes_preview.h"
+#include "port/port_oogie_motifs_nuevo.h"
 
 extern const uint16_t gBosBoogieBgMaps[]; /* [0]: the room's lower block, [1] (0x400 entries on): its upper block */
 extern const uint8_t gBosBoogieBgTiles[];
@@ -30,23 +32,31 @@ extern const uint16_t gDefaultBgMap[];
 #define ROW_TOP 24 /* tile rows 24..58 */
 #define ROW_BOTTOM 58
 
-static const unsigned char* sOogieLeftMotif = kOogieLeftMotif;
-static const unsigned char* sOogieRightMotif = kOogieRightMotif;
-static int sOogieExpandedRim;
+static const unsigned char* sOogieLeftMotif = kOogieLeftMotifNuevo;
+static const unsigned char* sOogieRightMotif = kOogieRightMotifNuevo;
+static int sOogieExpandedRim = 1;
+static int sOogieNew = 1;   /* closed figures, teeth, rail and lamps that go on */
+static int sOogieLanes = 1; /* more lanes beside the two green planes */
 
 /* Called on the main thread before rendering any rows. */
 void PortOogieSetPreview(const char* value) {
     sOogieExpandedRim = 1;
+    sOogieNew = sOogieLanes = 0;
     if (value && strcmp(value, "detail") == 0) {
         sOogieLeftMotif = kOogieLeftMotifDetailPreview;
         sOogieRightMotif = kOogieRightMotifDetailPreview;
     } else if (value && strcmp(value, "shapes") == 0) {
         sOogieLeftMotif = kOogieLeftMotifShapesPreview;
         sOogieRightMotif = kOogieRightMotifShapesPreview;
-    } else {
+    } else if (value && strcmp(value, "approved") == 0) {
         sOogieExpandedRim = 0;
         sOogieLeftMotif = kOogieLeftMotif;
         sOogieRightMotif = kOogieRightMotif;
+    } else {
+        sOogieNew = 1;
+        sOogieLanes = !(value && strcmp(value, "abyss") == 0);
+        sOogieLeftMotif = kOogieLeftMotifNuevo;
+        sOogieRightMotif = kOogieRightMotifNuevo;
     }
 }
 
@@ -108,11 +118,111 @@ static int PathIndex(int x, int y) {
     return RoomIndex(sx, ys);
 }
 
+#define LANE_RED 147
+#define LANE_GREEN 159
+#define LANE_BLACK 146
+
+/* A tooth of the room's own lanes, dist pixels in from the lane's edge at row ys (456..471). rightEdge: the edge at
+ * the lane's right. A green one is taken only while it hangs from the edge (the room's figures are near). */
+static int ToothIndex(int rightEdge, int green, int dist, int ys) {
+    float oL, iL, iR, oR, f;
+    int x, i;
+    Lines(ys, &oL, &iL, &iR, &oR);
+    if (green)
+        f = rightEdge ? oL - 1.0f - (float)dist : oR + 1.0f + (float)dist;
+    else
+        f = rightEdge ? iR - (float)dist : iL + (float)dist;
+    x = (int)(f + 0.5f);
+    if (green) {
+        for (i = 0; i < dist; i++) {
+            if (RoomIndex(x + (rightEdge ? dist - i : i - dist), ys) == LANE_GREEN)
+                return LANE_GREEN;
+        }
+    }
+    return RoomIndex(x, ys);
+}
+
+/* the teeth under the rail: 12 pixels apart on green, 14 on red. 0 = plain */
+static int FringeIndex(int green, int x, int y) {
+    int v;
+    if (y > 412) return 0;
+    v = green ? RoomIndex(272 + Mod(x - 272, 12), y) : RoomIndex(346 + Mod(x - 346, 14), y);
+    return v == (green ? LANE_GREEN : LANE_RED) ? 0 : v;
+}
+
+/* y >= 408: white rims and the lanes beyond the first; -1 = inside the first green plane. In hundredths of a pixel,
+ * measured on the left half (the right one's rims stand at the same distance; its teeth are the room's right ones). */
+static int LaneIndex(int x, int y) {
+    int right = x >= 376, u = (right ? 751 - x : x) * 100, d = y - 408, half = (1400 + 10 * d) / 2, k;
+    for (k = 0; k < 12; k++) {
+        int c = 23900 - 8600 * k - (57 + 16 * k) * d, n = c - 8600 - 16 * d;
+        if (u > c + half)
+            return -1;
+        if (u >= c - half)
+            return (u - (c - half)) / 100 < 2 || (c + half - u) / 100 < 2 ? 150 : 151;
+        if (!sOogieLanes)
+            return 0;
+        if (u > n + half) {
+            int green = k & 1, plain = green ? LANE_GREEN : LANE_RED, reach = green ? 14 : 9;
+            int di = (c - half - u) / 100, doo = (u - n - half) / 100, ys = 456 + Mod(y - 456 + 5 * (k + 1), 16);
+            int v = 0, f = FringeIndex(green, x, y);
+            if (di < reach)
+                v = ToothIndex(!right, green, di, ys);
+            else if (doo < reach)
+                v = ToothIndex(right, green, doo, ys);
+            if (v == plain)
+                v = 0;
+            if (v == LANE_BLACK || f == LANE_BLACK)
+                return LANE_BLACK;
+            return v ? v : f ? f : plain;
+        }
+    }
+    return 0;
+}
+
+/* the floor in front (y >= 400) */
+static int BoardIndex(int x, int y) {
+    int v;
+    if (y < 408) {
+        if (y == 407) { /* each rim opens into the rail, as the room's do */
+            int k = x < 376 ? 239 - x : x - 512, m = Mod(k, 86);
+            if ((m <= 3 || m >= 83) && (k < 4 || sOogieLanes))
+                return 133;
+        }
+        return RoomIndex(ROOM_X, y);
+    }
+    v = LaneIndex(x, y);
+    if (v >= 0)
+        return v;
+    if (y < 488 && ((x >= 224 && x < 296) || (x >= 456 && x < 528))) {
+        int isLeft = x < 376, offset = (y - 408) * 72 + x - (isLeft ? 224 : 456);
+        v = ((isLeft ? sOogieLeftMotif : sOogieRightMotif)[offset / 2] >> ((offset & 1) * 4)) & 15;
+        if (v)
+            return 144 + v;
+    }
+    v = FringeIndex(1, x, y);
+    return v ? v : LANE_GREEN;
+}
+
+/* below the room: the green planes' inner teeth go on beside the path. -1 = none here */
+static int InnerToothIndex(int x, int y) {
+    float oL, iL, iR, oR;
+    int v = LANE_GREEN, ys = 456 + Mod(y - 456, 16);
+    Lines(y, &oL, &iL, &iR, &oR);
+    if (oL - (float)x > 0.0f && oL - (float)x < 15.0f)
+        v = ToothIndex(1, 1, (int)(oL - (float)x), ys);
+    else if ((float)x - oR > 0.0f && (float)x - oR < 15.0f)
+        v = ToothIndex(0, 1, (int)((float)x - oR), ys);
+    return v == LANE_GREEN ? -1 : v;
+}
+
 /* The two side planes widen independently of the approved central path.
  * Their outer white rims use the clean native rail ramp, never a reflected figure. */
 static int FloorMotifIndex(int x, int y) {
     float depth, left, right, width, t;
     int sx, offset, packed, index;
+    if (sOogieNew && y >= 400)
+        return BoardIndex(x, y);
     /* Complete the straight front rim to both viewport edges using its
      * clean outer-row indices. The native room keeps the two central path
      * joins; the outer rows must not stop at the old reflected side caps. */
@@ -165,7 +275,14 @@ static int HallIndex(int x, int y) {
         int v = PathIndex(x, y);
         if (v >= 0)
             return v;
+        if (sOogieNew && (v = InnerToothIndex(x, y)) >= 0)
+            return v;
         return FloorMotifIndex(x, y);
+    } else if (sOogieNew && r == 49) { /* the rail's slanted marks keep the lean of the room's outermost one */
+        x = x < ROOM_X ? 260 + Mod(x - 260, 18) : 491 - Mod(491 - x, 18);
+        return RoomIndex(x, y);
+    } else if (sOogieNew && r == 35 && cc >= 12 && cc <= 17) {
+        e = RoomEntry(cc - 8, r); /* a lamp hangs half over the grate: its whole twin's bricks */
     } else if (r < ROW_TOP) {
         e = cc < 2 || cc >= 28 ? RoomEntry(cc, ROW_TOP) : Brick(cc, r); /* the pillars and the bricks go on up */
     } else if (r > ROW_BOTTOM || r >= 50) { /* from the rail's white band down: the green field */

@@ -835,6 +835,20 @@ void task_hum_hook_moon_2(HookMoonWork* work) {
     DrawSprite(x - 32, y, gHumHookMoonFrame1, work->tiles, work->palette, NULL, SPRITE_PRIORITY(3), 0xFFFE);
     DrawSprite(x + 24, y, gHumHookMoonFrame1, work->tiles, work->palette, NULL, SPRITE_PRIORITY(3), 0xFFFE);
     DrawSprite(x + 80, y, gHumHookMoonFrame1, work->tiles, work->palette, NULL, SPRITE_PRIORITY(3), 0xFFFE);
+#ifdef PLATFORM_PC
+    if (PortWideMarginX() > 0) { /* the sea goes on past the cartridge's picture, both ways */
+        s32 side, at;
+
+        for (side = 1; side <= 12; side++) {
+            at = x - 144 - side * 56;
+            if (at > -PortWideMarginX() - 56) /* x is the sprite's left edge: 64 wide, one every 56 */
+                DrawSprite(at, y, gHumHookMoonFrame1, work->tiles, work->palette, NULL, SPRITE_PRIORITY(3), 0xFFFE);
+            at = x + 80 + side * 56;
+            if (at < 240 + PortWideMarginX() + 40)
+                DrawSprite(at, y, gHumHookMoonFrame1, work->tiles, work->palette, NULL, SPRITE_PRIORITY(3), 0xFFFE);
+        }
+    }
+#endif
     fade = FadeGetAmount();
 
     if (fade != 0) {

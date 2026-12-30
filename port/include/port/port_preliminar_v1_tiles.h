@@ -633,8 +633,11 @@ static inline int PortPreliminarPixelSource(const PortPreliminarRecipe* p, int w
         /* Keep the cartridge's finite cave cap and its opaque black mask.
          * The already reviewed corridor on the right keeps its sampling. */
         if (wx<128) {
-            *sx=wx>=0 && wy>=0 && wy<512 ? wx : 0;
-            *sy=wx>=0 && wy>=0 && wy<512 ? wy : 0;
+            /* The mask (BG1) stops at the room's own 256 rows: the empty block below let a loose piece of the platform
+             * through, and stayed black in the white fade of 082. */
+            const int rows=p->v[1]==1 ? 256 : 512;
+            *sx=wx>=0 && wy>=0 && wy<rows ? wx : 0;
+            *sy=wx>=0 && wy>=0 && wy<rows ? wy : 0;
             return 1;
         }
         if (p->v[1]==1 || p->v[1]==3) {
