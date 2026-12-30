@@ -5,6 +5,21 @@
    x0..y1: half open, in the pixels of the event's BG map (the first of BG3 / BG2 that is on). */
 typedef struct PortSceneVoid { short event, x0, y0, x1, y1; } PortSceneVoid;
 static const PortSceneVoid kSceneVoids[] = {
-    { -1, 0, 0, 0, 0 },
+    { 44, -8, -8, 16, 16 },     /* Jiminy, in the sky */
+    { 45, -8, -8, 16, 16 },     /* a black coat, in the sky */
+    { 88, 304, 16, 328, 40 },   /* Jack: then he is inside at once */
+    { 91, 104, 200, 128, 224 }, /* Oogie */
+    { 93, 384, 256, 412, 276 }, /* Finkelstein, on the lamp */
+    { 94, 400, 232, 424, 252 }, /* the White Rabbit */
+    { 97, -8, -8, 16, 16 },     /* Jiminy and the cat */
+    { 104, -8, -8, 16, 16 },    /* Flounder: gone later without leaving */
+    { 115, -8, -8, 16, 16 },    /* Jiminy and a shadow without him */
+    { 117, -24, -48, 0, -24 },  /* Peter hanging in the air */
+    { 117, -20, 52, -4, 68 },   /* and his shadow */
+    { 119, 24, 80, 48, 104 },   /* Tinker Bell */
+    { 119, 24, 184, 48, 208 },
+    { 173, 336, 40, 360, 64 },  /* Ansem: then he is inside at once */
+    { 182, 104, 144, 128, 168 }, /* the two Rikus */
+    { 182, 152, 56, 176, 80 },
 };
 #endif

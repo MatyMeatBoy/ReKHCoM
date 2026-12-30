@@ -255,7 +255,8 @@ static int sBgShiftLatched[4];
 static int sBgDocked[4];
 static int sBgDockedLatched[4];
 static int sBattleView;
-static int sEffectSingle; /* EffectIsMotif, this frame */
+static int sOffMapColor = -1; /* PictureOffMap, this frame */
+static int sEffectSingle, sEffectStart; /* EffectIsMotif, this frame */
 static int sArenaBands[6]; /* bounds, left source/width, right source/width */
 typedef struct BgTextTile {
     uint16_t code;
@@ -1635,7 +1636,7 @@ static int CanvasPixel(int bg, const uint8_t* chars, int wx, int wy, uint16_t* c
 static uint16_t WorldPadding(int bg, const BgLatch* l) {
     int corner, bpp8 = (IO16(8 + bg * 2) & 0x80) != 0;
     unsigned base = ((IO16(8 + bg * 2) >> 2) & 3) * 0x4000;
-    if (sCanvas[bg]) return TRANSPARENT;
+    if (sCanvas[bg]) return bg == 3 && sOffMapColor > 0 ? PLTT16[sOffMapColor] & 0x7FFF : TRANSPARENT;
     if (sDarksideLayer[bg] == 2) return TRANSPARENT; /* one Darkside: nothing beside his frame */
     if (!l->valid || sBgDockedLatched[bg] || sScreenBg[bg] ||
         (sPreliminarRecipe[bg] && bg!=3)) return TRANSPARENT;
@@ -2596,6 +2597,11 @@ static void DrawTextBg(int bg, int gy, uint16_t dispcnt, LibraryScanline* librar
         pastMap = gPortScreen.wide && gx == GBA_SCREEN_W - 1 && sPreliminarRecipe[bg] &&
                   sPreliminarRecipe[bg]->v[0] == 117 && sBgLatch[bg].valid &&
                   sBgLatch[bg].x + gx + (hofs - sBgLatch[bg].hofs) >= 256;
+        /* the same in the drawn scenes: 075 starts one pixel before its map (a black line), 192 ends one past it */
+        if (gPortScreen.wide && (gx == 0 || gx == GBA_SCREEN_W - 1) && sCanvas[bg] && sBgLatch[bg].valid) {
+            const int wx = sBgLatch[bg].x + gx + (hofs - sBgLatch[bg].hofs);
+            pastMap |= wx < 0 || wx >= sBgLatch[bg].width * 256;
+        }
         if ((outside || gx < 0 || gx >= GBA_SCREEN_W || pastMap) && mosH == 1 &&
             !sScreenBg[bg] && !sBgDockedLatched[bg] &&
             (sBgLatch[bg].valid || sBgWorldLatched[bg].valid)) {
@@ -2976,26 +2982,47 @@ static int MosaicBlockStart(int a, int gy, int mosV) {
    shows are drawn, whether the layer wraps or the wide view repeats the arena sideways (Darkside's smoke was three
    clouds at 32:9). a, b: the texture x at the picture's edges. */
 static int AffineCopyShown(int px, int a, int b, int size) {
+    int d, start, shown = 0, k;
+    if (sEffectSingle && sDarksideLayer[0] != 1) {
+        /* a motif: whole, in every copy the original picture shows some of; else in the one nearest to it */
+        const int lo = a < b ? a : b, hi = a < b ? b : a, len = sEffectSingle;
+        d = px - sEffectStart;
+        start = px - (d % size + size) % size;
+        if (start <= hi && start + len > lo) return 1;
+        for (k = (lo - sEffectStart) / size - 2; k * size + sEffectStart <= hi; k++)
+            shown |= k * size + sEffectStart + len > lo;
+        d = 2 * start + len - (a + b);
+        return !shown && d >= -size && d < size;
+    }
     /* each texture pixel once: in the copy nearest the middle of the original picture */
-    int d = 2 * px - (a + b);
+    d = 2 * px - (a + b);
     return d >= -size && d < size;
 }
 /* A battle effect on BG2 (an orb, a flame) that is a motif with nothing around it, not a pattern that fills the
-   screen: some whole column of its map is one blank tile. A view past 512 pixels showed it twice. */
+   screen: some whole column of its map is one blank tile. A view past 512 pixels showed it twice. Its width in
+   pixels, from sEffectStart (it can go on past the map's edge), or 0. */
 static int EffectIsMotif(uint16_t cnt) {
     const int tiles = (128 << (cnt >> 14)) >> 3;
     const uint8_t* map = VRAM8 + ((cnt >> 8) & 31) * 0x800;
     const uint8_t* chars = VRAM8 + ((cnt >> 2) & 3) * 0x4000;
-    int c, r, i;
+    uint8_t blank[128];
+    int c, r, i, run = 0, best = 0, end = 0;
     if (map + tiles * tiles > VRAM8 + 0x10000) return 0;
     for (c = 0; c < tiles; c++) {
         const uint8_t* tile = chars + map[c] * 64;
+        blank[c] = 0;
         for (r = 1; r < tiles && map[r * tiles + c] == map[c]; r++) {}
         if (r < tiles || tile + 64 > VRAM8 + 0x10000) continue;
         for (i = 0; i < 64 && !tile[i]; i++) {}
-        if (i == 64) return 1;
+        blank[c] = i == 64;
     }
-    return 0;
+    for (c = 0; c < tiles * 2; c++) { /* the longest blank run, round the edge too */
+        run = blank[c % tiles] ? run + 1 : 0;
+        if (run > best && run <= tiles) best = run, end = c + 1;
+    }
+    if (!best || best == tiles) return 0;
+    sEffectStart = end % tiles * 8;
+    return (tiles - best) * 8;
 }
 
 /* Layers that wrap on the GBA only by chance: one copy in the wide view. */
@@ -3603,8 +3630,10 @@ static int SceneEmptyAt(int gx, int gy) {
         if (entry < 0) continue;
         tile = VRAM8 + ((cnt >> 2) & 3) * 0x4000 + (entry & 1023) * 32;
         if ((cnt & 0x80) || tile + 32 > VRAM8 + 0x10000) return 0;
+        /* blank, or the plain black some maps (066) are filled with round the room */
+        if ((tile[0] & 15) && (PLTT16[(entry >> 12) * 16 + (tile[0] & 15)] & 0x7FFF)) return 0;
         for (i = 0; i < 32; i++)
-            if (tile[i]) return 0;
+            if (tile[i] != (tile[0] & 15) * 17) return 0;
     }
     return layers && canvases;
 }
@@ -5757,21 +5786,25 @@ static int FrameArtOn(const char* name) {
     return v == NULL || atoi(v) != 0;
 }
 
-/* The scene plays over an empty corner of its map (194: Riku and the King in the dark): the picture holds none of it,
-   so the wide view must not show the room beside it. */
+/* The scene plays over an empty corner of its map (193, 194: Riku and the King in the dark): the picture holds none of
+   it, so the wide view must not show the room beside it. The palette index the whole picture is made of, or -1. */
 static int PictureOffMap(const BgLatch* l, int bg) {
     const uint8_t* chars = VRAM8 + ((IO16(8 + bg * 2) >> 2) & 3) * 0x4000;
-    int x, y, i, px = l->x + (IO16(0x10 + bg * 4) & 0x1FF) - l->hofs, py = l->y + (IO16(0x12 + bg * 4) & 0x1FF) - l->vofs;
-    for (y = 0; y < GBA_SCREEN_H; y += 8)
-        for (x = 0; x < GBA_SCREEN_W; x += 8) {
-            int entry = WorldEntry(l, px + x, py + y);
+    int x, y, i, plain = -1, px = l->x + (IO16(0x10 + bg * 4) & 0x1FF) - l->hofs, py = l->y + (IO16(0x12 + bg * 4) & 0x1FF) - l->vofs;
+    for (y = 0; y <= GBA_SCREEN_H; y += 8)
+        for (x = 0; x <= GBA_SCREEN_W; x += 8) {
+            const int entry = WorldEntry(l, px + (x < GBA_SCREEN_W ? x : GBA_SCREEN_W - 1), py + (y < GBA_SCREEN_H ? y : GBA_SCREEN_H - 1));
             const uint8_t* tile = chars + (entry & 1023) * 32;
+            int color;
             if (entry < 0) continue;
-            if (tile + 32 > VRAM8 + 0x10000) return 0;
+            if (tile + 32 > VRAM8 + 0x10000) return -1;
             for (i = 0; i < 32; i++)
-                if (tile[i]) return 0;
+                if (tile[i] != (tile[0] & 15) * 17) return -1;
+            color = tile[0] & 15 ? (entry >> 12) * 16 + (tile[0] & 15) : 0;
+            if (plain >= 0 && plain != color) return -1;
+            plain = color;
         }
-    return 1;
+    return plain;
 }
 
 /* Drawing tools (port/tools/lienzo.py). KHCOM_CAMLOG=1: each scene layer's position over its map, when it changes.
@@ -5947,6 +5980,7 @@ void PortPpuBeginFrame(void) {
     memset(sAgrabahLayer, 0, sizeof(sAgrabahLayer));
     memset(sPreliminarRecipe, 0, sizeof(sPreliminarRecipe));
     memset(sCanvas, 0, sizeof(sCanvas));
+    sOffMapColor = -1;
     memset(sAffineCanvas, 0, sizeof(sAffineCanvas));
     sEffectSingle = gPortScreen.wide && sBattleView && ((dispcnt & 7) == 1 || (dispcnt & 7) == 2) && (dispcnt & 0x400) &&
                     EffectIsMotif(IO16(12));
@@ -5955,7 +5989,7 @@ void PortPpuBeginFrame(void) {
         for (b = 1; b < 4; b++)
             if (sBgLatch[b].valid && sBgLatch[b].width <= 4 && sBgLatch[b].height <= 4)
                 sCanvas[b] = PortSceneCanvasFind(b, HashWorldMap(&sBgLatch[b]), b, event);
-        if (event == 194 && sCanvas[3] && PictureOffMap(&sBgLatch[3], 3)) {
+        if ((event == 193 || event == 194) && sCanvas[3] && (sOffMapColor = PictureOffMap(&sBgLatch[3], 3)) >= 0) {
             static const PortSceneCanvas nothing;
             static const PortCanvasView empty = { &nothing, NULL, NULL, NULL };
             for (b = 1; b < 4; b++)
