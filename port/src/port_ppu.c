@@ -2486,7 +2486,7 @@ static void DrawTextBg(int bg, int gy, uint16_t dispcnt, LibraryScanline* librar
             const BgLatch* l = &sBgLatch[bg];
             int wx = l->x + gx + (hofs - l->hofs), wy = l->y + gy + (vofs - l->vofs);
             int cy = l->y + GBA_SCREEN_H / 2 + (vofs - l->vofs);
-            if (ursLayer == 1 && gy >= GBA_SCREEN_H && PortUrsulaFloorPixel(wx, wy, cy, &out[x])) {
+            if (ursLayer == 1 && !sCanvas[bg] && gy >= GBA_SCREEN_H && PortUrsulaFloorPixel(wx, wy, cy, &out[x])) {
                 dtInWorld[x] = 1;
                 continue;
             }
@@ -2500,6 +2500,11 @@ static void DrawTextBg(int bg, int gy, uint16_t dispcnt, LibraryScanline* librar
             int wx = l->x + gx + (hofs - l->hofs), wy = l->y + gy + (vofs - l->vofs);
             int cx = l->x + GBA_SCREEN_W / 2 + (hofs - l->hofs), cy = l->y + GBA_SCREEN_H / 2 + (vofs - l->vofs);
             if (mdLayer == 1 && !sCanvas[bg] && PortMaleficentHallPixel(wx, wy, cx, cy, &out[x])) {
+                dtInWorld[x] = 1;
+                continue;
+            }
+            if (mdLayer == 2 && (outside || gx < 0 || gx >= GBA_SCREEN_W) &&
+                PortMaleficentCrestPixel((const void* const*)l->map, wx, wy, cx, cy, &out[x])) {
                 dtInWorld[x] = 1;
                 continue;
             }
@@ -3050,6 +3055,7 @@ static void DrawCanvasAffine(int bg, int gy, uint16_t cnt, int32_t refX, int32_t
     const uint8_t* screen = VRAM8 + ((cnt >> 8) & 31) * 0x800;
     const uint16_t* const palette = PLTT16;
     const uint8_t* pixels = NULL;
+    const uint32_t* extra = NULL;
     uint16_t* out = sBgLine[bg];
     const PortCanvasView* const canvas = sAffineCanvas[bg - 2];
     int x, lastX = INT_MIN, lastY = 0, lastMargin = -1;
@@ -3063,10 +3069,12 @@ static void DrawCanvasAffine(int bg, int gy, uint16_t cnt, int32_t refX, int32_t
         if (px >> 3 != lastX || py >> 3 != lastY || margin != lastMargin) {
             int tx = px >> 3, ty = py >> 3, tile = -1, onMap = 1;
             lastX = tx; lastY = ty; lastMargin = margin;
+            extra = NULL;
             if (margin) {
                 const int cell = PortCanvasCell(canvas, tx, ty);
                 const int kind = cell < 0 ? CANVAS_EMPTY : canvas->kind[cell];
                 if (kind == CANVAS_TILE) tile = canvas->cells[cell] & 255;
+                else if (kind < CANVAS_EMPTY) { extra = canvas->extra + (kind - 1) * 64; onMap = 0; }
                 else if (kind != CANVAS_MAP) onMap = 0;
             } else if (wrap) {
                 tx &= (size >> 3) - 1;
@@ -3076,9 +3084,9 @@ static void DrawCanvasAffine(int bg, int gy, uint16_t cnt, int32_t refX, int32_t
                 tile = screen[ty * (size >> 3) + tx];
             pixels = tile < 0 ? NULL : chars + tile * 64;
         }
-        if (!pixels) { out[x] = TRANSPARENT; continue; }
+        if (!pixels && !extra) { out[x] = TRANSPARENT; continue; }
         sInWorld[x] = 1;
-        index = pixels[(py & 7) * 8 + (px & 7)];
+        index = extra ? (int)(extra[(py & 7) * 8 + (px & 7)] & 255) : pixels[(py & 7) * 8 + (px & 7)];
         out[x] = index ? palette[index] & 0x7FFF : TRANSPARENT;
     }
 }

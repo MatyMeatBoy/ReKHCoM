@@ -65,5 +65,6 @@ int PortDarksidePunchFlankPixel(const void* const* maps, int x, int y, int cx, i
 
 int PortMaleficentDragonPixel(const void* map, int x, int y, int cx, int cy, uint16_t* color);
 int PortMaleficentElbowPixel(const void* const* maps, int x, int y, int cx, int cy, uint16_t* color);
+int PortMaleficentCrestPixel(const void* const* maps, int x, int y, int cx, int cy, uint16_t* color);
 
 #endif
