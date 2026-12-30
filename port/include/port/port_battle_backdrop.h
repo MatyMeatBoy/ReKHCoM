@@ -43,6 +43,7 @@ int PortJafarGenieVisible(int x, int y, int cx, int cy);
 /* Marluxia's last fight (port_marluxia.c): the field wraps beyond the picture, the body drawn once and whole */
 int PortMarluxiaFieldOn(void);
 int PortMarluxiaExtendOn(void);
+void PortMarluxiaFieldRow(int gy, int* hofs, int* vofs);
 int PortMarluxiaBodyEntry(int gx, int gy, int hofs, int vofs);
 
 /* Darkside's beach (port_darkside.c): 1 the beach layer, 2 Darkside's body, 0 neither. */

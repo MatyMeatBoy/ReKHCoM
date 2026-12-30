@@ -55,8 +55,11 @@ int PortMaleficentLayer(const void* const* maps) {
 }
 
 /* the dragon's layer: the three empty blocks and one of its frames (called only while the hall is on screen) */
+extern const uint16_t gBosMdFrame36LeftMap[], gBosMdFrame37LeftMap[];
 int PortMaleficentDragonLayer(const void* const* maps) {
-    return maps && maps[0] == gDefaultBgMap && maps[1] == gDefaultBgMap && maps[2] == gDefaultBgMap &&
+    /* with her neck stretched (36, 37) the block on her left is hers too */
+    return maps && maps[0] == gDefaultBgMap && maps[1] == gDefaultBgMap &&
+           (maps[2] == gDefaultBgMap || maps[2] == gBosMdFrame36LeftMap || maps[2] == gBosMdFrame37LeftMap) &&
            maps[3] != gDefaultBgMap;
 }
 

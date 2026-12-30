@@ -1209,6 +1209,13 @@ void ScanlineDmaUpdate() {
     }
 }
 
+#ifdef PLATFORM_PC
+/* the table shown now, a value per line of the picture (Marluxia's field goes on past it) */
+const u16* PortScanlineDmaSource(void) {
+    return sDmaStream.enabled ? (const u16*)sDmaStream.src[sDmaStream.srcIdx] : NULL;
+}
+#endif
+
 void ScanlineDmaPrime32Bit() {
     *sDmaStream.dst = *(u32*)sDmaStream.src[sDmaStream.srcIdx];
 }

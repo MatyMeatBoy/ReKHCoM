@@ -6,6 +6,7 @@
 #include "bos7.h"
 #ifdef PLATFORM_PC
 void PortMarluxiaField(int on);
+void PortMarluxiaFieldMode(int mode, const unsigned short* hofs, const unsigned short* vofs);
 #endif
 #include "sprites_bos7.h"
 #include "sprites_bos6.h"
@@ -672,6 +673,9 @@ u8 task_bos_lst_fld_1(LstFldWork* work) {
         break;
     }
 
+#ifdef PLATFORM_PC
+    PortMarluxiaFieldMode(work->bgMode, work->hofsTable, work->vofsTable);
+#endif
     SetBgScroll(0, work->scrollX, work->scrollY);
 
     if (work->fadeStep == 31) {

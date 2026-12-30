@@ -13,12 +13,43 @@
 #include "port/port_battle_backdrop.h"
 
 static int sField;
+static int sMode = -1;
+static const uint16_t *sHofs, *sVofs;
 static uint16_t sBody[0x400];
 static int sBodyValid;
 
 void PortMarluxiaField(int on) {
     sField = on;
+    sMode = -1;
     sBodyValid = 0;
+}
+
+void PortMarluxiaFieldMode(int mode, const uint16_t* hofs, const uint16_t* vofs) {
+    sMode = mode;
+    sHofs = hofs;
+    sVofs = vofs;
+}
+
+const uint16_t* PortScanlineDmaSource(void);
+
+/* BG0's scroll above and below the picture: what bos_lst_fld.c does line by line inside it (tables of 1024 and 256) */
+void PortMarluxiaFieldRow(int gy, int* hofs, int* vofs) {
+    const uint16_t* p = PortScanlineDmaSource();
+    if (!p || (gy >= 0 && gy < GBA_SCREEN_H)) return;
+    switch (sMode) {
+    case 0: /* BOS_LST_FLD_BG_MODE_HORIZON */
+        *hofs = p[gy < 0 ? 0 : GBA_SCREEN_H - 1] & 0x1FF;
+        break;
+    case 1: /* TUNNEL */
+        *hofs = sHofs[((p - sHofs) + gy) & 0x3FF] & 0x1FF;
+        break;
+    case 3: /* STAR_STREAM */
+        *vofs = sVofs[((p - sVofs) + gy) & 0xFF] & 0x1FF;
+        break;
+    case 2: /* STAR_DRIFT */
+        *vofs = (p[0] + (gy < 128 ? 0 : 255 - 2 * gy)) & 0x1FF;
+        break;
+    }
 }
 
 void PortMarluxiaBodyMap(const void* map) {

@@ -2275,6 +2275,7 @@ static void DrawTextBg(int bg, int gy, uint16_t dispcnt, LibraryScanline* librar
     uint16_t cnt = IO16(0x08 + bg * 2);
     int hofs = IO16(0x10 + bg * 4) & 0x1FF;
     int vofs = IO16(0x12 + bg * 4) & 0x1FF;
+    if (bg == 0 && (gy < 0 || gy >= GBA_SCREEN_H) && PortMarluxiaExtendOn()) PortMarluxiaFieldRow(gy, &hofs, &vofs);
     const uint8_t* chars = VRAM8 + ((cnt >> 2) & 3) * 0x4000;
     const uint16_t* screen = (const uint16_t*)(VRAM8 + ((cnt >> 8) & 31) * 0x800);
     int size = cnt >> 14;
@@ -2494,7 +2495,7 @@ static void DrawTextBg(int bg, int gy, uint16_t dispcnt, LibraryScanline* librar
             const BgLatch* l = &sBgLatch[bg];
             int wx = l->x + gx + (hofs - l->hofs), wy = l->y + gy + (vofs - l->vofs);
             int cx = l->x + GBA_SCREEN_W / 2 + (hofs - l->hofs), cy = l->y + GBA_SCREEN_H / 2 + (vofs - l->vofs);
-            if (mdLayer == 1 && PortMaleficentHallPixel(wx, wy, cx, cy, &out[x])) {
+            if (mdLayer == 1 && !sCanvas[bg] && PortMaleficentHallPixel(wx, wy, cx, cy, &out[x])) {
                 dtInWorld[x] = 1;
                 continue;
             }
@@ -2565,7 +2566,7 @@ static void DrawTextBg(int bg, int gy, uint16_t dispcnt, LibraryScanline* librar
             int wx = l->x + gx + (hofs - l->hofs), wy = l->y + gy + (vofs - l->vofs);
             int painted;
             if (sDarksideLayer[bg] == 1)
-                painted = PortDarksideShorePixel(wx, wy, &out[x]);
+                painted = !sCanvas[bg] && PortDarksideShorePixel(wx, wy, &out[x]);
             else if (useDarksideRow)
                 painted = PortDarksideBodyRowPixel(&darksideRow, wx, &out[x]);
             else
