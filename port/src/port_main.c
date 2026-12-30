@@ -626,6 +626,30 @@ int PortSceneFramingActive(void) {
         gCurrentMode == &gModeEvent || gCurrentMode == &gModeEventDebug, PortEventId());
 }
 
+static int sSideStyle;
+/* A scene's GBA-size picture (no wide background) keeps the pixel scale of the gameplay, like the wide scenes do: the
+   characters never change size between playing and a scene, or inside one (user, 30/12). Menus, movies and battle
+   openings keep their own fit. */
+static float NarrowScale(int outW, int outH) {
+    if (gPortSceneCameraAdjusted)
+        return (float)PortSceneFramingScale(outW, outH);
+    if (gPortConfig.viewMode == PORT_VIEW_AUTO && (gCurrentMode == &gModeEvent || gCurrentMode == &gModeEventDebug) &&
+        gPortSceneFraming == PORT_SCENE_EXTENDED && sSideStyle != 10 && sFitScale <= 0 && !CoverActive() &&
+        !PortUiMenuCanvas() && gPortAutoScaleF > 0)
+        return SDL_min(gPortAutoScaleF, MenuScale(outW, outH));
+    return MenuScale(outW, outH);
+}
+
+/* Test harness: KHCOM_SCALELOG=1 logs the screen pixels per GBA pixel of the world whenever they change. */
+static void ScaleLog(const char* kind, float scale) {
+    static float last;
+    const char* on;
+    PORT_ENV_ONCE(on, SDL_getenv, "KHCOM_SCALELOG");
+    if (!on || scale == last) return;
+    last = scale;
+    PortLog("scale: frame %u %s x%.3f", (unsigned)PortFrameCount(), kind, scale);
+}
+
 static void UpdateResolution(void) {
     int outW, outH, w, h;
     int sceneScale = 0, hudBase = 0;
@@ -3160,7 +3184,7 @@ static void Present(int paced) {
             gPortScreen.originX >= 0 && gPortScreen.originY >= 0 &&
             gPortScreen.originX + GBA_SCREEN_W <= gPortScreen.width &&
             gPortScreen.originY + GBA_SCREEN_H <= gPortScreen.height && !CoverActive() &&
-            PortSceneFramingNarrowScale(gPortSceneCameraAdjusted, outW, outH, MenuScale(outW, outH)) ==
+            NarrowScale(outW, outH) ==
                 640.0f / 240.0f && !AllmapScale();
     }
 #endif
@@ -3192,7 +3216,7 @@ static void Present(int paced) {
             gPortScreen.originX >= 0 && gPortScreen.originY >= 0 &&
             gPortScreen.originX + GBA_SCREEN_W <= gPortScreen.width &&
             gPortScreen.originY + GBA_SCREEN_H <= gPortScreen.height && !CoverActive() &&
-            PortSceneFramingNarrowScale(gPortSceneCameraAdjusted, outW, outH, MenuScale(outW, outH)) ==
+            NarrowScale(outW, outH) ==
                 640.0f / 240.0f && !PortPpuJiminyPaperMask()) {
             extern int PortUiScenePauseRect(int rect[4]);
             PortJiminyLayout layout;
@@ -3307,7 +3331,7 @@ static void Present(int paced) {
         float scale = CoverActive() ? SDL_max(outW / (float)GBA_SCREEN_W, outH / (float)GBA_SCREEN_H)
                       : sSideStyle == 10 ? SDL_min(outW / (float)GBA_SCREEN_W, outH / (float)GBA_SCREEN_H)
                                          : MenuScale(outW, outH);
-        scale = PortSceneFramingNarrowScale(gPortSceneCameraAdjusted, outW, outH, scale);
+        if (gPortSceneCameraAdjusted || !(CoverActive() || sSideStyle == 10)) scale = NarrowScale(outW, outH);
         if (AllmapScale() > 0 && !menuCanvas) scale = AllmapScale();
         if (borderOn) scale = SDL_min(scale, SDL_min(outW / (float)GBA_SCREEN_W, outH / (float)GBA_SCREEN_H));
         dst.w = GBA_SCREEN_W * scale;
@@ -3324,6 +3348,7 @@ static void Present(int paced) {
             journalShown = 1;
         }
         normal = dst;
+        ScaleLog("gba", dst.w / GBA_SCREEN_W);
         if (sSideStyle == 10 && sFitScale <= 0 && !menuCanvas) {
             /* movies: only the video, without its letterbox, as large as the
                window allows at the video's own proportions */
@@ -3656,6 +3681,7 @@ static void Present(int paced) {
         }
         SDL_UpdateTexture(sHd2dTex, NULL, pic, hw * 4);
         OutputRect(outW, outH, &dst);
+        ScaleLog("wide", dst.w / gPortScreen.width);
         SDL_RenderTexture(sRenderer, sHd2dTex, NULL, &dst);
         worldScale = dst.w / gPortScreen.width;
         worldX = dst.x;
@@ -3663,6 +3689,7 @@ static void Present(int paced) {
     } else {
         const uint64_t _base = SDL_GetPerformanceCounter();
         OutputRect(outW, outH, &dst);
+        ScaleLog("wide", dst.w / gPortScreen.width);
         bool drawn2x = false;
 #if defined(PORT_LINUX) && defined(__ARM_NEON)
         if (!menuCanvas && sFitScale <= 0 && PortFixedFullscreen() && gPortConfig.filter == PORT_FILTER_NEAREST &&
