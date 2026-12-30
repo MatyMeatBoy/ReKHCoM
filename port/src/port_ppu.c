@@ -3664,7 +3664,7 @@ static int SceneEmptyAt(int gx, int gy) {
     return layers && canvases;
 }
 
-/* The table, or the one of KHCOM_WALKS="event,x0,y0,x1,y1,dx,dy,length,speed;..." (to adjust it without compiling). */
+/* The table, or the one of KHCOM_WALKS="event,x,y,dx,dy,length,leaving;..." (to adjust it without compiling). */
 #define SCENE_WALKS 48
 static const PortSceneWalk* SceneWalks(int* count) {
     static PortSceneWalk own[SCENE_WALKS];
@@ -3673,10 +3673,10 @@ static const PortSceneWalk* SceneWalks(int* count) {
         const char* s = SDL_getenv("KHCOM_WALKS");
         n = 0;
         while (s && *s && n < SCENE_WALKS) {
-            int v[9];
-            if (sscanf(s, "%d,%d,%d,%d,%d,%d,%d,%d,%d", v, v + 1, v + 2, v + 3, v + 4, v + 5, v + 6, v + 7, v + 8) == 9)
+            int v[7];
+            if (sscanf(s, "%d,%d,%d,%d,%d,%d,%d", v, v + 1, v + 2, v + 3, v + 4, v + 5, v + 6) == 7)
                 own[n++] = (PortSceneWalk){ (short)v[0], (short)v[1], (short)v[2], (short)v[3], (short)v[4],
-                                            (short)v[5], (short)v[6], (short)v[7], (short)v[8] };
+                                            (short)v[5], (short)v[6] };
             s = strchr(s, ';');
             if (s) s++;
         }
@@ -3687,7 +3687,7 @@ static const PortSceneWalk* SceneWalks(int* count) {
 
 /* How far along the walk's direction the whole actor (every sprite of i's origin) is past the view. */
 static int WalkOutDistance(int i, int dx, int dy) {
-    int j, x0 = 9999, y0 = 9999, x1 = -9999, y1 = -9999, need = 9999;
+    int j, x0 = 9999, y0 = 9999, x1 = -9999, y1 = -9999, need = 1 << 24;
     for (j = 0; j < OamCount(); j++) {
         const uint16_t a0 = OamAttr(j, 0), a1 = OamAttr(j, 1);
         const int shape = a0 >> 14, size = a1 >> 14, dbl = ((a0 >> 8) & 3) == 3;
@@ -3719,60 +3719,63 @@ static int ActorShadowTiles(int i) {
    through it, along their own way, instead of standing there or being gone at once. Only what is drawn moves, and
    never while any part of the actor is in the GBA picture. */
 static void ApplySceneWalks(int camX, int camY) {
-    static struct { const void* palette; int seen, lastX, lastY, still; } state[SCENE_WALKS];
+    static struct { const void* palette; int seen; } state[SCENE_WALKS];
     static int lastScene = -2;
     static unsigned lastFrames;
     static uint8_t done[PORT_OAM_CAPACITY];
-    int i, j, k, count;
+    int i, j, k, count, here = 0;
     const PortSceneWalk* walks = SceneWalks(&count);
     if (lastScene != sActorSceneKey || sActorSceneFrames < lastFrames) memset(state, 0, sizeof(state));
     lastScene = sActorSceneKey;
     lastFrames = sActorSceneFrames;
+    for (k = 0; k < count; k++) here |= walks[k].event == SceneNumber(sActorSceneKey);
+    if (!here) return;
     memset(sActorPush, 0, sizeof(sActorPush));
     memset(done, 0, sizeof(done));
     for (k = 0; k < count; k++) {
         if (walks[k].event != SceneNumber(sActorSceneKey) || !state[k].palette) continue;
         for (i = 0; i < OamCount(); i++)
-            if (WorldActor(i) && sOamHd[i].palette == state[k].palette && ObjInPicture(i)) state[k].seen = 1, state[k].still = 0;
+            if (WorldActor(i) && sOamHd[i].palette == state[k].palette && ObjInPicture(i)) state[k].seen = 1;
     }
     for (i = 0; i < OamCount(); i++) {
-        int ax, ay, push = 0;
-        if (done[i] || !WorldActor(i) || ActorInPicture(i)) continue;
+        int body = -1, ax, ay;
+        if (done[i] || !WorldActor(i)) continue;
+        for (j = i; j < OamCount(); j++)
+            if (sOamTag[j].anchorValid && sOamTag[j].anchorX == sOamTag[i].anchorX && sOamTag[j].anchorY == sOamTag[i].anchorY) {
+                done[j] = 1;
+                if (body < 0 && !ActorShadowTiles(j)) body = j;
+            }
+        if (body < 0 || ActorInPicture(i)) continue;
         ax = camX + sOamTag[i].anchorX;
         ay = camY + sOamTag[i].anchorY;
         for (k = 0; k < count; k++) {
             const PortSceneWalk* v = &walks[k];
-            int body = -1;
-            if (v->event != SceneNumber(sActorSceneKey) || ax < v->x0 || ax >= v->x1 || ay < v->y0 || ay >= v->y1) continue;
-            for (j = i; j < OamCount(); j++)
-                if (sOamTag[j].anchorValid && sOamTag[j].anchorX == sOamTag[i].anchorX &&
-                    sOamTag[j].anchorY == sOamTag[i].anchorY && !ActorShadowTiles(j)) { body = j; break; }
-            if (body < 0 || (state[k].palette && state[k].palette != sOamHd[body].palette)) continue;
-            if (!state[k].palette) state[k].palette = sOamHd[body].palette, state[k].lastX = ax, state[k].lastY = ay;
-            {
-                const int out = WalkOutDistance(i, v->dx, v->dy);
-                if (!state[k].seen && v->length > 0) {
-                    /* before its cue: the last stretch of its way is as long as it takes to be out of sight at its start */
-                    const int dx = v->dx, dy = v->dy, len2 = dx * dx + dy * dy;
-                    const int along = ((state[k].lastX - ax) * dx + (state[k].lastY - ay) * dy) * 256 / (int)SDL_sqrtf((float)len2);
-                    const int left = SDL_clamp(v->length * 256 - along, 0, v->length * 256);
-                    push = (int)((int64_t)out * left / (v->length * 256));
-                    if (left == v->length * 256) push = out + 512;
-                } else if (state[k].seen && v->speed > 0) {
-                    /* once it stops past the picture it keeps going */
-                    if (state[k].lastX == ax && state[k].lastY == ay) state[k].still++;
-                    state[k].lastX = ax; state[k].lastY = ay;
-                    push = (int)((int64_t)state[k].still * v->speed * 16 / (int)SDL_sqrtf((float)(v->dx * v->dx + v->dy * v->dy)));
-                    if (push > out) push = out + 512;
+            const int len2 = v->dx * v->dx + v->dy * v->dy, len = (int)SDL_sqrtf(len2 * 65536.0f); /* 1/256 */
+            const int rx = v->x - ax, ry = v->y - ay;
+            /* the rest of the way to the place it waits or stops at, and how far off that way it is; in pixels */
+            const int rest = (rx * v->dx + ry * v->dy) * 256 / len, off = SDL_abs(rx * v->dy - ry * v->dx) * 256 / len;
+            int left, push, out;
+            if (v->event != SceneNumber(sActorSceneKey) || rest >= v->length || rest < -64 || off > 10 ||
+                (state[k].palette && state[k].palette != sOamHd[body].palette)) continue;
+            if (!v->leaving) {
+                if (!state[k].palette) {
+                    if (rest > 2 || rest < -2) continue; /* it is known by where it waits */
+                    state[k].palette = sOamHd[body].palette;
                 }
+                if (state[k].seen) continue;
             }
+            out = WalkOutDistance(i, v->dx, v->dy) + 512 * 256 / len;
+            left = 256 - SDL_max(rest, 0) * 256 / v->length;
+            push = (int)((int64_t)out * left * (left + 256) / (2 * 65536)); /* gently next to the picture */
+            if (FrameEnv("KHCOM_ACTORLOG"))
+                PortLog("actor walk %d: %d,%d rest %d out %d push %d view %d..%d %d..%d frame %u", k, ax, ay, rest, out, push,
+                        sLeft, sRight, sTop, sBottom, sActorSceneFrames);
             for (j = i; j < OamCount(); j++)
                 if (sOamTag[j].anchorValid && sOamTag[j].anchorX == sOamTag[i].anchorX && sOamTag[j].anchorY == sOamTag[i].anchorY) {
-                    done[j] = 1;
                     sActorPush[j][0] = (int16_t)(push * v->dx / 256);
                     sActorPush[j][1] = (int16_t)(push * v->dy / 256);
-                    sActorPushAny |= push != 0;
                 }
+            sActorPushAny = 1;
             break;
         }
     }
@@ -6343,7 +6346,6 @@ void PortPpuBeginFrame(void) {
         memset(gPortOverlay, 0, (size_t)gPortOverlayW * GBA_SCREEN_H * 4);
     for (b = 0; b < 4; b++) sWorldPadding[b] = WorldPadding(b, &sBgLatch[b]);
     FindTiledBackdrop(PortEventTiledBackdrop());
-    PrepareParkedActors();
     SceneCanvasTools();
     /* Texture identity includes every byte, rather than guessing from shared
      * arena registers/bands. This also handles EU's compressed map and every
@@ -6366,6 +6368,7 @@ void PortPpuBeginFrame(void) {
             sRight = gPortScreen.width - gPortScreen.originX;
         }
     }
+    PrepareParkedActors(); /* measures against this frame's view */
 }
 
 /* Draw the visible lines, running the per-line hardware events in between. */

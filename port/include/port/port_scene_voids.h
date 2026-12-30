@@ -26,13 +26,20 @@ static const PortSceneVoid kSceneVoids[] = {
     { 182, 152, 56, 176, 80 },
     { 184, 424, 78, 448, 102 }, /* a black coat, over the room */
 };
-/* Actors that wait or stop over a floor the wide view shows. (dx, dy): the way out, as a direction. length: pixels of
-   its own way, from where it waits, over which it comes in from the view's edge (0: only the way out). speed: 1/16 of
-   a pixel a frame it goes on with once it stops after its part (0: only the way in). Zone as above. */
-typedef struct PortSceneWalk { short event, x0, y0, x1, y1, dx, dy, length, speed; } PortSceneWalk;
+/* Actors that wait or stop over a floor the wide view shows: over the last length pixels of the way to (x, y), where
+   they wait (leaving 0) or stop (1), what is drawn runs ahead of them, so that at (x, y) they are past the view's
+   edge. (dx, dy): the way out, as a direction. In the pixels of the event's BG map, as above. */
+typedef struct PortSceneWalk { short event, x, y, dx, dy, length, leaving; } PortSceneWalk;
 static const PortSceneWalk kSceneWalks[] = {
-    { 101, 6, 96, 60, 130, -2, -1, 40, 0 },      /* Ariel comes swimming, */
-    { 101, 366, 110, 386, 130, 2, -1, 0, 80 },   /* and swims away */
-    { 103, 440, 250, 520, 300, 2, 1, 40, 0 },    /* Ursula comes; she leaves on her own feet */
+    { 101, 16, 106, -2, -1, 40, 0 },   /* Ariel comes swimming, */
+    { 101, 376, 120, 2, -1, 26, 1 },   /* and swims away */
+    { 103, 507, 291, 2, 1, 40, 0 },    /* Ursula comes; she leaves on her own feet */
+    { 124, 405, 338, 2, 1, 14, 0 },    /* Hades */
+    { 130, 503, 460, 2, 1, 80, 1 },    /* Sora, Donald and Goofy hide from Maleficent, */
+    { 130, 444, 456, 2, 1, 60, 1 },
+    { 130, 449, 412, 2, 1, 100, 1 },
+    { 130, 394, 344, 2, 1, 16, 0 },    /* and come back */
+    { 130, 371, 368, 2, 1, 16, 0 },
+    { 130, 410, 334, 2, 1, 16, 0 },
 };
 #endif

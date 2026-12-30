@@ -26,6 +26,9 @@
 #include "mode_premire.h"
 #include "sprite_palettes.h"
 #include "gba/io_reg.h"
+#ifdef PLATFORM_PC
+#include "port/port.h"
+#endif
 
 static TaskPool sModePremireTasks;
 #ifndef VERSION_EU
@@ -376,7 +379,20 @@ u8 UpdateHcEffectNameShuffle(HcEffectNameWork* work, void* task) {
     return 1;
 }
 
+#ifdef PLATFORM_PC
+static void HCEffectName_2_Body(HcEffectNameWork* work);
+
+/* The enemy card in effect and its count: over the deck of who plays it, so in that side's bottom corner. */
 void HCEffectName_2(HcEffectNameWork* work) {
+    PortHudBegin(work->side == CARD_SIDE_SORA ? -1 : 1, 1);
+    HCEffectName_2_Body(work);
+    PortHudEnd();
+}
+
+static void HCEffectName_2_Body(HcEffectNameWork* work) {
+#else
+void HCEffectName_2(HcEffectNameWork* work) {
+#endif
 #ifdef VERSION_EU
     s32 pri;
 
