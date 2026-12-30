@@ -633,7 +633,9 @@ typedef struct SpriteTag {
     int16_t clipX0, clipX1; /* x0==x1: no clip; coordinates include docking shift */
     int16_t anchorX, anchorY; /* exact emitted SpriteEntry origin, before part offsets */
     uint8_t anchorValid;
+    uint8_t docked; /* moved to an edge of the wide picture (a message window's portrait and cursor): not of the scene */
 } SpriteTag;
+_Static_assert(sizeof(SpriteTag) == 24, "SpriteTag: saved in the states");
 static SpriteTag sEntryTag[128];
 static SpriteTag sOamTag[PORT_OAM_CAPACITY];
 static int sSpriteClipX0, sSpriteClipX1;
@@ -883,6 +885,7 @@ void PortSpriteTag(int entry) {
         sEntryTag[entry].text = (uint16_t)gPortTextChar;
         sEntryTag[entry].style = (uint8_t)gPortTextStyle;
         sEntryTag[entry].screen = sScreenDepth > 0;
+        sEntryTag[entry].docked = gPortSpriteShiftX != 0;
         sEntryTag[entry].header = gPortHeaderDraw != 0;
         sEntryTag[entry].hdHudPart = (uint8_t)gPortHdHudPart;
         sEntryTag[entry].digit = (uint8_t)gPortHudDigit;
@@ -3604,7 +3607,7 @@ static int ActorInPicture(int i) {
 
 static int WorldActor(int i) {
     const SpriteTag* t = &sOamTag[i];
-    return t->anchorValid && !t->screen && !t->hud && !t->text;
+    return t->anchorValid && !t->screen && !t->hud && !t->text && !t->docked;
 }
 
 /* Nothing of the scene's layers at a point of the picture's surroundings: past the room its canvas draws. */
@@ -3631,8 +3634,11 @@ static int SceneEmptyAt(int gx, int gy) {
         if (entry < 0) continue;
         tile = VRAM8 + ((cnt >> 2) & 3) * 0x4000 + (entry & 1023) * 32;
         if ((cnt & 0x80) || tile + 32 > VRAM8 + 0x10000) return 0;
-        /* blank, or the plain black some maps (066) are filled with round the room */
-        if ((tile[0] & 15) && (PLTT16[(entry >> 12) * 16 + (tile[0] & 15)] & 0x7FFF)) return 0;
+        /* blank, or the plain black some maps (066) are filled with round the room, also while a flash lightens it */
+        if (tile[0] & 15) {
+            const int c = PLTT16[(entry >> 12) * 16 + (tile[0] & 15)] & 0x7FFF;
+            if ((c & 31) > 12 || c != (c & 31) * 0x421) return 0;
+        }
         for (i = 0; i < 32; i++)
             if (tile[i] != (tile[0] & 15) * 17) return 0;
     }
