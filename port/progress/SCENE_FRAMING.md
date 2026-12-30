@@ -1,6 +1,7 @@
 # Scene framing for 2.3
 
-Ajuste is the default, including configurations without `scene_framing`.
+Extendido (the gameplay view) is the default since 3.1.7, also on the fixed 480p handheld, which
+used to force Ajuste; settings from before version 12 saved as Ajuste move to it once.
 Only Auto-view engine scenes use its whole-pixel camera: 1080p gives x6,
 720p x4. The complete native240x160 picture remains visible. Dialogue and
 HUD retain the user's independent scale; tall-fit dialogue keeps its floating

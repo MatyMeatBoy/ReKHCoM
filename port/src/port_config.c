@@ -80,7 +80,7 @@ PortConfig gPortConfig = {
 
 #define CONFIG_VERSION PORT_ZOOM_CONFIG_VERSION
 
-int gPortSceneFraming;
+int gPortSceneFraming = 1;
 static int sConfigVersion;
 /* a settings file from before the graphics modes (no graphics_mode line): the player's own settings, which "GBA
    enhanced" keeps as they are when the first start asks for a mode */
@@ -469,7 +469,7 @@ void PortConfigLoad(void) {
         gPortConfig.battleZoom = 4;
         gPortConfig.filter = PORT_FILTER_NEAREST;
         gPortConfig.scaleMode = PORT_SCALE_INTEGER;
-        gPortSceneFraming = 0;
+        gPortSceneFraming = 1; /* scenes as wide as gameplay (user, 30/12) */
     }
     if (PortFixedFullscreen()) {
         gPortConfig.fullscreen = 1;
@@ -482,7 +482,7 @@ static void PortConfigLoadFile(void) {
     FILE* f = fopen(PortConfigPath("kh_com.ini"), "r");
     char line[256];
 
-    gPortSceneFraming = 0; /* older configurations use Ajuste without changing their zoom */
+    gPortSceneFraming = 1; /* Extendido: scenes keep the gameplay view */
     gPortConfig.discordPresence = 1; /* on unless the file says otherwise */
     gPortConfig.assetsSeen = -1;     /* an older kh_com.ini: what is there now counts as known */
     gPortConfig.netStats = 1;        /* the online alpha: the network line shows unless turned off */
@@ -561,6 +561,9 @@ static void PortConfigLoadFile(void) {
         gPortConfig.battleZoom++;
     if (gPortConfig.zoom == PORT_ZOOM_CLASSIC) gPortConfig.zoom = PORT_ZOOM_DEFAULT;
     gPortConfig.integerZoom = 0;
+    /* ...and once from Ajuste, the old default, to Extendido: every scene's surroundings are drawn now */
+    if (sConfigVersion < 12 && gPortSceneFraming == 0)
+        gPortSceneFraming = 1;
     if (sConfigVersion < 4 && gPortConfig.fullscreenWidth == 1920 && gPortConfig.fullscreenHeight == 1080) {
         gPortConfig.fullscreenWidth = 0;
         gPortConfig.fullscreenHeight = 0;

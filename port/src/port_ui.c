@@ -865,12 +865,12 @@ static const char* const sSceneFramingNote[3][LANG_COUNT] = {
         "近いがかくで表示し、特に高くひょうかされたしょうにん済みシーンは選択したズームを使います。会話とHUDのズームは変わりません。",
     },
     {
-        "Experimental: some scenery edges are still in development. Uses your chosen zoom in every scene.",
-        "Expérimental : certains bords du décor sont encore en développement. Toutes les scènes utilisent le zoom choisi.",
-        "Experimentell: Einige Randbereiche sind noch in Arbeit. Alle Szenen nutzen den gewählten Zoom.",
-        "Sperimentale: alcuni bordi dello scenario sono ancora in sviluppo. Tutte le scene usano lo zoom scelto.",
-        "Experimental: algunos márgenes del escenario siguen en desarrollo. Todas las escenas usan el zoom elegido.",
-        "実験的な表示です。背景のはしの一部はまだ制作中です。すべてのシーンで選択したズームを使います。",
+        "Every scene uses your chosen zoom, as in gameplay.",
+        "Toutes les scènes utilisent le zoom choisi, comme en jeu.",
+        "Alle Szenen nutzen den gewählten Zoom, wie im Spiel.",
+        "Tutte le scene usano lo zoom scelto, come durante il gioco.",
+        "Todas las escenas usan el zoom elegido, como al jugar.",
+        "すべてのシーンで、プレイ中と同じく選択したズームを使います。",
     },
     {
         "Close framing in every scene, including honors-approved ones. Dialogue and HUD keep their own zoom.",

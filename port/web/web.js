@@ -208,7 +208,7 @@ function writeGameLanguage(){
   const value=Math.max(0,gameLanguageIds.indexOf($('game-language').value));
   let ini='';try{ini=core.FS.readFile('/saves/kh_com.ini',{encoding:'utf8'});}catch{}
   if(/^game_language=.*$/m.test(ini))ini=ini.replace(/^game_language=.*$/m,'game_language='+value);
-  else ini=(ini||'config_version=11').replace(/\n?$/,'\n')+'game_language='+value+'\n';
+  else ini=(ini||'config_version=12').replace(/\n?$/,'\n')+'game_language='+value+'\n';
   core.FS.writeFile('/saves/kh_com.ini',ini);store?.request();
 }
 function syncGameLanguage(ini){

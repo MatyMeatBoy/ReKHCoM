@@ -466,7 +466,7 @@ static const Setting kSettings[] = {
     { "window_scale", 4 },   { "fullscreen_width", 0 }, { "fullscreen_height", 0 },
     { "master_volume", 100 }, { "music_volume", 100 }, { "sfx_volume", 100 },
     { "dodge_button", 1 },   { "stock_button", 1 }, { "pad_layout", 0 }, { "experimental_moogle_notice", 0 }, { "hd_text", 0 }, { "hd_font", 0 },
-    { "invert_card_scroll", 0 }, { "game_language", 0 }, { "experimental_battle_zoom", 0 }, { "scene_framing", 0 },
+    { "invert_card_scroll", 0 }, { "game_language", 0 }, { "experimental_battle_zoom", 0 }, { "scene_framing", 1 },
     { "card_hud_raise", 8 }, { "crt_output", 0 }, { "save_bank", 1 }, { "hd2d", 0 }, { "smooth_audio", 0 }, { "experimental_unstock", 0 },
     { "ps2_mode", 0 }, { "ps2_difficulty", 0 }, { "ps2_fast_text", 0 }, { "hd_hud", 0 }, { "aspect", 0 }, { "integer_zoom", 0 },
     { "kb_a", SDLK_X },         { "kb_a_2", SDLK_K },       { "pad_a", SDL_GAMEPAD_BUTTON_SOUTH },
@@ -560,6 +560,7 @@ static void LoadIni() {
         sIni["zoom"]++;
     if (sIni["zoom"] == PORT_ZOOM_CLASSIC) sIni["zoom"] = PORT_ZOOM_DEFAULT;
     sIni["integer_zoom"] = 0;
+    if (sIni["config_version"] < 12 && sIni["scene_framing"] == 0) sIni["scene_framing"] = 1; /* as the game does */
     sIni["config_version"] = PORT_ZOOM_CONFIG_VERSION;
     sIni["narrow_fit"] = 1; /* do not restore a legacy disk value */
     sIniOnDisk = sIni;
@@ -1880,10 +1881,10 @@ static bool ZoomRow(const char* label, const char* help, int& value, bool inheri
 /* A graphics mode's presets, as the game's PortApplyGraphicsMode (port_config.c): set here so that what the player
    changes afterwards in the launcher stays (the game applies a mode only when graphics_mode_applied differs). */
 static bool SceneFramingRow() {
-    const char* const choices[] = { T("Ajuste", "Adjusted"), T("Extendido (experimental)", "Extended (experimental)"), T("Plano original", "Original shot") };
+    const char* const choices[] = { T("Ajuste", "Adjusted"), T("Extendido", "Extended"), T("Plano original", "Original shot") };
     return CycleRow(T("Encuadre de escenas", "Scene framing"),
-                    T("Ajuste conserva el zoom elegido en escenas con honores. Plano original usa un encuadre cercano en todas. Extendido usa el zoom elegido en todas; algunos márgenes siguen en desarrollo.",
-                      "Adjusted preserves your zoom in honors-approved scenes. Original shot uses close framing in every scene. Extended uses your zoom everywhere; some scenery edges are still in development."),
+                    T("Ajuste conserva el zoom elegido en escenas con honores. Plano original usa un encuadre cercano en todas. Extendido usa el zoom elegido en todas, como al jugar.",
+                      "Adjusted preserves your zoom in honors-approved scenes. Original shot uses close framing in every scene. Extended uses your zoom everywhere, as in gameplay."),
                     Ini("scene_framing"), 3, choices);
 }
 

@@ -257,7 +257,7 @@ void PortConfigAutoView(int outW, int outH, int battle, int* w, int* h, int* sca
 float PortConfigMenuScaleF(int outW, int outH);
 
 /* Kept outside PortConfig to preserve the native64 guest ABI. */
-extern int gPortSceneFraming;        /*0 Ajuste (default),1 Extendido,2 Plano original; experimental */
+extern int gPortSceneFraming;        /*0 Ajuste,1 Extendido (default: as wide as gameplay),2 Plano original */
 extern int gPortSceneCameraAdjusted; /* presenter-derived, never persisted */
 int PortSceneFramingActive(void);
 int PortConfigZoomId(int level);

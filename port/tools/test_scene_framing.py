@@ -20,7 +20,7 @@ int PortUndubAvailable(void){return 0;}
 void PortSetQolButtons(int on){(void)on;}
 int main(void){
     int sizes[][2]={{240,160},{640,360},{1280,720},{1280,800},{1920,1080},{2560,1440},{3840,2160},{3440,1440},{5120,1440},{1024,768},{600,1000}};
-    CHECK(gPortSceneFraming==PORT_SCENE_ADJUST);
+    CHECK(gPortSceneFraming==PORT_SCENE_EXTENDED);
     CHECK(PortSceneFramingScale(1920,1080)==6);CHECK(PortSceneFramingScale(1280,720)==4);
     CHECK(PortSceneFramingNarrowScale(1,1920,1080,6.75f)==6.0f);
     CHECK(PortSceneFramingNarrowScale(0,1920,1080,6.75f)==6.75f);
@@ -45,10 +45,14 @@ int main(void){
         CHECK(gPortSceneFraming==mode&&gPortConfig.zoom==8&&gPortConfig.hudSize==1);
     }
     FILE* f=fopen("kh_com.ini","w");CHECK(f);fprintf(f,"config_version=11\nzoom=8\nnarrow_fit=0\n");fclose(f);
-    PortConfigLoad();CHECK(gPortSceneFraming==PORT_SCENE_ADJUST&&gPortConfig.zoom==8&&gPortConfig.narrowFit==1);
+    PortConfigLoad();CHECK(gPortSceneFraming==PORT_SCENE_EXTENDED&&gPortConfig.zoom==8&&gPortConfig.narrowFit==1);
     f=fopen("kh_com.ini","w");CHECK(f);fprintf(f,"config_version=11\nscene_framing=999\n");fclose(f);
     PortConfigLoad();CHECK(gPortSceneFraming==2);
-    f=fopen("kh_com.ini","w");CHECK(f);fprintf(f,"config_version=11\nscene_framing=-3\n");fclose(f);
+    f=fopen("kh_com.ini","w");CHECK(f);fprintf(f,"config_version=12\nscene_framing=-3\n");fclose(f);
+    PortConfigLoad();CHECK(gPortSceneFraming==PORT_SCENE_ADJUST);
+    f=fopen("kh_com.ini","w");CHECK(f);fprintf(f,"config_version=11\nscene_framing=0\n");fclose(f);
+    PortConfigLoad();CHECK(gPortSceneFraming==PORT_SCENE_EXTENDED);
+    f=fopen("kh_com.ini","w");CHECK(f);fprintf(f,"config_version=12\nscene_framing=0\n");fclose(f);
     PortConfigLoad();CHECK(gPortSceneFraming==PORT_SCENE_ADJUST);
     puts("PASS: scene integer policy, strict honors, default/legacy/persistence and unchanged zoom/HUD");
     return 0;
