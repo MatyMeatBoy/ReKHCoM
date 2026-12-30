@@ -3569,7 +3569,9 @@ static int Preliminar130Shadow(int i) {
     return 0;
 }
 
-static uint8_t sActorParked[PORT_OAM_CAPACITY]; /* PrepareParkedActors: this frame's sprites that wait out of sight */
+#define ACTOR_PARKED 16
+/* PrepareParkedActors: this frame's sprites that wait out of sight (ACTOR_PARKED), or dissolving (1..15 of 16) */
+static uint8_t sActorParked[PORT_OAM_CAPACITY];
 static int sActorParkedAny;
 
 /* The scene map's pixel at the picture's corner. */
@@ -3670,13 +3672,18 @@ static void PrepareParkedActors(void) {
         ax = x + sOamTag[i].anchorX;
         ay = y + sOamTag[i].anchorY;
         if (SceneEmptyAt(sOamTag[i].anchorX, sOamTag[i].anchorY)) {
-            if (!ActorInPicture(i)) sActorParked[i] = 1, sActorParkedAny = 1;
+            if (!ActorInPicture(i)) sActorParked[i] = ACTOR_PARKED, sActorParkedAny = 1;
             continue;
         }
         for (k = 0; k < (int)(sizeof(kSceneVoids) / sizeof(kSceneVoids[0])); k++) {
             const PortSceneVoid* v = &kSceneVoids[k];
             if (v->event != SceneNumber(sActorSceneKey) || ax < v->x0 || ax >= v->x1 || ay < v->y0 || ay >= v->y1) continue;
-            if (!ActorInPicture(i)) sActorParked[i] = 1, sActorParkedAny = 1;
+            if (!ActorInPicture(i)) {
+                const int dx = PPU_MIN(ax - v->x0, v->x1 - 1 - ax), dy = PPU_MIN(ay - v->y0, v->y1 - 1 - ay);
+                const int in = PPU_MIN(dx, dy) + 1;
+                sActorParked[i] = (uint8_t)(in >= v->fade ? ACTOR_PARKED : in * ACTOR_PARKED / v->fade);
+                sActorParkedAny |= sActorParked[i] != 0;
+            }
             break;
         }
     }
@@ -3888,7 +3895,8 @@ static void DrawObjs(int gy, uint16_t dispcnt) {
            object's vertical span. The normal path can reject those rows now. */
         if (!sceneActorFrame && (line < 0 || line >= bh))
             continue;
-        if (sActorParkedAny && sActorParked[i])
+        const int dissolve = sActorParkedAny ? sActorParked[i] : 0;
+        if (dissolve == ACTOR_PARKED)
             continue;
         int bandOnly = sMainHdPart[i] && !PortHdSpriteKeepsCartridge(sOamHd[i].id);
         int blendTarget = sWorldBlendActive && bandOnly && SpriteOnScreen(sOamTag[i].screen) == sWorldBlendScreen &&
@@ -3984,7 +3992,7 @@ static void DrawObjs(int gy, uint16_t dispcnt) {
             ObjAffineClip(pa, pa * cx0 + pb * cy, -(ow / 2) * 256, (ow - ow / 2) * 256, &sxFirst, &sxEnd);
             ObjAffineClip(pc, pc * cx0 + pd * cy, -(oh / 2) * 256, (oh - oh / 2) * 256, &sxFirst, &sxEnd);
         }
-        if (sObjRowRuns && !affine && !bpp8 && !(objMosaic && mosH > 1) && mode != 2 && !sMainHdPart[i] &&
+        if (sObjRowRuns && !dissolve && !affine && !bpp8 && !(objMosaic && mosH > 1) && mode != 2 && !sMainHdPart[i] &&
             !sOamTag[i].header && !sWorldBlendActive && !(HdTextGlyph(i) && sOamTag[i].style == 2) &&
             !(gPortScreen.wide && sActorSceneKey == EVENT_081_MONSTORO_E3)) {
             const int row = (a1 & 0x2000) ? oh - 1 - line : line;
@@ -4029,6 +4037,10 @@ static void DrawObjs(int gy, uint16_t dispcnt) {
                 ty = (a1 & 0x2000) ? oh - 1 - line : line;
             }
 
+            if (dissolve) {
+                static const uint8_t kOrder[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
+                if (kOrder[(ty & 3) * 4 + (tx & 3)] < dissolve) continue;
+            }
             if (bpp8) {
                 if (mapping1d)
                     tile = tileBase + ((ty >> 3) * (ow >> 3) + (tx >> 3)) * 2;

@@ -2,8 +2,9 @@
 #define PORT_SCENE_VOIDS_H
 /* Where a scene parks its actors until their cue: places the cartridge's picture never shows, over sky or nothing.
    A whole actor beyond the picture with its feet in one of these is not drawn (it would float there in a wide view).
+   fade: over a floor, not a void, the actor dissolves over so many pixels from the zone's nearest edge (0: at once).
    x0..y1: half open, in the pixels of the event's BG map (the first of BG3 / BG2 that is on). */
-typedef struct PortSceneVoid { short event, x0, y0, x1, y1; } PortSceneVoid;
+typedef struct PortSceneVoid { short event, x0, y0, x1, y1, fade; } PortSceneVoid;
 static const PortSceneVoid kSceneVoids[] = {
     { 38, -8, -8, 16, 16 },     /* a shadow whose foot showed at the top */
     { 44, -8, -8, 16, 16 },     /* Jiminy, in the sky */
