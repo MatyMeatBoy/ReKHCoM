@@ -6503,10 +6503,13 @@ static void msgwin_2(MsgWinWork* work) {
 #ifdef PLATFORM_PC
     /* Without a portrait the window is a centred box: nothing to dock. */
     int screen = PortSceneFramingActive();
-    PortScreenBg(work->bg, screen);
+    /* A scene effect (ev_bg_effect.c) borrows this layer while no window is open: it stays where the scene has it, not
+       at the last speaker's edge. */
+    int effect = work->bg == 0 && gEventState->bgEffectActive;
+    PortScreenBg(work->bg, screen && !effect);
     if (screen) PortScreenBegin();
     gPortSpriteShiftX = entry->portraitId != PORTRAIT_NONE ? MsgwinDockShift() : 0;
-    PortDockBg(work->bg, gPortSpriteShiftX);
+    PortDockBg(work->bg, effect ? 0 : gPortSpriteShiftX);
 #endif
     if (entry->portraitId != PORTRAIT_NONE) {
         DrawMsgGlyphs(work->shownChars);
