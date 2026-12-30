@@ -3581,6 +3581,9 @@ static int Preliminar130Shadow(int i) {
 /* PrepareParkedActors: this frame's sprites that wait out of sight (ACTOR_PARKED), or dissolving (1..15 of 16) */
 static uint8_t sActorParked[PORT_OAM_CAPACITY];
 static int sActorParkedAny;
+/* ApplySceneWalks: how far each sprite is drawn from its place, past the picture (port_scene_voids.h, kSceneWalks) */
+static int16_t sActorPush[PORT_OAM_CAPACITY][2];
+static int sActorPushAny;
 
 /* The scene map's pixel at the picture's corner. */
 static int SceneCamera(int* x, int* y) {
@@ -3661,17 +3664,134 @@ static int SceneEmptyAt(int gx, int gy) {
     return layers && canvases;
 }
 
+/* The table, or the one of KHCOM_WALKS="event,x0,y0,x1,y1,dx,dy,length,speed;..." (to adjust it without compiling). */
+#define SCENE_WALKS 48
+static const PortSceneWalk* SceneWalks(int* count) {
+    static PortSceneWalk own[SCENE_WALKS];
+    static int n = -1;
+    if (n < 0) {
+        const char* s = SDL_getenv("KHCOM_WALKS");
+        n = 0;
+        while (s && *s && n < SCENE_WALKS) {
+            int v[9];
+            if (sscanf(s, "%d,%d,%d,%d,%d,%d,%d,%d,%d", v, v + 1, v + 2, v + 3, v + 4, v + 5, v + 6, v + 7, v + 8) == 9)
+                own[n++] = (PortSceneWalk){ (short)v[0], (short)v[1], (short)v[2], (short)v[3], (short)v[4],
+                                            (short)v[5], (short)v[6], (short)v[7], (short)v[8] };
+            s = strchr(s, ';');
+            if (s) s++;
+        }
+    }
+    *count = n ? n : (int)(sizeof(kSceneWalks) / sizeof(kSceneWalks[0]));
+    return n ? own : kSceneWalks;
+}
+
+/* How far along the walk's direction the whole actor (every sprite of i's origin) is past the view. */
+static int WalkOutDistance(int i, int dx, int dy) {
+    int j, x0 = 9999, y0 = 9999, x1 = -9999, y1 = -9999, need = 9999;
+    for (j = 0; j < OamCount(); j++) {
+        const uint16_t a0 = OamAttr(j, 0), a1 = OamAttr(j, 1);
+        const int shape = a0 >> 14, size = a1 >> 14, dbl = ((a0 >> 8) & 3) == 3;
+        int x = a1 & 0x1FF, y = a0 & 0xFF;
+        if (!sOamTag[j].anchorValid || sOamTag[j].anchorX != sOamTag[i].anchorX || sOamTag[j].anchorY != sOamTag[i].anchorY ||
+            shape == 3 || ((a0 >> 8) & 3) == 2) continue;
+        if ((sOamExt[j].x & 0x1FF) == x && (sOamExt[j].y & 0xFF) == y) x = sOamExt[j].x, y = sOamExt[j].y;
+        else {
+            if (y >= sBottom) y -= 256;
+            if (x >= sRight) x -= 512;
+        }
+        x0 = PPU_MIN(x0, x); y0 = PPU_MIN(y0, y);
+        x1 = SDL_max(x1, x + (sObjSize[shape][size][0] << dbl)); y1 = SDL_max(y1, y + (sObjSize[shape][size][1] << dbl));
+    }
+    /* the first edge it passes; in 1/256 of the direction's own length */
+    if (dx < 0) need = PPU_MIN(need, (x1 - sLeft) * 256 / -dx);
+    if (dx > 0) need = PPU_MIN(need, (sRight - x0) * 256 / dx);
+    if (dy < 0) need = PPU_MIN(need, (y1 - sTop) * 256 / -dy);
+    if (dy > 0) need = PPU_MIN(need, (sBottom - y0) * 256 / dy);
+    return SDL_max(need, 0);
+}
+
+static int ActorShadowTiles(int i) {
+    const void* t = sOamHd[i].tiles;
+    return t == gBtlShadowTiles || t == gBtlShadowSmallTiles || t == gBtlShadowLargeTiles;
+}
+
+/* Actors whose place outside the GBA picture is inside the wide one: they come from past the view's edge and leave
+   through it, along their own way, instead of standing there or being gone at once. Only what is drawn moves, and
+   never while any part of the actor is in the GBA picture. */
+static void ApplySceneWalks(int camX, int camY) {
+    static struct { const void* palette; int seen, lastX, lastY, still; } state[SCENE_WALKS];
+    static int lastScene = -2;
+    static unsigned lastFrames;
+    static uint8_t done[PORT_OAM_CAPACITY];
+    int i, j, k, count;
+    const PortSceneWalk* walks = SceneWalks(&count);
+    if (lastScene != sActorSceneKey || sActorSceneFrames < lastFrames) memset(state, 0, sizeof(state));
+    lastScene = sActorSceneKey;
+    lastFrames = sActorSceneFrames;
+    memset(sActorPush, 0, sizeof(sActorPush));
+    memset(done, 0, sizeof(done));
+    for (k = 0; k < count; k++) {
+        if (walks[k].event != SceneNumber(sActorSceneKey) || !state[k].palette) continue;
+        for (i = 0; i < OamCount(); i++)
+            if (WorldActor(i) && sOamHd[i].palette == state[k].palette && ObjInPicture(i)) state[k].seen = 1, state[k].still = 0;
+    }
+    for (i = 0; i < OamCount(); i++) {
+        int ax, ay, push = 0;
+        if (done[i] || !WorldActor(i) || ActorInPicture(i)) continue;
+        ax = camX + sOamTag[i].anchorX;
+        ay = camY + sOamTag[i].anchorY;
+        for (k = 0; k < count; k++) {
+            const PortSceneWalk* v = &walks[k];
+            int body = -1;
+            if (v->event != SceneNumber(sActorSceneKey) || ax < v->x0 || ax >= v->x1 || ay < v->y0 || ay >= v->y1) continue;
+            for (j = i; j < OamCount(); j++)
+                if (sOamTag[j].anchorValid && sOamTag[j].anchorX == sOamTag[i].anchorX &&
+                    sOamTag[j].anchorY == sOamTag[i].anchorY && !ActorShadowTiles(j)) { body = j; break; }
+            if (body < 0 || (state[k].palette && state[k].palette != sOamHd[body].palette)) continue;
+            if (!state[k].palette) state[k].palette = sOamHd[body].palette, state[k].lastX = ax, state[k].lastY = ay;
+            {
+                const int out = WalkOutDistance(i, v->dx, v->dy);
+                if (!state[k].seen && v->length > 0) {
+                    /* before its cue: the last stretch of its way is as long as it takes to be out of sight at its start */
+                    const int dx = v->dx, dy = v->dy, len2 = dx * dx + dy * dy;
+                    const int along = ((state[k].lastX - ax) * dx + (state[k].lastY - ay) * dy) * 256 / (int)SDL_sqrtf((float)len2);
+                    const int left = SDL_clamp(v->length * 256 - along, 0, v->length * 256);
+                    push = (int)((int64_t)out * left / (v->length * 256));
+                    if (left == v->length * 256) push = out + 512;
+                } else if (state[k].seen && v->speed > 0) {
+                    /* once it stops past the picture it keeps going */
+                    if (state[k].lastX == ax && state[k].lastY == ay) state[k].still++;
+                    state[k].lastX = ax; state[k].lastY = ay;
+                    push = (int)((int64_t)state[k].still * v->speed * 16 / (int)SDL_sqrtf((float)(v->dx * v->dx + v->dy * v->dy)));
+                    if (push > out) push = out + 512;
+                }
+            }
+            for (j = i; j < OamCount(); j++)
+                if (sOamTag[j].anchorValid && sOamTag[j].anchorX == sOamTag[i].anchorX && sOamTag[j].anchorY == sOamTag[i].anchorY) {
+                    done[j] = 1;
+                    sActorPush[j][0] = (int16_t)(push * v->dx / 256);
+                    sActorPush[j][1] = (int16_t)(push * v->dy / 256);
+                    sActorPushAny |= push != 0;
+                }
+            break;
+        }
+    }
+}
+
 static void PrepareParkedActors(void) {
     int i, k, x, y, here = 0;
     sActorParkedAny = 0;
+    sActorPushAny = 0;
     if (!gPortScreen.wide || sEnvActorFrameOff || sActorSceneKey < 0) return;
     for (k = 0; k < (int)(sizeof(kSceneVoids) / sizeof(kSceneVoids[0])); k++) here |= kSceneVoids[k].event == SceneNumber(sActorSceneKey);
     for (k = 1; k < 4; k++) here |= sCanvas[k] != NULL;
     if (FrameEnv("KHCOM_ACTORLOG") && SceneCamera(&x, &y)) /* to fill port_scene_voids.h: who stands wholly outside, and where */
         for (i = 0; i < OamCount(); i++)
             if (WorldActor(i) && !ActorInPicture(i))
-                PortLog("actor %d: %d,%d camera %d,%d", SceneNumber(sActorSceneKey), x + sOamTag[i].anchorX,
-                        y + sOamTag[i].anchorY, x, y);
+                PortLog("actor %d: %d,%d camera %d,%d frame %u palette %04x%s", SceneNumber(sActorSceneKey),
+                        x + sOamTag[i].anchorX, y + sOamTag[i].anchorY, x, y, sActorSceneFrames,
+                        (unsigned)((uintptr_t)sOamHd[i].palette & 0xFFFF), ActorShadowTiles(i) ? " shadow" : "");
+    if (SceneCamera(&x, &y)) ApplySceneWalks(x, y);
     if (!here || !SceneCamera(&x, &y)) return;
     memset(sActorParked, 0, sizeof(sActorParked));
     for (i = 0; i < OamCount(); i++) {
@@ -3895,6 +4015,10 @@ static void DrawObjs(int gy, uint16_t dispcnt) {
                 oy -= 256;
             if (ox >= objRight)
                 ox -= 512;
+        }
+        if (sActorPushAny) {
+            ox += sActorPush[i][0];
+            oy += sActorPush[i][1];
         }
         if (ox >= objRight || ox + bw <= objLeft)
             continue;

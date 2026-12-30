@@ -14,21 +14,25 @@ static const PortSceneVoid kSceneVoids[] = {
     { 93, 384, 256, 412, 276 }, /* Finkelstein, on the lamp */
     { 94, 400, 232, 424, 252 }, /* the White Rabbit */
     { 97, -8, -8, 16, 16 },     /* Jiminy and the cat */
-    { 101, -40, 60, 44, 124, 12 },   /* Ariel waits in the water, */
-    { 101, 352, 96, 420, 140, 12 },  /* and stops there once gone */
-    { 103, 494, 280, 720, 420, 10 }, /* Ursula, before she comes and as she leaves */
     { 104, -8, -8, 16, 16 },    /* Flounder: gone later without leaving */
     { 115, -8, -8, 16, 16 },    /* Jiminy and a shadow without him */
     { 117, -24, -48, 0, -24 },  /* Peter hanging in the air */
     { 117, -20, 52, -4, 68 },   /* and his shadow */
     { 119, 24, 80, 48, 104 },   /* Tinker Bell */
     { 119, 24, 184, 48, 208 },
-    { 130, 470, 436, 560, 560, 12 }, /* Goofy, hidden from Maleficent, */
-    { 130, 436, 398, 470, 436, 8 },  /* and Sora */
     { 168, -60, 140, 32, 206 }, /* Riku's replica, once out through the wall */
     { 173, 336, 40, 360, 64 },  /* Ansem: then he is inside at once */
     { 182, 104, 144, 128, 168 }, /* the two Rikus */
     { 182, 152, 56, 176, 80 },
     { 184, 424, 78, 448, 102 }, /* a black coat, over the room */
+};
+/* Actors that wait or stop over a floor the wide view shows. (dx, dy): the way out, as a direction. length: pixels of
+   its own way, from where it waits, over which it comes in from the view's edge (0: only the way out). speed: 1/16 of
+   a pixel a frame it goes on with once it stops after its part (0: only the way in). Zone as above. */
+typedef struct PortSceneWalk { short event, x0, y0, x1, y1, dx, dy, length, speed; } PortSceneWalk;
+static const PortSceneWalk kSceneWalks[] = {
+    { 101, 6, 96, 60, 130, -2, -1, 40, 0 },      /* Ariel comes swimming, */
+    { 101, 366, 110, 386, 130, 2, -1, 0, 80 },   /* and swims away */
+    { 103, 440, 250, 520, 300, 2, 1, 40, 0 },    /* Ursula comes; she leaves on her own feet */
 };
 #endif
