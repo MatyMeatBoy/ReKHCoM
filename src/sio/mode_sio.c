@@ -843,6 +843,11 @@ void mode_sio_btl_option_0(s32 arg) {
     SetBgPriority(2, 2);
     SetBgOverflow(2, TRUE);
     SetBgSize(2, BGCNT_AFF512x512);
+#ifdef PLATFORM_PC
+    /* the panel is a menu over the arena: on the screen layer, its bars carried on to the window's edges */
+    PortBgSplitBands(0, 1);
+    PortBgSplitBands(1, 1);
+#endif
     RequestDma3Copy(gSioBtlBgTiles, GetBgCharBase(0), sizeof(gSioBtlBgTiles));
 #ifdef VERSION_EU
     InitTextSlots(sSioBtlOptionWork->textSlots, 40);
@@ -1062,6 +1067,9 @@ void SioBtlOptionFadeIn() {
 }
 
 void mode_sio_btl_option_1() {
+#ifdef PLATFORM_PC
+    PortScreenBegin(); /* menu: drawn on the screen layer, at the window's height */
+#endif
     switch (sSioBtlOptionWork->state) {
     case SIO_BTL_OPTION_STATE_LOAD_BG:
         SioBtlOptionLoadBg();
@@ -1127,6 +1135,9 @@ void mode_sio_btl_option_1() {
         SioBtlOptionDraw();
         break;
     }
+#ifdef PLATFORM_PC
+    PortScreenEnd();
+#endif
 }
 
 void SioBtlOptionDraw() {
@@ -1891,6 +1902,10 @@ void SioBtlOptionStartBattle() {
 }
 
 void mode_sio_btl_option_2() {
+#ifdef PLATFORM_PC
+    PortBgSplitBands(0, 0);
+    PortBgSplitBands(1, 0);
+#endif
     ReleaseObjTiles(sSioBtlOptionWork->playerTilesPalettes[0]);
     ReleaseObjPalette(sSioBtlOptionWork->playerTilesPalettes[2]);
     ReleaseObjTiles(sSioBtlOptionWork->playerTilesPalettes[1]);

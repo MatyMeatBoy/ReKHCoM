@@ -5,18 +5,16 @@
 #include <stdarg.h>
 #include <time.h>
 #undef TRANSPARENT
-/* The renderer is built here without SDL: back its few SDL calls with the host.
+/* The renderer is linked here without SDL: back its few SDL calls with the host.
  * A fixture with its own versions defines PPU_FIXTURE_OWN_STUBS. */
-#ifndef PPU_FIXTURE_OWN_STUBS
 #include <stdlib.h>
 #include <stdint.h>
-static const char* SDL_getenv(const char* name) { return getenv(name); }
-static uint64_t SDL_GetPerformanceCounter(void) { return 0; }
-static uint64_t SDL_GetPerformanceFrequency(void) { return 1; }
-#define SDL_atoi atoi
-#define SDL_min(a, b) ((a) < (b) ? (a) : (b))
-#define SDL_max(a, b) ((a) > (b) ? (a) : (b))
-#define SDL_clamp(x, lo, hi) SDL_min(SDL_max((x), (lo)), (hi))
+#include <SDL3/SDL.h>
+#ifndef PPU_FIXTURE_OWN_STUBS
+const char* SDL_getenv(const char* name) { return getenv(name); }
+Uint64 SDL_GetPerformanceCounter(void) { return 0; }
+Uint64 SDL_GetPerformanceFrequency(void) { return 1; }
+int SDL_atoi(const char* text) { return atoi(text); }
 #endif
 #ifndef PPU_SOURCE
 #define PPU_SOURCE "../src/port_ppu.c"
@@ -72,6 +70,13 @@ int PortGuardArmorBackdropPixel(int x, int y, uint16_t* color){return 0;}
 int PortTrickmasterBackdropMatches(const void* const* maps){return 0;}
 int PortTrickmasterBackdropPixel(int x, int y, int cx, int cy, uint16_t* color){return 0;}
 int PortMaleficentLayer(const void* const* maps){return 0;}
+/* no scene canvas, no event and no menu or ending picture in memory */
+const PortCanvasView* PortSceneCanvasFind(int slot, uint32_t hash, int bg, int event){return NULL;}
+int PortEventFrame(void){return 0;}
+const unsigned char gMapMenuDigitTiles[320]={0},gMapMenuStatusTiles[32]={0},gMapMenuStatusFrenchTiles[32]={0},
+    gMapMenuStatusGermanTiles[32]={0},gMapMenuStatusItalianTiles[32]={0},gMapMenuStatusSpanishTiles[32]={0};
+const unsigned char gStaffRollSoraImage1Tiles[0x1000]={1},gStaffRollSoraImage2Tiles[0x1000]={1},gStaffRollSoraEndTiles[0x1000]={1},
+    gStaffRollRikuImage1Tiles[0x1000]={1},gStaffRollRikuImage2Tiles[0x1000]={1},gStaffRollRikuImage3Tiles[0x1000]={1};
 int PortMaleficentDragonLayer(const void* const* maps){return 0;}
 int PortMaleficentHallPixel(int x, int y, int cx, int cy, uint16_t* color){return 0;}
 int PortMaleficentDragonVisible(int x, int y, int cx, int cy){return 0;}

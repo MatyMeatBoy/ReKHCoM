@@ -56,6 +56,7 @@ static MapCell* sMapFixCells;
 #include <stdlib.h>
 #include "engine.h"
 
+static u32 sMapRoomSerial; /* one more for each room built: cells, columns and rows can all repeat */
 static int sMapTopClose = -1; /* approved, improvable (18/10): KHCOM_TOPCLOSE=0 turns it off */
 
 /* a cell showing only wall: BG2 art with nothing of BG1 (void, edges) over it */
@@ -85,15 +86,12 @@ static int MapIsVoidTile(int e) {
    first stretch of MAP_EDGE_STRIP tiles of it (*sx, *sy: its top-left tile). */
 #define MAP_EDGE_STRIP 24
 static int MapFindEdgeStrip(int* sx, int* sy) {
-    static const MapCell* sCells;
-    static u16 sRoomCols, sRoomRows;
+    static u32 sSerial = ~0u;
     static int sFound, sX, sY;
     int tx, ty, i, j, W, H;
 
-    if (sCells != sMapCells || sRoomCols != sMapCols || sRoomRows != sMapRows) {
-        sCells = sMapCells;
-        sRoomCols = sMapCols;
-        sRoomRows = sMapRows;
+    if (sSerial != sMapRoomSerial) {
+        sSerial = sMapRoomSerial;
         sFound = 0;
         W = sMapCols * 4;
         H = sMapRows * 2;
@@ -157,8 +155,7 @@ static int MapTopEdgeTile(int bg, int x, int y) {
    are made of rarer tiles). Cached per room. */
 /* BG3 entry of the plain wall for tile column tx: the one its top rows use most. */
 static int MapPlainBaseTile(int tx) {
-    static const MapCell* sCells;
-    static u16 sRoomCols, sRoomRows;
+    static u32 sSerial = ~0u;
     static u16 sTile[512];
     static u8 sDone[512];
     int ty, i, n, best = 0, bestCount = 0;
@@ -166,10 +163,8 @@ static int MapPlainBaseTile(int tx) {
 
     if (tx < 0 || tx >= 512)
         return 0;
-    if (sCells != sMapCells || sRoomCols != sMapCols || sRoomRows != sMapRows) {
-        sCells = sMapCells;
-        sRoomCols = sMapCols;
-        sRoomRows = sMapRows;
+    if (sSerial != sMapRoomSerial) {
+        sSerial = sMapRoomSerial;
         memset(sDone, 0, sizeof(sDone));
     }
     if (!sDone[tx]) {
@@ -194,6 +189,90 @@ static int MapPlainBaseTile(int tx) {
     return sTile[tx];
 }
 
+/* Foot of a wall open to the sky (nothing above it but the room's rim). */
+static int MapIsOuterWallBase(int x, int y) {
+    MapCell* cell = MapGetCell(x, y);
+    return cell != NULL && cell->upperZ == MAP_Z_TOP &&
+        (cell->type == MAP_CELL_TYPE_LEFT_WALL_BASE || cell->type == MAP_CELL_TYPE_RIGHT_WALL_BASE ||
+         cell->type == MAP_CELL_TYPE_BACK_WALL_BASE);
+}
+
+/* An outer wall is always 7 cells tall (MapAssignWallTopPieces puts its rim 7
+   cells over its foot). Where the foot is on the room's rows 0-6 that rim falls
+   above the room, which the cartridge never shows. Row of the foot, or -1. */
+static int MapRimFoot(int x) {
+    int y;
+    for (y = 0; y < 7; y++)
+        if (MapIsOuterWallBase(x, y))
+            return y;
+    return -1;
+}
+
+/* BG1 piece of cell (x, y < 0): the rim MapAssignWallTopPieces and the border
+   pieces would have set there. 0 is clear wall, 1 the void. Rows 0 and below
+   stay as the room built them. */
+static int MapRimPiece(int x, int y, int foot) {
+    MapCell* cell;
+    int piece = 0;
+
+    if (y < foot - 7)
+        return 1;
+    if (y <= foot - 6) {
+        int second = y == foot - 6;
+        cell = MapGetCell(x, foot);
+        switch (cell->type) {
+        case MAP_CELL_TYPE_LEFT_WALL_BASE:
+            piece = !MapCellIsUnbounded(x + 1, foot - 1) ? 18 : !MapCellIsUnbounded(x - 1, foot) ? 26 : 6;
+            piece += second;
+            break;
+        case MAP_CELL_TYPE_RIGHT_WALL_BASE:
+            piece = !MapCellIsUnbounded(x - 1, foot - 1) ? 20 : !MapCellIsUnbounded(x + 1, foot) ? 28 : 8;
+            piece += second;
+            break;
+        default:
+            if (!MapCellIsUnbounded(x + 1, foot))
+                piece = second ? 34 : 2;
+            else if (!MapCellIsUnbounded(x - 1, foot))
+                piece = second ? 35 : 3;
+            else
+                piece = second ? 4 : 1;
+            break;
+        }
+    }
+    if (x == 0)
+        return piece == 6 ? 14 : piece == 0 || piece == 7 || piece == 18 || piece == 19 ? 2 : piece;
+    if (x == sMapCols - 1)
+        return piece == 8 ? 15 : piece == 0 || piece == 9 || piece == 20 || piece == 21 ? 3 : piece;
+    return piece;
+}
+
+/* Entry of tile (mx, my) of the cell (x, y < 0) over a wall whose foot is on
+   row foot: the wall's own plain piece up to its rim. */
+static int MapAboveRoomTile(int bg, int x, int y, int mx, int my, int foot) {
+    const u8* def;
+    MapCell* cell;
+    int piece = MapRimPiece(x, y, foot);
+
+    if (bg == 1) {
+        if (piece == 0)
+            return 0;
+        def = gMapCellBg1Pieces[piece];
+        return sMapRoomDef->map[(def[2] * 2 + my) * 32 + def[1] * 4 + mx];
+    }
+    if (piece == 1)
+        return 0;
+    if (bg == 2) { /* only the line of a corner between two walls goes on up */
+        cell = MapGetCell(x, 0);
+        return foot > 0 && cell->bg2Piece >= 4 && cell->bg2Piece <= 6 && cell->bg2Map != NULL
+            ? cell->bg2Map[my * 32 + mx] : 0;
+    }
+    cell = MapGetCell(x, foot);
+    def = gMapCellBg3Pieces[cell->type == MAP_CELL_TYPE_LEFT_WALL_BASE ? 4
+                            : cell->type == MAP_CELL_TYPE_RIGHT_WALL_BASE ? 5 : 3];
+    /* the room draws the variant at random; here it only depends on the cell */
+    return sMapRoomDef->map3[(def[2] * 2 + my) * 32 + (def[1] + (u32)(x * 5 - y * 3) % def[3]) * 4 + mx];
+}
+
 /* Screen entry of world tile (tx, ty) for BG1-3 of a cell-built room: the
    same composition MapBuildBgColumn/Row stream into VRAM, so the wide view
    can show the room beyond the hardware's 32x32-tile window. */
@@ -212,6 +291,11 @@ static int MapWorldTile(int bg, int tx, int ty) {
     if (sMapTopClose < 0)
         sMapTopClose = getenv("KHCOM_TOPCLOSE") == NULL || atoi(getenv("KHCOM_TOPCLOSE")) != 0;
     cell = MapGetCell(hx, hy);
+    if (cell == NULL && y < 0 && x >= 0 && hx < sMapCols && sMapTopClose) {
+        int foot = MapRimFoot(hx);
+        if (foot >= 0) /* mx, my of a negative row: -1 is the cell's lower tile row */
+            return MapAboveRoomTile(bg, hx, ty >> 1, mx, ty & 1, foot);
+    }
     if (cell == NULL && y < 0 && x >= 0 && sMapTopClose && MapCellBareWall(MapGetCell(hx, 0)) && MapFindEdgeStrip(&edgeX, &edgeY)) {
         /* Above the room the wide view showed the wall cut flat. Its top
            closes with the room's own lower edge turned upside down (BG1:
@@ -3021,6 +3105,9 @@ void MapGenerateRoom(u16 cols, u16 rows) {
     sMapRoomDef = gMapRoomDefs[gMapFloorState.world];
     sMapCols = cols;
     sMapRows = rows;
+#ifdef PLATFORM_PC
+    sMapRoomSerial++;
+#endif
     bufferPtr = &sMapBgBuffer;
     *bufferPtr = EwramAlloc(0x1800);
 

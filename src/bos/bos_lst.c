@@ -6,6 +6,7 @@
 #include "bos6.h"
 #ifdef PLATFORM_PC
 void PortMarluxiaBodyMap(const void* map);
+int PortMarluxiaBodyPos(int sx, int sy);
 #endif
 #include "sprites_bos6.h"
 #include "bos7_api.h"
@@ -2700,6 +2701,9 @@ void task_bos_lst_2(BosLstWork* work) {
     s32 back;
     u16 frontTimer;
     u16 backTimer;
+#ifdef PLATFORM_PC
+    int rise;
+#endif
 
     TaskPoolDraw(&work->tasks);
     anim = sBosLstBodyFrames[work->bodyCycle] << 1;
@@ -2744,6 +2748,9 @@ void task_bos_lst_2(BosLstWork* work) {
                   work->y + work->offsetY - (sLstAnimDefs[anim].bgY << 8),
                   work->z + work->offsetZ - (sLstAnimDefs[anim].bgZ << 8));
     SetBgScroll(1, (u16)(-sx), (u16)(-sy));
+#ifdef PLATFORM_PC
+    rise = PortMarluxiaBodyPos(sx, sy);
+#endif
 
     if ((u16)(sy + 255) > 0x19E || (u16)(sx + 255) > 0x1FE) {
         DisableBg(1);
@@ -2815,10 +2822,16 @@ void task_bos_lst_2(BosLstWork* work) {
     }
 
     WorldToScreen(&sx, &sy, work->x + work->offsetX, work->y + work->offsetY, work->z + work->offsetZ);
+#ifdef PLATFORM_PC
+    sy -= rise;
+#endif
     DrawSprite(sx + sLstAnimDefs[anim].spriteX, sy + sLstAnimDefs[anim].spriteY, AnimGetGfx(&work->anim), work->tiles, work->palette, NULL,
                GetBattleSpritePriorityFlags(work->y + work->offsetY + (gBtlWork->bossPriorityOffset << 8)),
                -0x1004 - (((work->y + work->offsetY + (gBtlWork->bossPriorityOffset << 8)) >> 8) << 2));
     WorldToScreen(&sx, &sy, work->x + work->offsetX, work->y + work->offsetY, work->z + work->offsetZ);
+#ifdef PLATFORM_PC
+    sy -= rise;
+#endif
     front = idx;
     frontTimer = work->sub[front].hurtTimer;
 

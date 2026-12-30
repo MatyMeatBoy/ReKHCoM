@@ -1,5 +1,20 @@
 # Changelog
 
+## v3.2.0
+
+- Story scenes: continuations made for each background, from the cartridge's own tiles, take the place of repeated or mirrored ones beyond the 240x160 picture.
+- Story scenes: characters who wait outside the cartridge's picture are not in view before their moment; they come and go at the edge of the wider picture, or fade.
+- Boss arenas: the sides of the arenas and the parts of the large bosses that the cartridge leaves out of its picture are drawn whole.
+- Endings, rooms, link menus and card menus: the sides of the wider picture no longer keep pieces of the screen before.
+- Endings: the closing pictures of Sora's and Riku's stories go on to the edges of the screen, and fade with the picture.
+- Rooms: walls that rise over the top of the cartridge's picture are finished instead of cut in a straight line.
+- 100 Acre Wood: trunks, posts and other things no longer vanish inside the wider picture. What Pooh touches is where the cartridge has it.
+- START menu: level, CP and points use the HD letters when these are on.
+
+## v3.1.7
+
+- Story scenes use the same scale as the game itself by default, also on the R36H. The zoom chosen in the options is kept.
+
 ## v3.1.6
 
 - Title: no black strips above and below the picture with HD text off, or in Japanese without a Japanese font.

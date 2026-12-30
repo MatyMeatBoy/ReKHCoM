@@ -44,6 +44,7 @@ int PortJafarGenieVisible(int x, int y, int cx, int cy);
 int PortMarluxiaFieldOn(void);
 int PortMarluxiaExtendOn(void);
 void PortMarluxiaFieldRow(int gy, int* hofs, int* vofs);
+int PortMarluxiaCloudPixel(int gx, int gy, int hofs, int* px, int* py);
 int PortMarluxiaBodyEntry(int gx, int gy, int hofs, int vofs);
 
 /* Darkside's beach (port_darkside.c): 1 the beach layer, 2 Darkside's body, 0 neither. */

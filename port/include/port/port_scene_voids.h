@@ -26,20 +26,57 @@ static const PortSceneVoid kSceneVoids[] = {
     { 182, 152, 56, 176, 80 },
     { 184, 424, 78, 448, 102 }, /* a black coat, over the room */
 };
-/* Actors that wait or stop over a floor the wide view shows: over the last length pixels of the way to (x, y), where
-   they wait (leaving 0) or stop (1), what is drawn runs ahead of them, so that at (x, y) they are past the view's
-   edge. (dx, dy): the way out, as a direction. In the pixels of the event's BG map, as above. */
-typedef struct PortSceneWalk { short event, x, y, dx, dy, length, leaving; } PortSceneWalk;
+/* Actors that wait or stop over a floor the wide view shows, and that the cartridge kept out of its picture. Only what
+   is drawn moves, and only outside the GBA picture. In the pixels of the event's BG map, as above; (dx, dy) is the way
+   out, as a direction; from and to are times of the event script (its clock stands still while a text is up).
+   ENTER   waits at (x, y) out of view, and comes over the first length pixels of its own way in.
+   LEAVE   over the last length pixels of the way to (x, y), where it stops, it runs ahead and out of view.
+   ARRIVE  waits at (x, y) out of view until from, then walks up to it, there at the latest by to.
+   AWAY    is out of view while it stands at (x, y), until to.
+   FADE    from from (until to, 0: for good) it dissolves over the last length pixels of the way to (x, y), and stays gone.
+   STAND   from from to to it is drawn (dx, dy) pixels off (x, y): the place the script puts it at next. */
+enum { SCENE_WALK_ENTER, SCENE_WALK_LEAVE, SCENE_WALK_ARRIVE, SCENE_WALK_AWAY, SCENE_WALK_STAND, SCENE_WALK_FADE };
+typedef struct PortSceneWalk { short event, x, y, dx, dy, length, kind, from, to; } PortSceneWalk;
 static const PortSceneWalk kSceneWalks[] = {
-    { 101, 16, 106, -2, -1, 40, 0 },   /* Ariel comes swimming, */
-    { 101, 376, 120, 2, -1, 26, 1 },   /* and swims away */
-    { 103, 507, 291, 2, 1, 40, 0 },    /* Ursula comes; she leaves on her own feet */
-    { 124, 405, 338, 2, 1, 14, 0 },    /* Hades */
-    { 130, 503, 460, 2, 1, 80, 1 },    /* Sora, Donald and Goofy hide from Maleficent, */
-    { 130, 444, 456, 2, 1, 60, 1 },
-    { 130, 449, 412, 2, 1, 100, 1 },
-    { 130, 394, 344, 2, 1, 16, 0 },    /* and come back */
-    { 130, 371, 368, 2, 1, 16, 0 },
-    { 130, 410, 334, 2, 1, 16, 0 },
+    { 4, 369, 254, 2, 1, 0, SCENE_WALK_AWAY, 0, 966 },       /* Leon, until he speaks up */
+    { 96, 64, 370, -2, 1, 3, SCENE_WALK_FADE, 795, 0 },      /* Goofy and Donald stop there: Sora alone goes on */
+    { 96, 77, 380, -2, 1, 30, SCENE_WALK_FADE, 795, 0 },
+    { 101, 16, 106, -2, -1, 40, SCENE_WALK_ENTER, 0, 0 },    /* Ariel comes swimming, */
+    { 101, 376, 120, 2, -1, 26, SCENE_WALK_LEAVE, 0, 0 },    /* and swims away */
+    { 103, 289, 176, 2, -1, 0, SCENE_WALK_AWAY, 0, 132 },    /* Ariel, until Sora finds her */
+    { 103, 507, 291, 2, 1, 0, SCENE_WALK_AWAY, 0, 391 },     /* Ursula, still a voice until she comes */
+    { 121, 376, 234, 2, 1, 0, SCENE_WALK_AWAY, 0, 404 },     /* the one who comes from the right, until he does, */
+    { 121, 23, 248, -2, 1, 0, SCENE_WALK_AWAY, 0, 1166 },    /* and Cloud */
+    { 124, 405, 338, 2, 1, 0, SCENE_WALK_AWAY, 0, 550 },     /* Hades, until his first words */
+    { 124, 106, 300, -2, 1, 0, SCENE_WALK_AWAY, 0, 1286 },   /* Sora, Donald and Goofy: by the road again once the light is back; */
+    { 124, 129, 342, -2, 1, 0, SCENE_WALK_AWAY, 0, 1286 },
+    { 124, 83, 323, -2, 1, 0, SCENE_WALK_AWAY, 0, 1286 },
+    { 124, 456, 135, 2, -1, 60, SCENE_WALK_FADE, 1119, 0 },  /* Cloud is thrown out, */
+    { 124, 64, 333, -2, 1, 60, SCENE_WALK_FADE, 1120, 1286 },   /* and so are they */
+    { 124, 48, 356, -2, 1, 60, SCENE_WALK_FADE, 1120, 1286 },
+    { 124, 21, 344, -2, 1, 60, SCENE_WALK_FADE, 1120, 1286 },
+    { 130, 503, 460, -107, -115, 0, SCENE_WALK_STAND, 1866, 1902 }, /* Sora, Donald and Goofy, back with the light */
+    { 130, 480, 474, -109, -106, 0, SCENE_WALK_STAND, 1866, 1902 },
+    { 130, 449, 412, -16, -66, 0, SCENE_WALK_STAND, 1866, 1902 },
+    { 130, 503, 460, 2, 1, 80, SCENE_WALK_LEAVE, 0, 0 },     /* they hide from Maleficent */
+    { 130, 444, 456, 2, 1, 60, SCENE_WALK_LEAVE, 0, 0 },
+    { 130, 449, 412, 2, 1, 100, SCENE_WALK_LEAVE, 0, 0 },
+    { 131, 46, 239, -2, 1, 0, SCENE_WALK_AWAY, 0, 250 },     /* Goofy, Sora and Donald, until they find them */
+    { 131, 44, 232, -2, 1, 0, SCENE_WALK_AWAY, 0, 250 },
+    { 131, 11, 230, -2, 1, 0, SCENE_WALK_AWAY, 0, 250 },
+    { 131, 400, 460, 2, 1, 0, SCENE_WALK_AWAY, 0, 496 },     /* the Beast, until he comes for Belle */
+    { 131, 60, 287, -2, 1, 40, SCENE_WALK_FADE, 2002, 0 },   /* Jiminy goes with them */
+    { 131, 104, 321, -2, 1, 40, SCENE_WALK_FADE, 2140, 2286 }, /* the dark is for Maleficent and the Beast alone */
+    { 131, 102, 292, -2, 1, 40, SCENE_WALK_FADE, 2140, 2286 },
+    { 154, 279, 260, 2, -1, 0, SCENE_WALK_AWAY, 0, 70 },     /* Maleficent, as Riku sees her */
+    { 163, 829, 228, 2, -1, 0, SCENE_WALK_AWAY, 0, 333 },    /* Riku's replica, until he comes down to him */
+    { 168, 155, 258, -2, 1, 0, SCENE_WALK_AWAY, 0, 303 },    /* and until he walks in on the two of them */
+    { 168, 3, 183, -2, -1, 160, SCENE_WALK_FADE, 985, 0 },   /* he leaves */
+    { 175, 380, 327, 2, 1, 0, SCENE_WALK_AWAY, 0, 104 },      /* Axel, until he comes with his news */
+    { 184, 322, 326, 2, 1, 0, SCENE_WALK_AWAY, 0, 326 },     /* the replica and Axel, just before the picture goes to them */
+    { 184, 424, 280, 2, 1, 40, SCENE_WALK_FADE, 1590, 0 },   /* the vases, once the picture is below the room */
+    { 184, 104, 220, 2, 1, 40, SCENE_WALK_FADE, 1590, 0 },
+    { 184, 264, 180, 2, 1, 40, SCENE_WALK_FADE, 1590, 0 },
+    { 184, 338, 286, 2, 1, 0, SCENE_WALK_AWAY, 0, 326 },
 };
 #endif

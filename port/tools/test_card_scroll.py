@@ -334,7 +334,10 @@ def main():
                         str(source), str(ROOT / 'port/src/port_input.c'), str(ROOT / 'port/src/port_config.c'),
                         '-Wl,--gc-sections', '-L' + str(sdl / 'lib'), '-lSDL3', '-o', str(exe)], check=True)
         shutil.copy2(sdl / 'bin/SDL3.dll', work / 'SDL3.dll')
+        # only the test's own pad: one plugged into this computer would be the first in the list
         env = dict(os.environ, SDL_VIDEO_DRIVER='dummy', SDL_AUDIO_DRIVER='dummy',
+                   SDL_JOYSTICK_HIDAPI='0', SDL_XINPUT_ENABLED='0', SDL_JOYSTICK_RAWINPUT='0', SDL_JOYSTICK_WGI='0',
+                   SDL_JOYSTICK_DIRECTINPUT='0', SDL_JOYSTICK_GAMEINPUT='0',
                    KHCOM_VPAD='1-1:LB,2-2:RB,3-3:RS_LEFT,4-4:RS_RIGHT,5-5:RS_UP,6-6:LB,6-6:RB,7-7:NORTH')
         subprocess.run([str(exe)], cwd=work, env=env, check=True)
 

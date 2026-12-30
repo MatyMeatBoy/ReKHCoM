@@ -83,7 +83,7 @@ void ModeBlankDisplay() {
 
 #ifdef PLATFORM_PC
 extern Mode gModeDeck, gModeStatus, gModeJiminy, gModeAllmap, gModeMapinspect, gModeWorldinspect,
-    gModeWorldselect, gModeWORLDSELECT, gModeWorldwarp, gModeMsTop, gModeMsShop, gModeMsCharge;
+    gModeWorldselect, gModeWORLDSELECT, gModeWorldwarp, gModeMsTop, gModeMsShop, gModeMsCharge, gModeContinue;
 
 int PortMoogleMenu(void) {
     /* Distinct profiles: the charge screen has tabs reaching its right edge. */
@@ -114,7 +114,16 @@ static int ModeIsFullScreenMenu(const Mode* mode) {
         || mode == &gModeMapinspect || mode == &gModeWorldinspect || mode == &gModeWorldselect
         || mode == &gModeWORLDSELECT || mode == &gModeWorldwarp || mode == &gModeMsTop
         || mode == &gModeMsShop || mode == &gModeMsCharge
-        || mode == &gModeMenuNew || mode == &gModeMenuLoad;
+        || mode == &gModeMenuNew || mode == &gModeMenuLoad
+        /* Continue: its heart is an affine layer, which the wide view took for a battle's: the whole screen was drawn
+           at the arena's scale (240x160 lost in the middle), and its white fade as a rectangle on black */
+        || mode == &gModeContinue
+        /* the link's card screens: scenery and panels, as the menus above */
+        || mode == &gModeSioBtlCardget
+#ifndef VERSION_EU
+        || mode == &gModeSioChgCard || mode == &gModeDeckExchange
+#endif
+        ;
 }
 #endif
 
@@ -145,6 +154,15 @@ void ModeStart(Mode* mode, s32 arg) {
                   : mode == &gModeJiminy ? PORT_SIDE_GROUND_BANDS
                   /* the save files (new game, load): their scene and their bars */
                   : (mode == &gModeMenuNew || mode == &gModeMenuLoad) ? PORT_SIDE_SCENE_BANDS
+                  /* plain black, through its fades from white and to black */
+                  : mode == &gModeContinue ? PORT_SIDE_COLOR
+                  /* the link's lobby, wait and error: a picture already faded to black at both sides, with its two
+                     bars; its own edge carries on as it is (a reflection would light up again further out) */
+                  : (mode == &gModeSioBattle || mode == &gModeSioBtlConnect || mode == &gModeSioError
+#ifndef VERSION_EU
+                     || mode == &gModeSioChgConnect
+#endif
+                     ) ? PORT_SIDE_STRETCH
                   : PORT_SIDE_EDGE_FADE); /* no stretched columns anywhere */
     PortSceneNarrow(ModeIsFullScreenMenu(mode));
     PortNarrowObjBands(mode == &gModeWorldselect);

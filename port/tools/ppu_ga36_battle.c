@@ -7,6 +7,7 @@
 #include <stdlib.h>
 /* the flags come from the environment; PORT_ENV_ONCE reads them once */
 #define main ConformanceMain
+#define PPU_FIXTURE_OWN_STUBS 1
 #include "ppu_conformance.c"
 #undef main
 

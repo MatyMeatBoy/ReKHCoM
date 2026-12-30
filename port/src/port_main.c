@@ -604,16 +604,14 @@ static int CoverActive(void) {
     return PortFrameCount() - sCoverFrom < 180 && (sFitScale > 0 || !gPortScreen.wide);
 }
 
+#ifdef PORT_LINUX
 /* GA36 4:3: the battle's opening fills the panel, keeping its proportions. */
 static int Ga36CoverIntro(void) {
-#ifdef PORT_LINUX
     static int enabled = -1;
     if (enabled < 0) enabled = SDL_getenv("KHCOM_GA36_BATTLE_COVER") != NULL;
     return enabled && sFitScale > 0 && CoverActive() && PortFixed480p() && PortFbActive();
-#else
-    return 0;
-#endif
 }
+#endif
 
 static float MenuScale(int outW, int outH) {
     /* menus and every GBA-size scene always fill the window's height */
@@ -1430,7 +1428,7 @@ static void DrawEnhancedVerticalMargins(const SDL_FRect* src, const SDL_FRect* d
          (gPortConfig.aspect != PORT_ASPECT_4_3 || gPortConfig.graphicsMode != PORT_MODE_GBA_ENHANCED)) ||
         sFitScale > 0 || (dst->y <= 0 && dst->y + dst->h >= h))
         return;
-    if (sSideStyle != 1 && sSideStyle != 2 && sSideStyle != 4 && sSideStyle != 5 && sSideStyle != 9 &&
+    if (sSideStyle != 0 && sSideStyle != 1 && sSideStyle != 2 && sSideStyle != 4 && sSideStyle != 5 && sSideStyle != 9 &&
         !(sSideStyle == 12 && Menu43Extend()))
         return;
     const int sx = (int)src->x, sy = (int)src->y;
@@ -1769,6 +1767,73 @@ static void SideBar(int sx, int sy, int side, float y, float scale, float x0, fl
             }
         }
     }
+}
+
+/* The credits' closing pictures: the drawing goes on over every margin (PortEndingArt). A window wider than the drawing
+   sees it dissolve into its plainest colour. */
+/* Where the margin after the picture starts: over its last, partly covered row or column when it ends within one, which
+   the renderer may leave unpainted (a black line at 640x480). */
+static float EndingEdge(float end) {
+    const float whole = SDL_floorf(end + 0.5f);
+    return SDL_fabsf(end - whole) < 0.01f ? whole : SDL_floorf(end) - 1;
+}
+
+static int DrawEndingArt(const SDL_FRect* src, const SDL_FRect* dst, int outW, int outH) {
+    extern Mode gModeStaffRoll;
+    extern const uint32_t* PortEndingArt(int* w, int* h, int* mx, int* my, uint32_t* dark);
+    static const uint8_t dither[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
+    static SDL_Texture* texture;
+    static uint32_t shown[(GBA_SCREEN_W + 200) * (GBA_SCREEN_H + 100)];
+    const float scale = dst->w / GBA_SCREEN_W;
+    const uint32_t* art;
+    uint32_t dark;
+    int w, h, mx, my, x, y;
+    if (gCurrentMode != &gModeStaffRoll || (dst->x <= 0 && dst->y <= 0)) return 0;
+    if (!(art = PortEndingArt(&w, &h, &mx, &my, &dark)) || (size_t)w * h > SDL_arraysize(shown)) {
+        /* "The End" and the texts, in a window taller than the picture: its plain top and bottom rows go on */
+        for (y = 0; y < 2 && dst->y > 0; y++) {
+            const uint32_t* const row = sComposite + ((int)src->y + y * (GBA_SCREEN_H - 1)) * gPortScreen.width + (int)src->x;
+            const float edge = y ? EndingEdge(dst->y + dst->h) : 0;
+            const SDL_FRect band = { 0, edge, (float)outW, y ? outH - edge : SDL_ceilf(dst->y - 0.5f) };
+            for (x = 1; x < GBA_SCREEN_W && row[x] == row[0]; x++) {}
+            if (x < GBA_SCREEN_W) continue;
+            SDL_SetRenderDrawColor(sRenderer, (row[0] >> 16) & 255, (row[0] >> 8) & 255, row[0] & 255, 255);
+            SDL_RenderFillRect(sRenderer, &band);
+        }
+        return 0;
+    }
+    if (!texture && !(texture = SDL_CreateTexture(sRenderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, w, h)))
+        return 0;
+    SDL_memcpy(shown, art, (size_t)w * h * sizeof(*shown));
+    if (dst->x > mx * scale + 0.5f)
+        for (y = 0; y < h; y++)
+            for (x = 0; x < mx; x++) /* x: from the drawing's end inwards */
+                if (dither[(y & 3) * 4 + (x & 3)] >= x * 16 / 40)
+                    shown[y * w + x] = shown[y * w + w - 1 - x] = dark;
+    SDL_UpdateTexture(texture, NULL, shown, w * 4);
+    SDL_SetTextureScaleMode(texture, gPortConfig.filter == PORT_FILTER_LINEAR ? (SDL_ScaleMode)PortSmoothScaleMode()
+                                                                             : SDL_SCALEMODE_PIXELART);
+    const float left = SDL_ceilf(dst->x - 0.5f), right = EndingEdge(dst->x + dst->w);
+    const float top = SDL_ceilf(dst->y - 0.5f), bottom = EndingEdge(dst->y + dst->h);
+    const SDL_FRect around[4] = { { 0, 0, left, (float)outH }, { right, 0, outW - right, (float)outH },
+                                  { left, 0, right - left, top }, { left, bottom, right - left, outH - bottom } };
+    SDL_SetRenderDrawColor(sRenderer, (dark >> 16) & 255, (dark >> 8) & 255, dark & 255, 255);
+    for (x = 0; x < 4; x++)
+        if (around[x].w > 0 && around[x].h > 0) SDL_RenderFillRect(sRenderer, &around[x]);
+    /* on the picture's own pixel grid: column by column beside it, row by row over and under it */
+    for (x = 0; x < w; x++) {
+        const int c = x - mx;
+        const float a = c == GBA_SCREEN_W ? right : PixelEdge(dst->x, c, scale), b = PixelEdge(dst->x, c + 1, scale);
+        const SDL_FRect s = { (float)x, (float)my, 1, GBA_SCREEN_H }, d = { a, dst->y, b - a, dst->h };
+        if ((c < 0 || c >= GBA_SCREEN_W) && b > 0 && a < outW) SDL_RenderTexture(sRenderer, texture, &s, &d);
+    }
+    for (y = 0; y < h; y++) {
+        const int r = y - my;
+        const float a = r == GBA_SCREEN_H ? bottom : PixelEdge(dst->y, r, scale), b = PixelEdge(dst->y, r + 1, scale);
+        const SDL_FRect s = { 0, (float)y, (float)w, 1 }, d = { dst->x - mx * scale, a, w * scale, b - a };
+        if ((r < 0 || r >= GBA_SCREEN_H) && b > 0 && a < outH) SDL_RenderTexture(sRenderer, texture, &s, &d);
+    }
+    return 1;
 }
 
 /* Side bars of style 3: the picture itself, cropped to the window's shape,
@@ -3308,7 +3373,9 @@ static void Present(int paced) {
 #endif
     }
     if ((hdStartup || sFitScale > 0 || !gPortScreen.wide) && !menuCanvas && gPortConfig.viewMode != PORT_VIEW_CRT
-        && (hdStartup || gPortScreen.width > GBA_SCREEN_W || gPortScreen.height > GBA_SCREEN_H || Ga36CoverIntro())) {
+        && (hdStartup || gPortScreen.width > GBA_SCREEN_W || gPortScreen.height > GBA_SCREEN_H
+            /* a 4:3 window's fitted canvas is the GBA screen alone: the opening covers there too */
+            || (sFitScale > 0 && CoverActive()))) {
         const char* bandClear = NULL;
 #ifdef PORT_LINUX
         if (menuFit)
@@ -3619,7 +3686,8 @@ static void Present(int paced) {
                 DrawJournalNameMargins(&dst, outW, pageExpanded ? 0 : journalRightGround);
         }
         if (SDL_getenv("KHCOM_DBGSIDE")) PortLog("side f%u style %d fit %.2f wide %d src %.0f,%.0f %.0fx%.0f", (unsigned)PortFrameCount(), sSideStyle, sFitScale, gPortScreen.wide, src.x, src.y, src.w, src.h);
-        if (!emptySides && !menuCanvas && sSideStyle != 10 && sFitScale <= 0 && UniformPicture(&src, &uniform)) {
+        if (!menuCanvas && sFitScale <= 0 && DrawEndingArt(&src, &dst, outW, outH)) {
+        } else if (!emptySides && !menuCanvas && sSideStyle != 10 && sFitScale <= 0 && UniformPicture(&src, &uniform)) {
             /* a fade has reached one flat colour (or the screen is blank
                between modes): the margins are that colour too, so the
                transition stays one smooth fade */

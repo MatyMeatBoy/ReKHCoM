@@ -158,7 +158,8 @@ def main():
     includes=[ROOT/'include']+[p for p in (ROOT/'include').iterdir() if p.is_dir() and p.name!='gba']
     cmd=[str(toolchain/'bin/i686-w64-mingw32-clang.exe'),'-O2','-g','-std=gnu11',
          '-funsigned-char','-fno-strict-aliasing','-fwrapv','-mno-ms-bitfields',
-         '-DPLATFORM_PC','-DVERSION_EU','-I'+str(ROOT/'port/include')]
+         '-DPLATFORM_PC','-DVERSION_EU','-I'+str(ROOT/'port/include'),
+         '-I'+str(sorted(toolchain_root.glob('SDL3-*'))[-1]/'i686-w64-mingw32/include')]
     for p in includes: cmd+=['-iquote',str(p)]
     cmd += [str(ROOT/'port/tools/ppu_conformance.c'),'-o',str(exe)]
     subprocess.run(cmd,check=True)

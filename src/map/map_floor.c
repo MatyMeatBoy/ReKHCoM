@@ -16,6 +16,7 @@
 #include "obj_api.h"
 #include "registration_data.h"
 #include "taskpool.h"
+#include "engine.h"
 #include "text.h"
 #include "types.h"
 #include <stddef.h>
@@ -67,8 +68,14 @@ s32 Task_MapFloor_1(MapFloorWork* work) {
 }
 
 void Task_MapFloor_2(MapFloorWork* work) {
+#ifdef PLATFORM_PC
+    PortHudBegin(0, 1); /* the name bar keeps to the bottom of the wide picture */
+#endif
     DrawSprite(120, 138, work->gfx, work->tiles, work->palette, NULL, 0, 0x3C);
     DrawTextSlots(work->textX, 0x85, work->textSlots, work->palette2, 50, work->textSlotCount);
+#ifdef PLATFORM_PC
+    PortHudEnd();
+#endif
 }
 
 void Task_MapFloor_3(MapFloorWork* work) {

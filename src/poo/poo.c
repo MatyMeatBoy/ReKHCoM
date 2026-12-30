@@ -3,6 +3,7 @@
  * 100 Acre Wood Minigame Objects
  */
 
+#include "engine.h"
 #include "macros.h"
 #include "poo.h"
 #include "sprites_btl.h"
@@ -2876,6 +2877,14 @@ u8 task_poo_trap_1(PooTrapWork* work) {
     return 1;
 }
 
+/* The wide view shows these things past the cartridge's picture, but they are touched, and draw Pooh, only where the
+   cartridge had them: its own limits around the GBA screen. */
+#ifdef PLATFORM_PC
+#define POO_LIVE(x, y, mx, my) ((x) >= -(mx) && (x) <= DISPLAY_WIDTH + (mx) && (y) >= -(my) && (y) <= DISPLAY_HEIGHT + (my))
+#else
+#define POO_LIVE(x, y, mx, my) TRUE
+#endif
+
 void task_poo_trap_2(PooTrapWork* work) {
     s16 x;
     s16 y;
@@ -2883,13 +2892,18 @@ void task_poo_trap_2(PooTrapWork* work) {
     x = (work->x >> 8) - gPooScrollX;
     y = (work->y >> 8) - gPooScrollY;
 
-    if (x < -16 || x > 256 || y < -16 || y > 176) {
+    if (x < VIEW_LEFT - 16 || x > VIEW_RIGHT + 16 || y < VIEW_TOP - 16 || y > VIEW_BOTTOM + 16) {
         if (work->colliderActive) {
             ColliderUnregister(&work->collider);
             work->colliderActive = FALSE;
         }
     } else {
-        if (!work->colliderActive) {
+        if (!POO_LIVE(x, y, 16, 16)) {
+            if (work->colliderActive) {
+                ColliderUnregister(&work->collider);
+                work->colliderActive = FALSE;
+            }
+        } else if (!work->colliderActive) {
             ColliderInit(&work->collider, COLLIDER_TYPE_POOH_OBJECT, 8, 16);
             work->colliderActive = TRUE;
         }
@@ -3126,15 +3140,15 @@ void task_poo_freeballoon_0(PooFreeBalloonWork* work, PooPos* pos) {
 }
 
 u8 IsPooNearScreen(s16 x, s16 y) {
-    if (x < -64 || x > 304) {
+    if (x < VIEW_LEFT - 64 || x > VIEW_RIGHT + 64) {
         return FALSE;
     }
 
-    if (y < -64) {
+    if (y < VIEW_TOP - 64) {
         return FALSE;
     }
 
-    if (y <= 224) {
+    if (y <= VIEW_BOTTOM + 64) {
         return TRUE;
     }
 
@@ -3256,7 +3270,13 @@ u8 task_poo_gauge_1(PooGaugeWork* work) {
 }
 
 void task_poo_gauge_2(PooGaugeWork* work) {
+#ifdef PLATFORM_PC
+    PortHudBegin(1, -1); /* the honey pot keeps to the corner of the wide picture */
+#endif
     DrawSprite(0xDC, 0x18, work->gfx, work->tiles, work->palette, NULL, SPRITE_PRIORITY(1), 0);
+#ifdef PLATFORM_PC
+    PortHudEnd();
+#endif
 }
 
 void task_poo_gauge_3(PooGaugeWork* work) {
@@ -3856,7 +3876,7 @@ void task_poo_pile_2(PooPileWork* work) {
     x = (work->pos.x >> 8) - gPooScrollX;
     y = (work->pos.y >> 8) - gPooScrollY;
 
-    if (x < -16 || x > 256 || y < -36 || y > 196) {
+    if (x < VIEW_LEFT - 16 || x > VIEW_RIGHT + 16 || y < VIEW_TOP - 36 || y > VIEW_BOTTOM + 36) {
         if (work->palette != NULL) {
             ReleaseObjTiles(work->tiles);
             ReleaseObjPalette(work->palette);
@@ -3882,7 +3902,13 @@ void task_poo_pile_2(PooPileWork* work) {
         if (work->stage != POO_PILE_STAGE_FLAT) {
             z = -0x1004 - (work->pos.y >> 8) * 4;
 
-            if (!work->colliderActive) {
+            if (!POO_LIVE(x, y, 16, 36)) {
+                if (work->colliderActive) {
+                    ColliderUnregister(&work->collider);
+                    RemovePooNode(&work->node);
+                    work->colliderActive = FALSE;
+                }
+            } else if (!work->colliderActive) {
                 ColliderInit(&work->collider, COLLIDER_TYPE_PLATFORM, 4, GetPooPileHeight(work->stage));
                 AddPooNode(&work->node, 0x240, &work->pos);
                 work->colliderActive = TRUE;
@@ -3927,12 +3953,13 @@ void task_poo_tigerstump_0(PooStumpWork* work, PooPos* pos) {
     work->y = pos->y + 0x800;
     work->z = 0;
     work->palette = NULL;
+    work->unk_30[0] = FALSE; /* its collider is on */
     work->gfx = gPooTigerStumpFrame0;
     ColliderSetPosition(&work->collider, work->x, work->y, 0);
 }
 
 u8 task_poo_tigerstump_1(PooStumpWork* work) {
-    if (work->palette != NULL) {
+    if (work->unk_30[0]) {
         if (ColliderIsTouchingType(&work->collider, COLLIDER_TYPE_POOH)) {
             gPoohRequest = POOH_REQUEST_BLOCKED;
         }
@@ -3948,18 +3975,30 @@ void task_poo_tigerstump_2(PooStumpWork* work) {
     x = (work->x >> 8) - gPooScrollX;
     y = ((work->y - 0x800) >> 8) - gPooScrollY;
 
-    if (x < -96 || x > 336 || y < -64 || y > 224) {
+    if (x < VIEW_LEFT - 96 || x > VIEW_RIGHT + 96 || y < VIEW_TOP - 64 || y > VIEW_BOTTOM + 64) {
         if (work->palette != NULL) {
             ReleaseObjTiles(work->tiles);
             ReleaseObjPalette(work->palette);
             work->palette = NULL;
+        }
+
+        if (work->unk_30[0]) {
             ColliderUnregister(&work->collider);
+            work->unk_30[0] = FALSE;
         }
     } else {
         if (work->palette == NULL) {
             work->tiles = LoadObjTiles(gPooTigerStumpTiles, sizeof(gPooTigerStumpTiles));
             work->palette = LoadObjPalette(gPooStumpPalette, sizeof(gPooStumpPalette));
-            ColliderInit(&work->collider, COLLIDER_TYPE_PLATFORM, 15, 24);
+        }
+
+        if (POO_LIVE(x, y, 96, 64) != work->unk_30[0]) {
+            work->unk_30[0] = !work->unk_30[0];
+            if (work->unk_30[0]) {
+                ColliderInit(&work->collider, COLLIDER_TYPE_PLATFORM, 15, 24);
+            } else {
+                ColliderUnregister(&work->collider);
+            }
         }
 
         DrawSprite(x, y, work->gfx, work->tiles, work->palette, NULL, SPRITE_PRIORITY(2), -0x1004 - ((work->y - 0x700) >> 8) * 4);
@@ -3970,6 +4009,9 @@ void task_poo_tigerstump_3(PooStumpWork* work) {
     if (work->palette != NULL) {
         ReleaseObjTiles(work->tiles);
         ReleaseObjPalette(work->palette);
+    }
+
+    if (work->unk_30[0]) {
         ColliderUnregister(&work->collider);
     }
 }
@@ -3979,12 +4021,13 @@ void task_poo_poohstump_0(PooStumpWork* work, PooPos* pos) {
     work->y = pos->y;
     work->z = 0;
     work->palette = NULL;
+    work->unk_30[0] = FALSE; /* its collider is on */
     work->gfx = gPooPoohStumpFrame0;
     ColliderSetPosition(&work->collider, work->x, work->y, 0);
 }
 
 u8 task_poo_poohstump_1(PooStumpWork* work) {
-    if (work->palette != NULL) {
+    if (work->unk_30[0]) {
         if (ColliderIsTouchingType(&work->collider, COLLIDER_TYPE_POOH)) {
             gPoohRequestX = work->x;
             gPoohRequestY = work->y;
@@ -4002,18 +4045,30 @@ void task_poo_poohstump_2(PooStumpWork* work) {
     x = (work->x >> 8) - gPooScrollX;
     y = (work->y >> 8) - gPooScrollY;
 
-    if (x < -80 || x > 320 || y < -24 || y > 184) {
+    if (x < VIEW_LEFT - 80 || x > VIEW_RIGHT + 80 || y < VIEW_TOP - 24 || y > VIEW_BOTTOM + 24) {
         if (work->palette != NULL) {
             ReleaseObjTiles(work->tiles);
             ReleaseObjPalette(work->palette);
             work->palette = NULL;
+        }
+
+        if (work->unk_30[0]) {
             ColliderUnregister(&work->collider);
+            work->unk_30[0] = FALSE;
         }
     } else {
         if (work->palette == NULL) {
             work->tiles = LoadObjTiles(gPooPoohStumpTiles, sizeof(gPooPoohStumpTiles));
             work->palette = LoadObjPalette(gPooStumpPalette, sizeof(gPooStumpPalette));
-            ColliderInit(&work->collider, COLLIDER_TYPE_PLATFORM, 7, 14);
+        }
+
+        if (POO_LIVE(x, y, 80, 24) != work->unk_30[0]) {
+            work->unk_30[0] = !work->unk_30[0];
+            if (work->unk_30[0]) {
+                ColliderInit(&work->collider, COLLIDER_TYPE_PLATFORM, 7, 14);
+            } else {
+                ColliderUnregister(&work->collider);
+            }
         }
 
         DrawSprite(x, y, work->gfx, work->tiles, work->palette, NULL, SPRITE_PRIORITY(2), -0x1004 - ((work->y - 0x500) >> 8) * 4);
@@ -4024,6 +4079,9 @@ void task_poo_poohstump_3(PooStumpWork* work) {
     if (work->palette != NULL) {
         ReleaseObjTiles(work->tiles);
         ReleaseObjPalette(work->palette);
+    }
+
+    if (work->unk_30[0]) {
         ColliderUnregister(&work->collider);
     }
 }
@@ -6575,7 +6633,7 @@ void task_poo_cabbage_2(PooCabbageWork* work) {
     x = (work->x >> 8) - gPooScrollX;
     y = (work->y >> 8) + (work->z >> 8) - gPooScrollY;
 
-    if (x < -16 || x > 256 || y < -36 || y > 196) {
+    if (x < VIEW_LEFT - 16 || x > VIEW_RIGHT + 16 || y < VIEW_TOP - 36 || y > VIEW_BOTTOM + 36) {
         if (work->palette != NULL) {
             ReleaseObjTiles(work->tiles);
             ReleaseObjPalette(work->palette);
@@ -6591,6 +6649,10 @@ void task_poo_cabbage_2(PooCabbageWork* work) {
             work->gfx = AnimUpdate(&work->anim);
         }
 
+#ifdef PLATFORM_PC
+        /* the flight ends at the cartridge's own edge, as before: seen in the wide view alone does not count */
+        if (x >= -16 && x <= 256 && y >= -36 && y <= 196)
+#endif
         work->wasOnScreen = TRUE;
 
         if (work->colliderActive) {
@@ -7160,7 +7222,7 @@ u8 PooBflyPartDraw(PooBflyPart* part, void* pal) {
     x = (part->x >> 8) - gPooScrollX;
     y = (part->y >> 8) + (part->z >> 8) - gPooScrollY;
 
-    if (x < -8 || x > 248 || y < -8 || y > 168) {
+    if (x < VIEW_LEFT - 8 || x > VIEW_RIGHT + 8 || y < VIEW_TOP - 8 || y > VIEW_BOTTOM + 8) {
         return FALSE;
     }
 

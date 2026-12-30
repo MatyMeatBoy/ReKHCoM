@@ -62,6 +62,10 @@ int PortEventBackdropProfile(void) {
 int PortEventId(void) {
     return gEventState != NULL ? (int)(gEventState->eventId & 0x7FFF) : -1;
 }
+/* the event script's own clock (stands still while a text is up) */
+int PortEventFrame(void) {
+    return gEventState != NULL ? (int)gEventState->frame : 0;
+}
 /* The opening's first 256x256 panel contains Riku's one circle. The
    adjacent panels are other artwork/empty space, not a repeating room. */
 int PortEventBackdropPanel(void) {

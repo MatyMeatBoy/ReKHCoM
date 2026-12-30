@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory() as directory:
     includes = [ROOT/'include'] + [p for p in (ROOT/'include').iterdir() if p.is_dir() and p.name != 'gba']
     cmd = [str(toolchain/'bin/i686-w64-mingw32-clang.exe'), '-O2', '-std=gnu11', '-funsigned-char',
            '-fno-strict-aliasing', '-fwrapv', '-mno-ms-bitfields', '-DPLATFORM_PC', '-DVERSION_EU',
-           '-I' + str(ROOT/'port/include')]
+           '-I' + str(ROOT/'port/include'), '-I' + str(sorted(toolchain.parent.glob('SDL3-*'))[-1]/'i686-w64-mingw32/include')]
     for p in includes:
         cmd += ['-iquote', str(p)]
     subprocess.run(cmd + [str(ROOT/'port/tools/ppu_obj_runs.c'), '-o', str(exe)], check=True)

@@ -4261,9 +4261,14 @@ static void Deckmenu2_2(DeckMenuWork* work) {
 #ifdef PLATFORM_PC
     /* The collection panel moves to the right in Add mode. Keep the
        extended gutter attached to that panel, not to the caption box. */
-    PortMenuPanelSide(work->view == DECK_MENU_VIEW_ADD_GRID ||
+    /* The keyboard's panel stops one column short of the edge: nothing to extend (its outline was repeated as bars). */
+    PortMenuPanelSide(work->view == DECK_MENU_VIEW_KEYBOARD ? 0 :
+                      work->view == DECK_MENU_VIEW_ADD_GRID ||
                       work->view == DECK_MENU_VIEW_ADD_FILTER ||
-                      work->view == DECK_MENU_VIEW_ADD_VALUE_SELECT ? 1 : -1);
+                      work->view == DECK_MENU_VIEW_ADD_VALUE_SELECT ||
+                      /* so does Delete (its red box was repeated as bars on the left, the eye's stroke on the right) */
+                      (work->view >= DECK_MENU_VIEW_DELETE_GRID &&
+                       work->view <= DECK_MENU_VIEW_DELETE_PROMPT) ? 1 : -1);
 #endif
     gCardUiSpriteState.gfx = AnimUpdate(&gCardUiSpriteState.anim);
 

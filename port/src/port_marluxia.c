@@ -17,6 +17,7 @@ static int sMode = -1;
 static const uint16_t *sHofs, *sVofs;
 static uint16_t sBody[0x400];
 static int sBodyValid;
+static int sBodyX, sBodyY, sBodyRise;
 
 void PortMarluxiaField(int on) {
     sField = on;
@@ -39,6 +40,11 @@ void PortMarluxiaFieldRow(int gy, int* hofs, int* vofs) {
     switch (sMode) {
     case 0: /* BOS_LST_FLD_BG_MODE_HORIZON */
         *hofs = p[gy < 0 ? 0 : GBA_SCREEN_H - 1] & 0x1FF;
+        if (gy < 0) { /* rows 160..255 of this map are empty: its starry rows 0..71 go on instead, moved aside each time */
+            const int k = (-gy - 1) / 72 + 1;
+            *vofs = (*vofs + 72 * k) & 0x1FF;
+            *hofs = (*hofs + 101 * k) & 0x1FF;
+        }
         break;
     case 1: /* TUNNEL */
         *hofs = sHofs[((p - sHofs) + gy) & 0x3FF] & 0x1FF;
@@ -50,6 +56,67 @@ void PortMarluxiaFieldRow(int gy, int* hofs, int* vofs) {
         *vofs = (p[0] + (gy < 128 ? 0 : 255 - 2 * gy)) & 0x1FF;
         break;
     }
+}
+
+/* HORIZON below the picture: the map ends at row 159 (the cartridge never shows more), so the sea of clouds goes on
+   with the ROM's own green clouds, bank after bank; kCloudTop is where they start in each column of the map. The map
+   pixel for (gx, gy), or 0 in any other mode. */
+static const uint8_t kCloudTop[256] = {
+    142, 142, 141, 141, 141, 142, 142, 141, 141, 141, 141, 141, 141, 142, 142, 143, 143, 144, 144, 144, 145, 146, 147, 147,
+    147, 147, 147, 147, 147, 147, 147, 147, 147, 146, 146, 146, 146, 146, 146, 146, 146, 146, 146, 145, 144, 144, 143, 143,
+    143, 142, 141, 141, 141, 140, 140, 140, 140, 140, 140, 140, 140, 140, 141, 141, 143, 144, 143, 142, 142, 141, 140, 138,
+    136, 135, 135, 134, 133, 132, 131, 131, 130, 130, 130, 130, 129, 129, 128, 127, 127, 126, 125, 125, 124, 124, 123, 123,
+    123, 122, 122, 122, 122, 122, 123, 123, 124, 124, 125, 125, 126, 127, 128, 128, 128, 129, 129, 130, 130, 131, 132, 133,
+    135, 136, 137, 138, 139, 139, 140, 141, 143, 144, 145, 146, 147, 147, 148, 148, 148, 148, 148, 148, 147, 147, 147, 146,
+    145, 144, 143, 143, 142, 142, 142, 142, 142, 142, 143, 143, 144, 144, 144, 143, 142, 142, 141, 141, 141, 142, 142, 141,
+    141, 141, 141, 141, 141, 142, 142, 143, 143, 144, 144, 144, 145, 146, 147, 147, 147, 147, 147, 147, 147, 147, 147, 147,
+    147, 146, 146, 146, 146, 146, 146, 146, 146, 146, 146, 145, 144, 144, 143, 143, 143, 142, 141, 141, 141, 140, 140, 140,
+    140, 140, 140, 140, 140, 140, 141, 141, 143, 144, 145, 146, 147, 147, 148, 148, 148, 148, 148, 148, 147, 147, 147, 146,
+    145, 144, 143, 143, 142, 142, 142, 142, 142, 142, 143, 143, 144, 144, 144, 143,
+};
+
+int PortMarluxiaCloudPixel(int gx, int gy, int hofs, int* px, int* py) {
+    int x = (gx + hofs) & 255, k, row = gy, col = x;
+    if (sMode != 0 || gy < GBA_SCREEN_H)
+        return 0;
+    for (k = (gy - 160) / 26 + 1; k > 0; k--) {
+        row = gy - 38 - (k - 1) * 26;
+        col = (x + k * 93) & 255;
+        if (row >= kCloudTop[col])
+            break;
+    }
+    if (k <= 0) {
+        row = gy;
+        col = x;
+    }
+    if (row > 159) { /* between two banks: the shade of the last row, along its slope */
+        col = (col - 2 * (row - 159)) & 255;
+        row = 159;
+    }
+    *px = col;
+    *py = row;
+    return 1;
+}
+
+int PortEventId(void);
+int PortEventFrame(void);
+
+/* The scene before the fight (event 70) keeps the boss parked just off the picture until its entrance (clock 430):
+   the wide view showed it hanging there for ten seconds. How far above its place it waits; it comes down to it just
+   before, still outside the picture. Multiple of 8. */
+static int MarluxiaRise(void) {
+    int left;
+    if (!PortMarluxiaExtendOn() || PortEventId() != 70)
+        return 0;
+    left = 430 - PortEventFrame();
+    return left <= 0 ? 0 : left > 40 ? 320 : left * 8;
+}
+
+/* where the game puts the body: its scroll alone cannot tell -180 from 76. Returns the rise for its sprites. */
+int PortMarluxiaBodyPos(int sx, int sy) {
+    sBodyX = sx;
+    sBodyY = sy;
+    return sBodyRise = MarluxiaRise();
 }
 
 void PortMarluxiaBodyMap(const void* map) {
@@ -78,6 +145,10 @@ int PortMarluxiaBodyEntry(int gx, int gy, int hofs, int vofs) {
         left -= 512;
     if (top + 128 - GBA_SCREEN_H / 2 > 128)
         top -= 256;
+    if (((sBodyX ^ left) & 511) == 0 && ((sBodyY ^ top) & 255) == 0) {
+        left = sBodyX;
+        top = sBodyY - sBodyRise;
+    }
     u = gx - left;
     v = gy - top;
     if (u < 0 || u >= 256 || v < 0 || v >= 256)

@@ -2,17 +2,9 @@
  * every row buffer it writes (test_ppu_obj_runs.py). */
 #include <stdlib.h>
 /* The PPU is built without SDL here. */
-#define SDL_getenv getenv
-#define SDL_atoi atoi
-#define SDL_clamp(x, a, b) ((x) < (a) ? (a) : (x) > (b) ? (b) : (x))
-#define SDL_GetPerformanceCounter() 0
-#define SDL_GetPerformanceFrequency() 1
 #define main PpuConformanceMain
 #include "ppu_conformance.c"
 #undef main
-int PortFixed480p(void) { return 1; }
-void PortDarksidePrepareBodyRow(PortDarksideBodyRow* row, const void* const* maps, int y, int cx, int cy) {}
-int PortDarksideBodyRowPixel(const PortDarksideBodyRow* row, int x, uint16_t* color) { return 0; }
 
 static uint32_t seed = 27182;
 static uint32_t Random(void) { seed = seed * 1664525u + 1013904223u; return seed >> 8; }
