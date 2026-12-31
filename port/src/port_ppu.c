@@ -3761,6 +3761,9 @@ static int sActorParkedAny;
 /* ApplySceneWalks: how far each sprite is drawn from its place, past the picture (port_scene_voids.h, kSceneWalks) */
 static int16_t sActorPush[PORT_OAM_CAPACITY][2];
 static int sActorPushAny;
+static uint8_t sActorAway[PORT_OAM_CAPACITY]; /* SCENE_WALK_ONWARD: drawn by DrawFadeGhosts instead */
+static uint8_t sActorStays[PORT_OAM_CAPACITY]; /* SCENE_WALK_FIXED: the border of the view may cut it */
+static uint8_t sActorFront[PORT_OAM_CAPACITY]; /* SCENE_WALK_FRONT: before the scenery, out of the GBA picture */
 static uint8_t sActorLeave[PORT_OAM_CAPACITY]; /* SCENE_WALK_FADE: it dissolves as it goes (FadeActors) */
 
 /* The scene map's pixel at the picture's corner. */
@@ -3930,6 +3933,136 @@ static int ActorShadowTiles(int i) {
     return t == gBtlShadowTiles || t == gBtlShadowSmallTiles || t == gBtlShadowLargeTiles;
 }
 
+/* What an actor outside the GBA picture looks like, kept to draw it when the game no longer does (FadeActors). */
+#define ACTOR_FADE 16
+#define FADE_TRACKS 24
+#define FADE_PARTS 12
+#define FADE_TILES 160
+typedef struct FadePart {
+    int16_t x, y, pa, pb, pc, pd; /* on the map */
+    uint16_t a0, a1, a2, tile;
+} FadePart;
+typedef struct FadeTrack {
+    const void* palette;
+    int x, y, level, age, live, matched, seen, parts, tiles, edge, echo;
+    FadePart part[FADE_PARTS];
+    uint16_t colours[FADE_PARTS][16];
+    uint8_t vram[FADE_TILES * 32];
+    int still, whole; /* frames in one place, the camera too; it has been wholly in the view */
+} FadeTrack;
+static FadeTrack sFade[FADE_TRACKS];
+static int sFadeGhosts, sFadeCamX, sFadeCamY;
+
+/* Keeps what the actor looks like, for when it is gone. */
+static void KeepFadeParts(FadeTrack* t, int first, int camX, int camY) {
+    int j;
+    t->parts = t->tiles = 0;
+    if ((IO16(0) & 7) >= 3) return;
+    for (j = first; j < OamCount(); j++) {
+        const uint16_t a0 = OamAttr(j, 0), a1 = OamAttr(j, 1), a2 = OamAttr(j, 2);
+        const int shape = a0 >> 14, size = a1 >> 14, mode = (a0 >> 10) & 3;
+        int tiles, row, wide, x = a1 & 0x1FF, y = a0 & 0xFF;
+        FadePart* q;
+        if (!sOamTag[j].anchorValid || sOamTag[j].anchorX != sOamTag[first].anchorX ||
+            sOamTag[j].anchorY != sOamTag[first].anchorY || shape == 3 || ((a0 >> 8) & 3) == 2) continue;
+        wide = sObjSize[shape][size][0] >> 3;
+        tiles = wide * (sObjSize[shape][size][1] >> 3);
+        if ((a0 & 0x2000) || mode > 1 || sMainHdPart[j] || t->parts == FADE_PARTS || t->tiles + tiles > FADE_TILES) {
+            t->parts = 0; /* not one this can draw again whole */
+            return;
+        }
+        if ((sOamExt[j].x & 0x1FF) == x && (sOamExt[j].y & 0xFF) == y) x = sOamExt[j].x, y = sOamExt[j].y;
+        else {
+            if (y >= sBottom) y -= 256;
+            if (x >= sRight) x -= 512;
+        }
+        q = &t->part[t->parts];
+        q->x = (int16_t)(camX + x + (sActorPushAny ? sActorPush[j][0] : 0));
+        q->y = (int16_t)(camY + y + (sActorPushAny ? sActorPush[j][1] : 0));
+        q->a0 = a0; q->a1 = a1; q->a2 = a2;
+        q->tile = (uint16_t)t->tiles;
+        if (a0 & 0x100) {
+            const uint16_t* m = OAM16 + ((a1 >> 9) & 31) * 16;
+            q->pa = (int16_t)m[3]; q->pb = (int16_t)m[7]; q->pc = (int16_t)m[11]; q->pd = (int16_t)m[15];
+        }
+        for (row = 0; row < tiles / wide; row++) {
+            const int from = (a2 & 0x3FF) + row * ((IO16(0) & 0x40) ? wide : 32);
+            if (from + wide > 1024) { t->parts = 0; return; }
+            memcpy(t->vram + (t->tiles + row * wide) * 32, VRAM8 + 0x10000 + from * 32, (size_t)wide * 32);
+        }
+        memcpy(t->colours[t->parts], PLTT16 + 256 + (a2 >> 12) * 16, 32);
+        t->tiles += tiles;
+        t->parts++;
+    }
+}
+
+/* SCENE_WALK_ONWARD: an actor that runs out of the GBA picture and stops there, just past it. Its last strides are
+   kept, and once it stops they are drawn over and over, at its own pace, until it is out of the wide view too. */
+#define RUN_ACTORS 3
+#define RUN_STRIDES 20
+typedef struct RunTrack {
+    FadeTrack stride[RUN_STRIDES]; /* every second frame */
+    const void* palette;
+    int count, period, x, y;
+    unsigned frame;
+} RunTrack;
+static RunTrack sRun[RUN_ACTORS];
+static int sRunCount, sRunShown;
+
+static int SameStride(const RunTrack* run, int a, int b) {
+    const FadeTrack* const p = &run->stride[a % RUN_STRIDES];
+    const FadeTrack* const q = &run->stride[b % RUN_STRIDES];
+    return p->parts == q->parts && p->tiles == q->tiles && memcmp(p->vram, q->vram, (size_t)p->tiles * 32) == 0;
+}
+
+static void RunOnward(const void* palette, int i, int ax, int ay, int camX, int camY, int there) {
+    RunTrack* run;
+    int j, n;
+    for (n = 0; n < sRunCount && sRun[n].palette != palette; n++) ;
+    if (n == sRunCount) {
+        if (there || n == RUN_ACTORS) return;
+        sRun[sRunCount++].palette = palette;
+        sRun[n].count = sRun[n].period = 0;
+    }
+    run = &sRun[n];
+    if (!run->period && (ax != run->x || ay != run->y || !run->count)) {
+        if (!run->count || sActorSceneFrames >= run->frame + 2) {
+            FadeTrack* const t = &run->stride[run->count % RUN_STRIDES];
+            KeepFadeParts(t, i, camX, camY);
+            if (!t->parts) return;
+            t->x = ax;
+            t->y = ay;
+            t->level = ACTOR_FADE;
+            run->count++;
+            run->frame = sActorSceneFrames;
+            run->x = ax;
+            run->y = ay;
+        }
+        return;
+    }
+    if (!there || ActorInkInPicture(i)) return;
+    if (!run->period) { /* it has stopped: where did its last two strides come before? */
+        const int last = run->count - 1, most = PPU_MIN(run->count, RUN_STRIDES) - 2;
+        int same = 1;
+        if (sActorSceneFrames < run->frame + 3) return;
+        for (n = 1; n <= most && !run->period; n++) {
+            same &= SameStride(run, last, last - n);
+            if (!same && SameStride(run, last, last - n) && SameStride(run, last - 1, last - 1 - n)) run->period = n;
+        }
+        if (!run->period) run->period = most > 0 ? most : -1;
+        if (FrameEnv("KHCOM_ACTORLOG"))
+            PortLog("actor onward %04x: %d,%d strides %d period %d frame %u", (unsigned)((uintptr_t)palette & 0xFFFF), ax, ay, run->count, run->period, sActorSceneFrames);
+    }
+    if (run->period < 0) return;
+    for (n = 0; n < PPU_MIN(run->count, RUN_STRIDES); n++) /* the scene fades to black by its palettes */
+        for (j = 0; j < run->stride[n].parts; j++)
+            memcpy(run->stride[n].colours[j], PLTT16 + 256 + (run->stride[n].part[j].a2 >> 12) * 16, 32);
+    for (j = i; j < OamCount(); j++)
+        if (sOamTag[j].anchorValid && sOamTag[j].anchorX == sOamTag[i].anchorX && sOamTag[j].anchorY == sOamTag[i].anchorY)
+            sActorAway[j] = 1;
+    sRunShown |= 1 << (int)(run - sRun);
+}
+
 /* Actors whose place outside the GBA picture is inside the wide one: they come from past the view's edge and leave
    through it, along their own way, instead of standing there or being gone at once. Only what is drawn moves, and
    never while any part of the actor is in the GBA picture. */
@@ -3941,7 +4074,7 @@ static void ApplySceneWalks(int camX, int camY) {
     int i, j, k, count, here = 0;
     const int clock = PortEventFrame();
     const PortSceneWalk* walks = SceneWalks(&count);
-    if (lastScene != sActorSceneKey || sActorSceneFrames < lastFrames) memset(state, 0, sizeof(state));
+    if (lastScene != sActorSceneKey || sActorSceneFrames < lastFrames) memset(state, 0, sizeof(state)), sRunCount = 0;
     lastScene = sActorSceneKey;
     lastFrames = sActorSceneFrames;
     for (k = 0; k < count; k++) here |= walks[k].event == SceneNumber(sActorSceneKey);
@@ -3973,6 +4106,20 @@ static void ApplySceneWalks(int camX, int camY) {
             const int rest = (rx * v->dx + ry * v->dy) * 256 / len, off = abs(rx * v->dy - ry * v->dx) * 256 / len;
             int left, push, out, px, py;
             if (v->event != SceneNumber(sActorSceneKey)) continue;
+            if (v->kind == SCENE_WALK_ONWARD) {
+                if (clock >= v->from && (!v->to || clock < v->to) && rest < v->length && rest >= -4 && off <= 24)
+                    RunOnward(sOamHd[body].palette, i, ax, ay, camX, camY, rest <= 4 && off <= 4);
+                continue;
+            }
+            if (v->kind == SCENE_WALK_FIXED || v->kind == SCENE_WALK_FRONT) {
+                uint8_t* const flag = v->kind == SCENE_WALK_FIXED ? sActorStays : sActorFront;
+                if (clock < v->from || (v->to && clock >= v->to)) continue;
+                if (v->kind == SCENE_WALK_FIXED ? abs(rx) > 3 || abs(ry) > 3 : rx < 0 || ry > 0) continue;
+                for (j = i; j < OamCount(); j++)
+                    if (sOamTag[j].anchorValid && sOamTag[j].anchorX == sOamTag[i].anchorX && sOamTag[j].anchorY == sOamTag[i].anchorY)
+                        flag[j] = 1;
+                continue;
+            }
             if (rim && v->kind != SCENE_WALK_FADE) continue; /* one that fades keeps what the picture shows of it */
             if (v->kind == SCENE_WALK_FADE) {
                 if (clock < v->from || (v->to && clock >= v->to) || rest >= v->length || rest < -4 || off > 10) continue;
@@ -4051,68 +4198,6 @@ static void KeepFarActors(void) {
    there, over ACTOR_FADE frames (KHCOM_ACTORFADE=off: at once, as before). Not sparks and dust, nor the images a quick
    one leaves behind. An actor is followed by its palette and by
    how near it is to where it was. One in the GBA picture is never touched, nor is one that comes in from past the view. */
-#define ACTOR_FADE 16
-#define FADE_TRACKS 24
-#define FADE_PARTS 12
-#define FADE_TILES 160
-typedef struct FadePart {
-    int16_t x, y, pa, pb, pc, pd; /* on the map */
-    uint16_t a0, a1, a2, tile;
-} FadePart;
-typedef struct FadeTrack {
-    const void* palette;
-    int x, y, level, age, live, matched, seen, parts, tiles, edge, echo;
-    FadePart part[FADE_PARTS];
-    uint16_t colours[FADE_PARTS][16];
-    uint8_t vram[FADE_TILES * 32];
-    int still, whole; /* frames in one place, the camera too; it has been wholly in the view */
-} FadeTrack;
-static FadeTrack sFade[FADE_TRACKS];
-static int sFadeGhosts, sFadeCamX, sFadeCamY;
-
-/* Keeps what the actor looks like, for when it is gone. */
-static void KeepFadeParts(FadeTrack* t, int first, int camX, int camY) {
-    int j;
-    t->parts = t->tiles = 0;
-    if ((IO16(0) & 7) >= 3) return;
-    for (j = first; j < OamCount(); j++) {
-        const uint16_t a0 = OamAttr(j, 0), a1 = OamAttr(j, 1), a2 = OamAttr(j, 2);
-        const int shape = a0 >> 14, size = a1 >> 14, mode = (a0 >> 10) & 3;
-        int tiles, row, wide, x = a1 & 0x1FF, y = a0 & 0xFF;
-        FadePart* q;
-        if (!sOamTag[j].anchorValid || sOamTag[j].anchorX != sOamTag[first].anchorX ||
-            sOamTag[j].anchorY != sOamTag[first].anchorY || shape == 3 || ((a0 >> 8) & 3) == 2) continue;
-        wide = sObjSize[shape][size][0] >> 3;
-        tiles = wide * (sObjSize[shape][size][1] >> 3);
-        if ((a0 & 0x2000) || mode > 1 || sMainHdPart[j] || t->parts == FADE_PARTS || t->tiles + tiles > FADE_TILES) {
-            t->parts = 0; /* not one this can draw again whole */
-            return;
-        }
-        if ((sOamExt[j].x & 0x1FF) == x && (sOamExt[j].y & 0xFF) == y) x = sOamExt[j].x, y = sOamExt[j].y;
-        else {
-            if (y >= sBottom) y -= 256;
-            if (x >= sRight) x -= 512;
-        }
-        q = &t->part[t->parts];
-        q->x = (int16_t)(camX + x + (sActorPushAny ? sActorPush[j][0] : 0));
-        q->y = (int16_t)(camY + y + (sActorPushAny ? sActorPush[j][1] : 0));
-        q->a0 = a0; q->a1 = a1; q->a2 = a2;
-        q->tile = (uint16_t)t->tiles;
-        if (a0 & 0x100) {
-            const uint16_t* m = OAM16 + ((a1 >> 9) & 31) * 16;
-            q->pa = (int16_t)m[3]; q->pb = (int16_t)m[7]; q->pc = (int16_t)m[11]; q->pd = (int16_t)m[15];
-        }
-        for (row = 0; row < tiles / wide; row++) {
-            const int from = (a2 & 0x3FF) + row * ((IO16(0) & 0x40) ? wide : 32);
-            if (from + wide > 1024) { t->parts = 0; return; }
-            memcpy(t->vram + (t->tiles + row * wide) * 32, VRAM8 + 0x10000 + from * 32, (size_t)wide * 32);
-        }
-        memcpy(t->colours[t->parts], PLTT16 + 256 + (a2 >> 12) * 16, 32);
-        t->tiles += tiles;
-        t->parts++;
-    }
-}
-
 /* Someone in the same colours still stands there: a trail, or a double; else it is the same one, moved. */
 static int FadeStillThere(const FadeTrack* t, int camX, int camY) {
     int i;
@@ -4167,6 +4252,14 @@ static void FadeActors(int camX, int camY) {
             x1 = SDL_max(x1, x + (sObjSize[shape][size][0] << dbl)); y1 = SDL_max(y1, y + (sObjSize[shape][size][1] << dbl));
         }
         if (!key || (sActorParkedAny && sActorParked[i] == ACTOR_PARKED)) continue; /* one that waits unseen is not there */
+        if (sActorAway[i]) { /* the one that runs on takes its place */
+            if (!sActorParkedAny) memset(sActorParked, 0, sizeof(sActorParked)), sActorParkedAny = 1;
+            for (j = i; j < OamCount(); j++) if (sActorAway[j]) sActorParked[j] = ACTOR_PARKED;
+            for (k = 0; k < FADE_TRACKS; k++)
+                if (sFade[k].palette == key && abs(sFade[k].x - camX - sOamTag[i].anchorX) < 33 &&
+                    abs(sFade[k].y - camY - sOamTag[i].anchorY) < 33) sFade[k].live = 0;
+            continue;
+        }
         if (x1 - x0 <= 16 && y1 - y0 <= 16) continue;
         inside = x0 < GBA_SCREEN_W - 6 && x1 > 6 && y0 < GBA_SCREEN_H - 6 && y1 > 6; /* not by a blank rim */
         edge = x0 <= sLeft || x1 >= sRight || y0 <= sTop || y1 >= sBottom;
@@ -4187,7 +4280,7 @@ static void FadeActors(int camX, int camY) {
                 t->echo |= k != best && sFade[k].live && sFade[k].palette == key && abs(sFade[k].x - ax) < 64 &&
                            abs(sFade[k].y - ay) < 64 && (sFade[k].matched || FadeStillThere(&sFade[k], camX, camY));
             for (k = 0; k < FADE_TRACKS; k++) /* the script puts it elsewhere at once, as the cartridge shows: never two of it */
-                if (k != best && sFade[k].live && !sFade[k].matched && sFade[k].palette == key && sFade[k].level == ACTOR_FADE &&
+                if (k != best && sFade[k].live && !sFade[k].matched && sFade[k].palette == key && sFade[k].level == ACTOR_FADE && inside &&
                     !FadeStillThere(&sFade[k], camX, camY)) sFade[k].live = 0, moved = 1;
             /* across the border of the view: walking in shows a little of it first, more than that is out of nowhere */
             t->level = cut || inside || moved || t->echo ||
@@ -4207,7 +4300,7 @@ static void FadeActors(int camX, int camY) {
         t->seen |= inside;
         if (!edge) t->whole = 1;
         /* one that waits where the border of this view cuts it, and has not come in yet: not until it moves */
-        leave = sActorLeave[i] || (edge && !t->whole &&
+        leave = sActorLeave[i] || (edge && !t->whole && !sActorStays[i] &&
                                    (t->level < ACTOR_FADE ? t->still > 3 || t->age < 5 : t->still > 20) &&
                                    ((PPU_MIN(x1, sRight) - SDL_max(x0, sLeft)) * 5 < (x1 - x0) * 4 ||
                                     (PPU_MIN(y1, sBottom) - SDL_max(y0, sTop)) * 5 < (y1 - y0) * 4));
@@ -4253,17 +4346,16 @@ static void FadeActors(int camX, int camY) {
 }
 
 /* The actors on their way out of FadeActors, behind those that are there, and never over the GBA picture. */
-static void DrawFadeGhosts(int gy) {
+static void DrawGhost(const FadeTrack* t, int gy, int dx, int dy, int front) {
     static const uint8_t kOrder[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
-    int k, n, sx;
-    for (k = 0; k < FADE_TRACKS; k++) {
-        const FadeTrack* t = &sFade[k];
-        if (!t->live || t->matched) continue;
+    int n, sx;
+    {
         for (n = 0; n < t->parts; n++) {
             const FadePart* q = &t->part[n];
             const int ow = sObjSize[q->a0 >> 14][q->a1 >> 14][0], oh = sObjSize[q->a0 >> 14][q->a1 >> 14][1];
             const int affine = (q->a0 >> 8) & 1, dbl = affine && (q->a0 & 0x200), bw = ow << dbl, bh = oh << dbl;
-            const int ox = q->x - sFadeCamX, line = gy - (q->y - sFadeCamY), prio = (q->a2 >> 10) & 3;
+            const int ox = q->x + dx - sFadeCamX, line = gy - (q->y + dy - sFadeCamY);
+            const int prio = PPU_MIN((q->a2 >> 10) & 3, front ? 1 : 3);
             if (line < 0 || line >= bh) continue;
             for (sx = 0; sx < bw; sx++) {
                 const int gx = ox + sx, x = gx + gPortScreen.originX;
@@ -4288,6 +4380,25 @@ static void DrawFadeGhosts(int gy) {
             }
         }
     }
+}
+
+static void DrawFadeGhosts(int gy) {
+    int k;
+    for (k = 0; k < RUN_ACTORS; k++) {
+        const RunTrack* const run = &sRun[k];
+        const int last = run->count - 1, on = (int)(sActorSceneFrames - run->frame);
+        const FadeTrack *from, *to;
+        int turns;
+        if (!(sRunShown >> k & 1)) continue;
+        from = &run->stride[(last - run->period) % RUN_STRIDES];
+        to = &run->stride[last % RUN_STRIDES];
+        turns = (on / 2 - 1) / run->period + 1; /* what one turn of its strides covers, once more each time */
+        DrawGhost(&run->stride[(last - run->period + 1 + (on / 2 - 1) % run->period) % RUN_STRIDES], gy,
+                  turns * (to->x - from->x) + (on & 1) * (to->x - from->x) / (2 * run->period),
+                  turns * (to->y - from->y) + (on & 1) * (to->y - from->y) / (2 * run->period), 1);
+    }
+    for (k = 0; k < FADE_TRACKS; k++)
+        if (sFade[k].live && !sFade[k].matched) DrawGhost(&sFade[k], gy, 0, 0, 0);
 }
 
 static void ParkActors(void) {
@@ -4332,6 +4443,10 @@ static void PrepareParkedActors(void) {
     sActorPushAny = 0;
     sFadeGhosts = 0;
     memset(sActorLeave, 0, sizeof(sActorLeave));
+    memset(sActorStays, 0, sizeof(sActorStays));
+    memset(sActorAway, 0, sizeof(sActorAway));
+    sRunShown = 0;
+    memset(sActorFront, 0, sizeof(sActorFront));
     if (!gPortScreen.wide || sEnvActorFrameOff || sActorSceneKey < 0) return;
     if (SceneCamera(&x, &y)) ApplySceneWalks(x, y);
     ParkActors();
@@ -4554,6 +4669,7 @@ static void DrawObjs(int gy, uint16_t dispcnt) {
         if (!sceneActorFrame && (line < 0 || line >= bh))
             continue;
         const int dissolve = sActorParkedAny ? sActorParked[i] : 0;
+        const int front = sActorFront[i] && prio > 1, ownPrio = prio;
         if (dissolve == ACTOR_PARKED)
             continue;
         int bandOnly = sMainHdPart[i] && !PortHdSpriteKeepsCartridge(sOamHd[i].id);
@@ -4650,7 +4766,7 @@ static void DrawObjs(int gy, uint16_t dispcnt) {
             ObjAffineClip(pa, pa * cx0 + pb * cy, -(ow / 2) * 256, (ow - ow / 2) * 256, &sxFirst, &sxEnd);
             ObjAffineClip(pc, pc * cx0 + pd * cy, -(oh / 2) * 256, (oh - oh / 2) * 256, &sxFirst, &sxEnd);
         }
-        if (sObjRowRuns && !dissolve && !affine && !bpp8 && !(objMosaic && mosH > 1) && mode != 2 && !sMainHdPart[i] &&
+        if (sObjRowRuns && !dissolve && !front && !affine && !bpp8 && !(objMosaic && mosH > 1) && mode != 2 && !sMainHdPart[i] &&
             !sOamTag[i].header && !sWorldBlendActive && !sPanelSlash[i] && !sPanelDigit[i] && !(HdTextGlyph(i) && sOamTag[i].style == 2) &&
             !(gPortScreen.wide && sActorSceneKey == EVENT_081_MONSTORO_E3)) {
             const int row = (a1 & 0x2000) ? oh - 1 - line : line;
@@ -4668,6 +4784,7 @@ static void DrawObjs(int gy, uint16_t dispcnt) {
 
             if (gx < sLeft || gx >= sRight)
                 continue;
+            if (front) prio = (unsigned)gx < GBA_SCREEN_W && (unsigned)gy < GBA_SCREEN_H ? ownPrio : 1;
             /* the message window, its portrait and text (priority 0) stay where the game puts them (112, PR #71) */
             if (sOamTag[i].clipX0 < sOamTag[i].clipX1 &&
                 (gx < sOamTag[i].clipX0 || gx >= sOamTag[i].clipX1))
@@ -4800,7 +4917,7 @@ static void DrawObjs(int gy, uint16_t dispcnt) {
             }
         }
     }
-    if (sFadeGhosts) DrawFadeGhosts(gy);
+    if (sFadeGhosts || sRunShown) DrawFadeGhosts(gy);
 }
 
 /* ---- windows --------------------------------------------------------------- */

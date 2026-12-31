@@ -3,7 +3,7 @@
 ## v3.2.0
 
 - Story scenes: continuations made for each background, from the cartridge's own tiles, take the place of repeated or mirrored ones beyond the 240x160 picture.
-- Story scenes: characters who wait outside the cartridge's picture are not in view before their moment; they come and go at the edge of the wider picture, or fade.
+- Story scenes: characters who wait outside the cartridge's picture are not in view before their moment; they come and go at the edge of the wider picture, or fade. Those who run off keep running until they are out of view, and what belongs to the place stays.
 - Boss arenas: the sides of the arenas and the parts of the large bosses that the cartridge leaves out of its picture are drawn whole.
 - Endings, rooms, link menus and card menus: the sides of the wider picture no longer keep pieces of the screen before.
 - Endings: the closing pictures of Sora's and Riku's stories go on to the edges of the screen, and fade with the picture.
