@@ -4130,7 +4130,7 @@ static void ApplySceneWalks(int camX, int camY) {
             }
             if (v->kind >= SCENE_WALK_ARRIVE) { /* by the script's clock, where it stands: (x, y) */
                 if (abs(rx) > 3 || abs(ry) > 3 || clock >= v->to) continue;
-                if (v->kind == SCENE_WALK_STAND && clock < v->from) continue;
+                if ((v->kind == SCENE_WALK_STAND || v->kind == SCENE_WALK_AWAY) && clock < v->from) continue;
                 if (v->kind == SCENE_WALK_STAND) px = v->dx, py = v->dy;
                 else {
                     out = WalkOutDistance(i, v->dx, v->dy) + 512 * 256 / len;
@@ -4230,7 +4230,7 @@ static void FadeActors(int camX, int camY) {
     memset(done, 0, sizeof(done));
     for (i = 0; i < OamCount(); i++) {
         const void* key = NULL;
-        int x0 = 9999, y0 = 9999, x1 = -9999, y1 = -9999, best = -1, closest = 33, inside, ax, ay, edge, moved = 0, leave;
+        int x0 = 9999, y0 = 9999, x1 = -9999, y1 = -9999, best = -1, closest, inside, ax, ay, edge, moved = 0, leave;
         FadeTrack* t;
         if (done[i] || !WorldActor(i)) continue;
         for (j = i; j < OamCount(); j++) {
@@ -4265,6 +4265,7 @@ static void FadeActors(int camX, int camY) {
         edge = x0 <= sLeft || x1 >= sRight || y0 <= sTop || y1 >= sBottom;
         ax = camX + sOamTag[i].anchorX + (sActorPushAny ? sActorPush[i][0] : 0);
         ay = camY + sOamTag[i].anchorY + (sActorPushAny ? sActorPush[i][1] : 0);
+        closest = inside ? 33 : 17; /* past the picture, a longer jump is the script putting it elsewhere */
         for (k = 0; k < FADE_TRACKS; k++) {
             const int d = SDL_max(abs(sFade[k].x - ax), abs(sFade[k].y - ay));
             if (sFade[k].live && !sFade[k].matched && sFade[k].palette == key && d < closest) closest = d, best = k;
