@@ -7033,6 +7033,13 @@ void PortPpuBeginFrame(void) {
         if ((dispcnt & (0x100 << b)) && (mode == 2 || (mode == 1 && b == 2)) && (IO16(0x08 + b * 2) >> 14) >= 2)
             any = 1;
     }
+    /* Between two modes the game shows a frame with every layer off, only the backdrop's colour: no map to extend, so
+       it fell back to the bare GBA box (a white band with black above and below, entering the 100 Acre Wood). It
+       keeps the view of the frame before. */
+    static int wideBefore;
+    const int onlyBackdrop = !(dispcnt & 0x1F80);
+    if (onlyBackdrop && wideBefore)
+        any = 1;
     /* the door's spotlight (hitting a door, then room synthesis) is a
        GBA-size scene: shown at the window's height like the other menus,
        never as a small picture at the world's zoom */
@@ -7045,6 +7052,8 @@ void PortPpuBeginFrame(void) {
                        && (gPortScreen.width > GBA_SCREEN_W || gPortScreen.height > GBA_SCREEN_H)
                        && !(dispcnt & 0x80);
     }
+    if (!onlyBackdrop)
+        wideBefore = gPortScreen.wide;
     /* 184: the last words are said over nothing, below the room: the wide view does not show the room again over them */
     if (gPortScreen.wide && !sBattleView && sActorSceneKey >= 0 && SceneNumber(sActorSceneKey) == 184 && PortEventFrame() >= 1590)
         for (b = 2; b < 4; b++)

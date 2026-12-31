@@ -4138,6 +4138,11 @@ void task_poo_piglet_0(PooPigletWork* work) {
         work->interactionId = AddPoohInteraction(&work->collider, CARD_MSG_PIGLET_TALK);
         SetPoohInteractionEnabled(work->interactionId, FALSE);
     }
+#ifdef PLATFORM_PC
+    else {
+        work->interactionId = 0xFFFF; /* nothing to talk about yet: the cartridge leaves whatever the memory held */
+    }
+#endif
 }
 
 u8 task_poo_piglet_1(PooPigletWork* work) {
@@ -7767,6 +7772,13 @@ u16 AddPoohInteraction(Collider* collider, u16 message) {
 }
 
 void SetPoohInteractionEnabled(u16 id, u8 enabled) {
+    // @bug Piglet passes an id it never got until its event is done, and AddPoohInteraction gives 0xFFFF when full.
+#ifdef PLATFORM_PC
+    if (id >= sPoohInteractions->count) {
+        return;
+    }
+#endif
+
     sPoohInteractions->entries[id].enabled = enabled;
 }
 
