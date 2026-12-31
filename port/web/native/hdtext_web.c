@@ -25,6 +25,7 @@ int gPortWebHdReady;
 const uint16_t* PortLatinGlyphWidths(void);
 uint32_t PortFrameCount(void);
 EMSCRIPTEN_KEEPALIVE void PortWebSetHdReady(int ready) {gPortWebHdReady=ready;}
+int PortPortableHdReady(void) {return gPortWebHdReady;}
 EM_JS(int, WebRaster, (int style,float cap,float gameWidth,int code,int jp,void* pixels,int* metrics), {
     return Module.rasterGlyph ? Module.rasterGlyph(style,cap,gameWidth,code,jp,pixels,metrics) : 0;
 });
