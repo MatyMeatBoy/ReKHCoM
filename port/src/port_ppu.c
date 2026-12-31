@@ -6143,10 +6143,12 @@ static void RenderLine(int y, int gy) {
     }
 
     {
-        int x, inside = !gPortScreen.wide || (gy >= 0 && gy < GBA_SCREEN_H);
+        /* every layer off between two modes: the backdrop's colour is the whole picture, also past the cartridge's */
+        const int whole = !gPortScreen.wide || !(dispcnt & 0x1F80);
+        int x, inside = whole || (gy >= 0 && gy < GBA_SCREEN_H);
         for (x = 0; x < w; x++) {
             int gx = x - gPortScreen.originX;
-            sInWorld[x] = inside && (!gPortScreen.wide || (gx >= 0 && gx < GBA_SCREEN_W));
+            sInWorld[x] = inside && (whole || (gx >= 0 && gx < GBA_SCREEN_W));
         }
     }
 
