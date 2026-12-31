@@ -17,7 +17,7 @@ static const PortSceneVoid kSceneVoids[] = {
     { 104, -8, -8, 16, 16 },    /* Flounder: gone later without leaving */
     { 115, -8, -8, 16, 16 },    /* Jiminy and a shadow without him */
     { 117, -24, -48, 0, -24 },  /* Peter hanging in the air */
-    { 117, -20, 52, -4, 68 },   /* and his shadow */
+    { 117, -16, 56, -8, 64 },   /* and his shadow: Sora passes close by */
     { 119, 24, 80, 48, 104 },   /* Tinker Bell */
     { 119, 24, 184, 48, 208 },
     { 168, -60, 140, 32, 206 }, /* Riku's replica, once out through the wall */
@@ -52,6 +52,10 @@ static const PortSceneWalk kSceneWalks[] = {
     { 96, 313, 206, 1, 0, 0, SCENE_WALK_FIXED, 0, 0 },
     { 96, 302, 213, 1, 0, 0, SCENE_WALK_FIXED, 0, 0 },
     { 96, 368, 267, 1, 0, 0, SCENE_WALK_FIXED, 0, 0 },
+    { 98, 265, 228, 1, 0, 0, SCENE_WALK_FIXED, 0, 0 },       /* the Queen's court is there from the start */
+    { 98, 279, 253, 1, 0, 0, SCENE_WALK_FIXED, 0, 0 },
+    { 98, 347, 258, 1, 0, 0, SCENE_WALK_FIXED, 0, 0 },
+    { 98, 353, 288, 1, 0, 0, SCENE_WALK_FIXED, 0, 0 },
     { 101, 16, 106, -2, -1, 40, SCENE_WALK_ENTER, 0, 0 },    /* Ariel comes swimming, */
     { 101, 376, 120, 2, -1, 26, SCENE_WALK_LEAVE, 0, 0 },    /* and swims away */
     { 103, 289, 176, 2, -1, 0, SCENE_WALK_AWAY, 0, 132 },    /* Ariel, until Sora finds her */
@@ -70,6 +74,7 @@ static const PortSceneWalk kSceneWalks[] = {
     { 124, 106, 300, 1, 0, 0, SCENE_WALK_FIXED, 1286, 0 },
     { 124, 129, 342, 1, 0, 0, SCENE_WALK_FIXED, 1286, 0 },
     { 124, 83, 323, 1, 0, 0, SCENE_WALK_FIXED, 1286, 0 },
+    { 126, 328, 211, 1, 0, 0, SCENE_WALK_FIXED, 0, 0 },      /* Cloud lies there */
     { 130, 503, 460, -107, -115, 0, SCENE_WALK_STAND, 1866, 1902 }, /* Sora, Donald and Goofy, back with the light */
     { 130, 480, 474, -109, -106, 0, SCENE_WALK_STAND, 1866, 1902 },
     { 130, 449, 412, -16, -66, 0, SCENE_WALK_STAND, 1866, 1902 },
@@ -89,6 +94,7 @@ static const PortSceneWalk kSceneWalks[] = {
     { 131, 168, 416, 1, 0, 0, SCENE_WALK_FIXED, 0, 0 },      /* the glass cases */
     { 131, 224, 432, 1, 0, 0, SCENE_WALK_FIXED, 0, 0 },
     { 131, 48, 376, 1, 0, 0, SCENE_WALK_FIXED, 0, 0 },
+    { 141, 2544, 1368, 2, 1, 96, SCENE_WALK_LEAVE, 0, 0 },   /* Tigger bounces off */
     { 154, 279, 260, 2, -1, 0, SCENE_WALK_AWAY, 0, 70 },     /* Maleficent, as Riku sees her */
     { 163, 829, 228, 2, -1, 0, SCENE_WALK_AWAY, 0, 333 },    /* Riku's replica, until he comes down to him */
     { 168, 155, 258, -2, 1, 0, SCENE_WALK_AWAY, 0, 303 },    /* and until he walks in on the two of them */

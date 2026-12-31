@@ -4208,6 +4208,15 @@ static int FadeStillThere(const FadeTrack* t, int camX, int camY) {
     return 0;
 }
 
+/* Scenery made of sprites (jars, barrels, mushrooms, pillars) has no shadow of its own, as everyone who walks does. */
+static int ActorHasShadow(int i) {
+    int j;
+    for (j = 0; j < OamCount(); j++)
+        if (sOamTag[j].anchorValid && abs(sOamTag[j].anchorX - sOamTag[i].anchorX) < 9 &&
+            abs(sOamTag[j].anchorY - sOamTag[i].anchorY) < 9 && ActorShadowTiles(j)) return 1;
+    return 0;
+}
+
 static void FadeActors(int camX, int camY) {
     static int lastScene = -2;
     static unsigned lastFrame;
@@ -4230,7 +4239,7 @@ static void FadeActors(int camX, int camY) {
     memset(done, 0, sizeof(done));
     for (i = 0; i < OamCount(); i++) {
         const void* key = NULL;
-        int x0 = 9999, y0 = 9999, x1 = -9999, y1 = -9999, best = -1, closest, inside, ax, ay, edge, moved = 0, leave;
+        int x0 = 9999, y0 = 9999, x1 = -9999, y1 = -9999, best = -1, closest, inside, ax, ay, edge, moved = 0, leave, waits;
         FadeTrack* t;
         if (done[i] || !WorldActor(i)) continue;
         for (j = i; j < OamCount(); j++) {
@@ -4265,6 +4274,10 @@ static void FadeActors(int camX, int camY) {
         edge = x0 <= sLeft || x1 >= sRight || y0 <= sTop || y1 >= sBottom;
         ax = camX + sOamTag[i].anchorX + (sActorPushAny ? sActorPush[i][0] : 0);
         ay = camY + sOamTag[i].anchorY + (sActorPushAny ? sActorPush[i][1] : 0);
+        /* someone the border of this view cuts: not scenery, which is simply there */
+        waits = edge && !sActorStays[i] &&
+                ((PPU_MIN(x1, sRight) - SDL_max(x0, sLeft)) * 5 < (x1 - x0) * 4 ||
+                 (PPU_MIN(y1, sBottom) - SDL_max(y0, sTop)) * 5 < (y1 - y0) * 4) && ActorHasShadow(i);
         closest = inside ? 33 : 17; /* past the picture, a longer jump is the script putting it elsewhere */
         for (k = 0; k < FADE_TRACKS; k++) {
             const int d = SDL_max(abs(sFade[k].x - ax), abs(sFade[k].y - ay));
@@ -4284,7 +4297,7 @@ static void FadeActors(int camX, int camY) {
                 if (k != best && sFade[k].live && !sFade[k].matched && sFade[k].palette == key && sFade[k].level == ACTOR_FADE && inside &&
                     !FadeStillThere(&sFade[k], camX, camY)) sFade[k].live = 0, moved = 1;
             /* across the border of the view: walking in shows a little of it first, more than that is out of nowhere */
-            t->level = cut || inside || moved || t->echo ||
+            t->level = (cut && (inside || !waits || sActorSceneFrames >= 8)) || inside || moved || t->echo ||
                        (edge && (PPU_MIN(x1, sRight) - SDL_max(x0, sLeft) <= 10 || PPU_MIN(y1, sBottom) - SDL_max(y0, sTop) <= 10))
                        ? ACTOR_FADE : 0;
             if (log && !t->level)
@@ -4300,11 +4313,11 @@ static void FadeActors(int camX, int camY) {
         t->edge = edge;
         t->seen |= inside;
         if (!edge) t->whole = 1;
-        /* one that waits where the border of this view cuts it, and has not come in yet: not until it moves */
-        leave = sActorLeave[i] || (edge && !t->whole && !sActorStays[i] &&
-                                   (t->level < ACTOR_FADE ? t->still > 3 || t->age < 5 : t->still > 20) &&
-                                   ((PPU_MIN(x1, sRight) - SDL_max(x0, sLeft)) * 5 < (x1 - x0) * 4 ||
-                                    (PPU_MIN(y1, sBottom) - SDL_max(y0, sTop)) * 5 < (y1 - y0) * 4));
+        /* one that waits there since the scene began, and has not come in yet: not until it moves. Never one that has been seen */
+        leave = sActorLeave[i] || (waits && !t->whole && t->level < ACTOR_FADE && (t->still > 3 || t->age < 5));
+        if (log && step && (waits || edge) && t->still == 21)
+            PortLog("actor edge %d: %d,%d size %dx%d %s level %d clock %d", SceneNumber(sActorSceneKey), ax, ay, x1 - x0,
+                    y1 - y0, ActorHasShadow(i) ? "someone" : "scenery", t->level, PortEventFrame());
         if (leave && !sActorLeave[i] && inside) {
             if (ActorInkInPicture(i)) leave = 0;
             else inside = 0;
