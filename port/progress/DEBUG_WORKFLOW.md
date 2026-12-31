@@ -58,6 +58,7 @@ combate/evento más adelante en la historia, las tres versiones) y correrlos.
 ## Herramientas (todas en port/tools)
 - `debug_kit.py run/report`, `run_batteries.py --detach --status` (escritorio + Android; nunca matar baterías desde la sesión).
 - `test_hd_audio.py` (efectos vs música), `uv run --with numpy --with soundfile python test_hd_audio_flow.py --hd <hd>` (cortes, solapamientos, saltos audibles; incluye Opciones abiertas `KHCOM_OPTIONS_AT`+`KHCOM_OPTIONS_HOLD`).
+- `test_scene_pause_look.py --rom B8CP.gba` (la ventana de saltar escena es la aprobada por el autor: v2.0, 5 idiomas, 4:3 y 16:9). Se pasa en cada compilación.
 - `test_frameskip.py` (lógica idéntica con salto de cuadros), `match_hd_scenes.py --check` (escenas HD por diálogo en 5 idiomas).
 - Escenas HD: `test_hd_scenes.py --hd <hd> [--recom] [--only EVENT_...]` (cada evento pide su escena y abre su video;
   `KHCOM_HDMOVIE_SECONDS=<n>` salta cada video a los n s, con su fundido).

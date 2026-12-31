@@ -997,9 +997,10 @@ static int NextChar(const char** s) {
 /* Two looks, each the cartridge's own where the menu opens: over the title, its white signs (and the art of its debug
    menu); from the game on, the field menu's: black with blue bars, a header tab, pills, the pointing hand, and the
    black message window for what asks or tells. */
+static int sTitleLook; /* the scene pause keeps the white window with the light, in play too: the owner's own design */
 static int GameLook(void) {
     extern int PortGameLook(void); /* port_main.c */
-    return PortGameLook();
+    return !sTitleLook && PortGameLook();
 }
 #define MENU_LOOK(title, game) (GameLook() ? (game) : (title))
 #define MENU_PAPER MENU_LOOK(0xFFFFFFFFu, 0xFF000000u)
@@ -6276,7 +6277,7 @@ static void DrawScenePause(int l, int width, int height) {
     {
         extern int gPortGalleryEvent;
         const char* route = SDL_getenv("KHCOM_GALLERY_NATIVE_PAUSE");
-        if (gPortGalleryEvent && route) {
+        if (route && (gPortGalleryEvent || SDL_getenv("KHCOM_SCENEPAUSE_SHOT"))) {
             int tick = ++sGalleryPauseHarnessTick, cancel = !SDL_strcmp(route, "cancel");
             if (tick == 10) ScenePauseKey(1);
             if (tick == 20) ScenePauseKey(2);
@@ -6298,6 +6299,7 @@ static void DrawScenePause(int l, int width, int height) {
     panelW = SDL_min(SDL_max(panelW, 120), width - 8);
     x0 = (width - panelW) / 2;
     y0 = (height - h) / 2;
+    sTitleLook = 1;
     Shade(0, 0, width, height, 0xFF000000u, 120); /* the paused scene stays behind */
     sScenePauseRect[0] = x0 - 2;
     sScenePauseRect[1] = y0 - 2;
@@ -6305,7 +6307,6 @@ static void DrawScenePause(int l, int width, int height) {
     sScenePauseRect[3] = h + 4;
     Fill(x0 - 2, y0 - 2, panelW + 4, h + 4, MENU_FRAME);
     Fill(x0, y0, panelW, h, MENU_PAPER);
-    sInWindow = 1;
     DrawText(title, x0 + 8, y0 + 4, MENU_RED_DARK, MENU_EDGE);
     Fill(x0 + 8, y0 + 17, panelW - 16, 1, MENU_GREY);
     for (i = 0, y = y0 + 22; i < 2; i++, y += 16) {
@@ -6313,8 +6314,7 @@ static void DrawScenePause(int l, int width, int height) {
         MenuBar(x0 + 8, y + 2, panelW - 16, i == sSceneCursor);
         DrawText(rows[i], x0 + 24, y, on ? MENU_INK : MENU_DIM, MENU_EDGE);
     }
-    sInWindow = 0;
-    HandDraw();
+    sTitleLook = 0;
 }
 
 /* 1 if PortUiDraw writes on the frame this time (port_main.c presents the PPU's frame without a copy otherwise):

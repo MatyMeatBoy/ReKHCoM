@@ -12,6 +12,7 @@
 - 100 Acre Wood: trunks, posts and other things no longer vanish inside the wider picture. What Pooh touches is where the cartridge has it.
 - 100 Acre Wood: on the first visit, on ARM devices, the game no longer closes when Piglet comes into view.
 - Going into the 100 Acre Wood, and between other screens of the wider picture, the view no longer drops to a small box for one frame.
+- Scenes and cinematics: the pause (back to the game, skip) has its white window with the light again; it had turned black, with the hand, in v3.1.0.
 - START menu: level, CP and points use the HD letters when these are on.
 
 ## v3.1.7
