@@ -71,10 +71,17 @@ static int SceneKey(SDL_Keycode key, int action) {
 }
 
 static void SceneFitText(char* text, int width) {
+    const int cut = TextWidth(text) > width; /* a name that does not fit ends in dots */
+    if (cut) width -= TextWidth("...");
     while (TextWidth(text) > width && *text) {
         size_t n = strlen(text) - 1;
         while (n && ((unsigned char)text[n] & 0xC0) == 0x80) n--;
         text[n] = 0;
+    }
+    if (cut) {
+        size_t n = strlen(text);
+        while (n && text[n - 1] == ' ') n--;
+        memcpy(text + n, "...", 4);
     }
 }
 static void SceneCopyText(char* out, size_t size, const char* text) {

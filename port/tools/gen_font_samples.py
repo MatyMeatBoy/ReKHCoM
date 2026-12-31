@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'port/include/port/font_samples_png.inc'
-TEXT = 'Sora, Riku · ¿Recuerdas?'
+TEXT = 'Sora, Riku · Naminé'  # names: the same in every language
 FACES = [ROOT / 'port/assets/fonts/KHMenu.otf', Path('C:/Windows/Fonts/segoeui.ttf')]
 W, H, S = 1280, 160, 2
 

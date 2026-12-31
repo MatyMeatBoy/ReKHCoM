@@ -310,6 +310,9 @@ static int OpensSomething(int item) {
         case ITEM_CHEAT_REBEL_LIST: case ITEM_CHEAT_REBEL:
         case ITEM_CHEATS_MENU: case ITEM_TOUCH_EDIT: case ITEM_TITLE: case ITEM_QUIT: case ITEM_MODE_RESET: case ITEM_CONTROLLER_CONFIRM_PRESET:
         case ITEM_HD_SUBTITLES: case ITEM_HD_MEDIA_GUIDE: case ITEM_HD_MEDIA_RESCAN:
+        /* these act at once and cannot be taken back: the confirm button only, never a push to the right */
+        case ITEM_CONTROL_RESET: case ITEM_CHEAT_DEBUG: case ITEM_CHEAT_MAXLEVEL: case ITEM_CHEAT_MAPCARDS:
+        case ITEM_CHEAT_JOURNAL: case ITEM_CHEAT_SCENES:
             return 1;
         default:
             return 0;
@@ -994,14 +997,9 @@ static int NextChar(const char** s) {
     return c < 256 ? (int)c : '?';
 }
 
-/* Two looks, each the cartridge's own where the menu opens: over the title, its white signs (and the art of its debug
-   menu); from the game on, the field menu's: black with blue bars, a header tab, pills, the pointing hand, and the
-   black message window for what asks or tells. */
-static int sTitleLook; /* the scene pause keeps the white window with the light, in play too: the owner's own design */
-static int GameLook(void) {
-    extern int PortGameLook(void); /* port_main.c */
-    return !sTitleLook && PortGameLook();
-}
+/* One look for every window of ours, over the title and in play: the white sheet with the light on the chosen row, its
+   owner's design (v3.1.0 to v3.1.7 drew them as the field menu once the game had begun; the owner wants this one). */
+static int GameLook(void) { return 0; }
 #define MENU_LOOK(title, game) (GameLook() ? (game) : (title))
 #define MENU_PAPER MENU_LOOK(0xFFFFFFFFu, 0xFF000000u)
 #define MENU_EDGE MENU_LOOK(0xFFD8D8D8u, 0xFF101848u) /* the letters' shadow */
@@ -1129,10 +1127,9 @@ void PortUiHdDraw(SDL_Renderer* renderer, float x, float y, float scale) {
     }
 }
 
-static void Shade(int x0, int y0, int w, int h, uint32_t color, int alpha) {
+/* the HD letters of a rectangle, which are drawn over the canvas afterwards */
+static void ShadeGlyphs(int x0, int y0, int w, int h, uint32_t color, int alpha) {
     int glyph;
-    if (alpha <= 0) return;
-    alpha = SDL_min(alpha, 256);
     if (sFb == sHdUiFrame)
         for (glyph = 0; glyph < sHdUiCount; glyph++)
             if (sHdUiGlyphs[glyph].x + 3 >= x0 && sHdUiGlyphs[glyph].x + 3 < x0 + w &&
@@ -1140,7 +1137,13 @@ static void Shade(int x0, int y0, int w, int h, uint32_t color, int alpha) {
                 sHdUiGlyphs[glyph].face = Mix(sHdUiGlyphs[glyph].face, color, alpha);
                 sHdUiGlyphs[glyph].shadow = Mix(sHdUiGlyphs[glyph].shadow, color, alpha);
             }
+}
+
+static void Shade(int x0, int y0, int w, int h, uint32_t color, int alpha) {
     int x, y;
+    if (alpha <= 0) return;
+    alpha = SDL_min(alpha, 256);
+    ShadeGlyphs(x0, y0, w, h, color, alpha);
 
     for (y = SDL_max(y0, 0); y < SDL_min(y0 + h, sFbH); y++)
         for (x = SDL_max(x0, 0); x < SDL_min(x0 + w, sFbW); x++) {
@@ -1288,6 +1291,8 @@ static void DrawGlyph(int code, int x, int y, uint32_t face, uint32_t shadow) {
         if (frame == NULL || frame[0] == 0)
             return;
         tiles = gMsgLatinFontTiles + (frame[3] & 0x3FF) * 32;
+        if (code >= 0x80)
+            top = 0; /* the accents of the capitals are above the band */
     }
     /* Latin glyphs use rows 3..12 of the cell, Japanese ones nearly all of it */
     for (py = top; py < bottom; py++) {
@@ -1336,6 +1341,7 @@ int PortUiTextWidth(const char* text) {
     return w;
 }
 
+/* the letters stand 3 rows down: over them, the accents of the capitals */
 int PortUiRenderTextLine(uint32_t* pixels, int width, int height, const char* text, uint32_t color) {
     uint32_t* previous = sFb;
     uint32_t shadow = Mix(color, 0xFFFCFBFBu, 170);
@@ -1346,11 +1352,11 @@ int PortUiRenderTextLine(uint32_t* pixels, int width, int height, const char* te
     while (*text) {
         int code = NextChar(&text), advance = GlyphWidth(code);
         if (x + advance > width - 10 && *text) {
-            DrawText("...", x, 0, color, shadow);
+            DrawText("...", x, 3, color, shadow);
             x += 9; break;
         }
-        if (code & UI_ICON) DrawIcon(code, x, 0);
-        else DrawGlyph(code, x, 0, color, shadow);
+        if (code & UI_ICON) DrawIcon(code, x, 3);
+        else DrawGlyph(code, x, 3, color, shadow);
         x += advance;
     }
     sFb = previous; sFbW = previousW; sFbH = previousH;
@@ -1705,7 +1711,7 @@ static void ValueText(int item, char* out, size_t size) {
             SDL_strlcpy(out, sOnOff[gPortConfig.hdScenes != 0][l], size);
             break;
         case ITEM_HD_SUBTITLES:
-            SDL_strlcpy(out, gPortConfig.hdMediaLanguage == 1 ? "EN >" : gPortConfig.hdMediaLanguage == 2 ? "JP >" : "Auto >", size);
+            SDL_strlcpy(out, gPortConfig.hdMediaLanguage == 1 ? "EN \xE2\x86\x92" : gPortConfig.hdMediaLanguage == 2 ? "JP \xE2\x86\x92" : "Auto \xE2\x86\x92", size);
             break;
         case ITEM_HD_MEDIA_AUTO:
         case ITEM_HD_MEDIA_EN:
@@ -2393,12 +2399,17 @@ void PortUiTouchEdit(int on) {
 
 /* Fades: the picture goes to black, the menu comes in from black, and the
    reverse on closing (MENU_FADE frames each way). */
-#define MENU_FADE 8
+#define MENU_FADE 12
 #define MENU_FADE_COLOR 0xFF000000u
-#define MENU_PAGE_FADE 6 /* frames a page change fades in */
+#define MENU_PAGE_FADE 10 /* frames a page change fades in */
 static int sFade;    /* frames since the menu opened */
 static int sClosing; /* frames left of the menu fading to black */
 static int sReturn;  /* frames left of the black fading back to the game */
+/* step of steps as a cover of 0..256, slow at both ends: no first or last jump */
+static int FadeEase(int step, int steps) {
+    step = SDL_clamp(step, 0, steps);
+    return 256 * step * step * (3 * steps - 2 * step) / (steps * steps * steps);
+}
 static int sHarnessTick, sHarnessShotPending;
 
 /* Options > Return to title screen, once the menu has closed (PortFrame resets the game). */
@@ -2414,8 +2425,8 @@ int PortUiMenuCanvas(void) {
 }
 
 int PortUiSceneFade(void) {
-    if (sOpen && sFade < MENU_FADE) return (sFade + 1) * 255 / MENU_FADE;
-    if (!sOpen && sReturn > 0) return sReturn * 255 / MENU_FADE;
+    if (sOpen && sFade < MENU_FADE) return SDL_min(255, FadeEase(sFade + 1, MENU_FADE));
+    if (!sOpen && sReturn > 0) return SDL_min(255, FadeEase(sReturn, MENU_FADE + 1));
     return 0;
 }
 
@@ -3140,8 +3151,8 @@ void PortUiIntroSkipReset(void) {
 }
 
 /* The handheld port's credit, part of the title (CREDITO-INTRO.md): still, in the white strip under PRESS START that only
-   the 640x480 picture has, in the title bar's crimson; the decompilation's authors under "DEVELOPED BY", in that line's
-   grey. Both follow the screen's fade. credito_intro=0 in kh_com.ini takes them away. */
+   the 640x480 picture has, in the title bar's crimson. It follows the screen's fade. credito_intro=0 in kh_com.ini takes it away.
+   The decompilation's author is credited in README.md. */
 static int sTitleCreditFrames, sTitleCreditLogo;
 extern uint16_t FadeGetColor(void), FadeGetPresentedAmount(void);
 
@@ -3155,10 +3166,8 @@ void PortUiTitleCredit(int logo) {
     sTitleCreditLogo = logo;
 }
 
-static void DrawTitleCredit(int l) {
+static void DrawTitleCredit(void) {
     const char* port = PortFixed480p() ? "R36S Port by MatyMeatBoy" : "PC Port by MatyMeatBoy"; /* the same in every language */
-    static const char* const base[LANG_COUNT] = { "Decompilation: Pheenoh", "Décompilation : Pheenoh",
-        "Dekompilierung: Pheenoh", "Decompilazione: Pheenoh", "Decompilación: Pheenoh", "デコンパイル: Pheenoh" };
     uint32_t to = FadeGetColor() == 0x7FFF ? 0xFFFFFFFFu : 0xFF000000u;
     int fade = SDL_min(FadeGetPresentedAmount() * 256 / (31 << 8), 256);
     int x = gPortScreen.originX, y = gPortScreen.originY;
@@ -3172,8 +3181,6 @@ static void DrawTitleCredit(int l) {
         return;
     }
     DrawText(port, x + 7, y + GBA_SCREEN_H - 3, ink, edge);
-    if (under)
-        DrawText(base[l], x + 3, y + GBA_SCREEN_H - 30, Mix(0xFFAAAAAAu, to, fade), Mix(0xFFEEEEEEu, to, fade));
 }
 
 static void MenuButton(int x, int y, const char* text, int key);
@@ -5584,7 +5591,7 @@ static void DrawConfirm(int l, int width, int height) {
     DrawWrapped(ask, x0 + 8, y0 + 4, panelW - 16, MENU_RED_DARK, 1);
     Fill(x0 + 8, y0 + titleH - 5, panelW - 16, 1, MENU_GREY);
     y = y0 + titleH;
-    DrawGlyph('!', x0 + 10, y, MENU_RED_DARK, MENU_EDGE);
+    if (warn[0]) DrawGlyph('!', x0 + 10, y, MENU_RED_DARK, MENU_EDGE); /* a plain question has no warning */
     DrawWrapped(warn, x0 + 24, y, panelW - 32, MENU_RED_DARK, 1);
     y += warnH;
     if (badgeH) {
@@ -5796,16 +5803,23 @@ static void DrawMenu(int l, int width, int height) {
         }
         DrawText(value, x, y - 2, face, edge);
     }
+    const char* const help = sPage == PAGE_CONTROLS ? (sControlCapture ? sHelpCapture[sControlPad != 0][l] : sHelpControls[l])
+                                                    : sPage == PAGE_NEWGAME ? sHelpNg[l] : sHelp[l];
     if (VisibleBetween(i, PageEnd()) > 0 && game)
         MiniArrow(width - 14, height - 9, 1, MENU_RED_DARK);
     else if (VisibleBetween(i, PageEnd()) > 0)
-        DrawText("\xE2\x86\x93", barX + barW - 8, top + rows * rowH - 2, MENU_INK, MENU_EDGE);
+        DrawText("\xE2\x86\x93", top + rows * rowH + 6 < height - 13 ? barX + barW - 8
+                                 : SDL_max(barX + barW - 8, barX + TextWidth(help) + 6), /* clear of a long help line */
+                 top + rows * rowH - 2, MENU_INK, MENU_EDGE);
     HandDraw();
     if (sPage == PAGE_CONTROLS && sControlPad)
         DrawControlDiagram(barX, top + rows * rowH - (game ? ROW_ABOVE : -2), barW,
                            listEnd + (game ? 0 : -1) - (top + rows * rowH - (game ? ROW_ABOVE : -2)));
-    if (pageNote)
+    if (pageNote) { /* a veil where the line runs over the picture */
+        if (!game)
+            Shade(SDL_max(barX, artX + MENU_ART_X), listEnd, width, height - 14 - listEnd, MENU_PAPER, 224);
         DrawWrapped(pageNote, barX, listEnd + 2, width - barX - 12, MENU_DIM, 1);
+    }
     if (sPage == PAGE_CHEATS && sCursor == ITEM_CHEAT_GBA_MAP)
         DrawGbaMapNote(l, width, height, barX + barW + 8);
     if (sPage == PAGE_CHEATS && sCursor == ITEM_CHEAT_TITLE_BRIGHTNESS && selY >= 0) {
@@ -5871,8 +5885,7 @@ static void DrawMenu(int l, int width, int height) {
     } else if (warning) {
         MenuButton(barX, height - 15, warning, '!');
     } else {
-        DrawHelp(sPage == PAGE_CONTROLS ? (sControlCapture ? sHelpCapture[sControlPad != 0][l] : sHelpControls[l])
-                                        : sPage == PAGE_NEWGAME ? sHelpNg[l] : sHelp[l], barX, width, height);
+        DrawHelp(help, barX, width, height);
     }
     if (sConfirm)
         DrawConfirm(l, width, height);
@@ -6299,7 +6312,6 @@ static void DrawScenePause(int l, int width, int height) {
     panelW = SDL_min(SDL_max(panelW, 120), width - 8);
     x0 = (width - panelW) / 2;
     y0 = (height - h) / 2;
-    sTitleLook = 1;
     Shade(0, 0, width, height, 0xFF000000u, 120); /* the paused scene stays behind */
     sScenePauseRect[0] = x0 - 2;
     sScenePauseRect[1] = y0 - 2;
@@ -6314,7 +6326,6 @@ static void DrawScenePause(int l, int width, int height) {
         MenuBar(x0 + 8, y + 2, panelW - 16, i == sSceneCursor);
         DrawText(rows[i], x0 + 24, y, on ? MENU_INK : MENU_DIM, MENU_EDGE);
     }
-    sTitleLook = 0;
 }
 
 /* 1 if PortUiDraw writes on the frame this time (port_main.c presents the PPU's frame without a copy otherwise):
@@ -6324,7 +6335,44 @@ int PortUiDrawsOnFrame(void) {
            sSaveSignFrames > 0 || sTitleCreditFrames > 0;
 }
 
+/* The menu's last picture, and the one of the page it left: PortUiDraw melts that one into the new page. */
+static uint32_t *sPageLast, *sPageFrom;
+static int sPageLastSize, sPageFromSize, sPageLastW, sPageFromW;
+
+static void PageKeep(void) {
+    const int size = sFbW * sFbH;
+    if (size != sPageLastSize) {
+        SDL_free(sPageLast);
+        sPageLast = SDL_malloc(size * sizeof(uint32_t));
+        sPageLastSize = sPageLast ? size : 0;
+    }
+    if (sPageLast) SDL_memcpy(sPageLast, sFb, size * sizeof(uint32_t));
+    sPageLastW = sFbW;
+}
+
+static void PageLeave(void) {
+    uint32_t* p = sPageFrom;
+    const int size = sPageFromSize;
+    sPageFrom = sPageLast; sPageFromSize = sPageLastSize; sPageFromW = sPageLastW;
+    sPageLast = p; sPageLastSize = size;
+}
+
+/* alpha of the page before, 0..256, in the four channels: the HD picture's hole in the canvas is kept */
+static void PageMelt(int alpha) {
+    const int size = sFbW * sFbH, keep = 256 - alpha;
+    int i;
+    if (!sPageFrom || sPageFromSize != size || sPageFromW != sFbW) return;
+    for (i = 0; i < size; i++) {
+        const uint32_t a = sPageFrom[i], b = sFb[i];
+        if (a != b)
+            sFb[i] = (((a & 0xFF00FFu) * alpha + (b & 0xFF00FFu) * keep) >> 8 & 0xFF00FFu) |
+                     (((a >> 8 & 0xFF00FFu) * alpha + (b >> 8 & 0xFF00FFu) * keep) & 0xFF00FF00u);
+    }
+    ShadeGlyphs(0, 0, sFbW, sFbH, MENU_PAPER, alpha);
+}
+
 void PortUiDraw(uint32_t* frame, int width, int height) {
+    extern int PortGameLook(void); /* port_main.c: the game has begun */
     extern void PortSceneGalleryPreviewPoll(void);
     PortSceneGalleryPreviewPoll();
     int l = Lang();
@@ -6378,7 +6426,7 @@ void PortUiDraw(uint32_t* frame, int width, int height) {
             DrawSkipPrompt(l);
         if (sTitleCreditFrames > 0) {
             sTitleCreditFrames--;
-            DrawTitleCredit(l);
+            DrawTitleCredit();
         }
         if (sTitleHintFrames > 0) {
             sTitleHintFrames--;
@@ -6386,14 +6434,14 @@ void PortUiDraw(uint32_t* frame, int width, int height) {
         }
         if (sSaveSignFrames > 0) {
             sSaveSignFrames--;
-            if (!GameLook()) DrawSaveSign();
+            if (!PortGameLook()) DrawSaveSign();
         }
         return;
     }
 
     if (sClosing > 0) {
         DrawMenu(l, width, height);
-        Shade(0, 0, width, height, MENU_FADE_COLOR, SDL_min(256, (MENU_FADE - sClosing + 1) * 256 / MENU_FADE));
+        Shade(0, 0, width, height, MENU_FADE_COLOR, FadeEase(MENU_FADE - sClosing + 1, MENU_FADE));
         HarnessFadeShot(width, height);
         if (--sClosing == 0) {
             extern void PortSceneGalleryPreviewCancel(void);
@@ -6417,22 +6465,24 @@ void PortUiDraw(uint32_t* frame, int width, int height) {
     if (harnessShot && !SDL_getenv("KHCOM_OPTIONS_NO_SHOTS"))
         HarnessOptionsShot(frame, width, height);
     {
-        /* another page (controls, achievements, scenes...): it comes in from half black, briefly, as the menu does
-           when it opens (menus-fade-transitions) */
+        /* another page (controls, achievements, scenes...): the page before melts into it, so what both have (the
+           sheet, the picture) stays still */
         static int shownPage = -1, pageFade;
         if (sPage != shownPage) {
             pageFade = shownPage >= 0 && sFade >= MENU_FADE * 2 && !SDL_getenv("KHCOM_OPTIONS_SHOT") ? MENU_PAGE_FADE : 0;
             shownPage = sPage;
+            if (pageFade > 0) PageLeave();
         }
         if (sFade < MENU_FADE * 2)
             pageFade = 0;
         if (pageFade > 0) {
-            Shade(0, 0, width, height, MENU_FADE_COLOR, pageFade * 128 / MENU_PAGE_FADE);
+            PageMelt(FadeEase(pageFade, MENU_PAGE_FADE + 1));
             pageFade--;
         }
+        PageKeep();
     }
     if (sFade < MENU_FADE * 2) { /* the menu in from black */
-        Shade(0, 0, width, height, MENU_FADE_COLOR, (MENU_FADE * 2 - sFade) * 256 / MENU_FADE - 32);
+        Shade(0, 0, width, height, MENU_FADE_COLOR, FadeEase(MENU_FADE * 2 - sFade, MENU_FADE + 1));
         sFade++;
         HarnessFadeShot(width, height);
     } else if (SDL_getenv("KHCOM_OPTIONS_HOLD") && ++sFade >= MENU_FADE * 2 + SDL_atoi(SDL_getenv("KHCOM_OPTIONS_HOLD"))) {

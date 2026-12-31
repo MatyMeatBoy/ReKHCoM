@@ -309,7 +309,7 @@ u8 gPortHarnessTakePrize; /* takeprize below */
 
 int PortHarnessMode(const char* name, int arg) {
     extern Mode gModeTitle, gModeMsShop, gModeMsCharge, gModeContinue, gModeWLogo, gModeEventselect,
-        gModeRikuDeckTutorial, gModeVsbattle, gModeSioBattle;
+        gModeRikuDeckTutorial, gModeVsbattle, gModeSioBattle, gModeEvent;
     static Mode* const modes[] = {
         &gModeTitle, &gModeDeck, &gModeStatus, &gModeJiminy, &gModeAllmap, &gModeMapinspect, &gModeWorldinspect,
         &gModeWorldselect, &gModeWORLDSELECT, &gModeWorldwarp, &gModeMsTop, &gModePremire,
@@ -318,6 +318,7 @@ int PortHarnessMode(const char* name, int arg) {
         &gModeMsShop, &gModeMsCharge, &gModeContinue, &gModeWLogo, &gModeEventselect, &gModeRikuDeckTutorial,
         &gModeVsbattle,
         &gModeSioBattle, /* the link battle's menus (the network cable's tests, ONLINE_ESTUDIO.md) */
+        &gModeEvent, /* a story scene as the game itself enters it, with what follows it (Event:<event id>) */
     };
     u32 i;
 

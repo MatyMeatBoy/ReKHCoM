@@ -58,6 +58,8 @@ def run(args, language, view):
     time.sleep(.5)
     game.kill()
     game.wait()
+    for name in ('khcom.exe', 'SDL3.dll'):  # the copies: only the panels stay
+        (work / name).unlink(missing_ok=True)
     out = {}
     for state in args.states:
         found = sorted(work.glob(f'options_{state:04d}_*.bmp'))

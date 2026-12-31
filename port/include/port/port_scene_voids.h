@@ -43,6 +43,10 @@ enum { SCENE_WALK_ENTER, SCENE_WALK_LEAVE, SCENE_WALK_ARRIVE, SCENE_WALK_AWAY, S
 typedef struct PortSceneWalk { short event, x, y, dx, dy, length, kind, from, to; } PortSceneWalk;
 static const PortSceneWalk kSceneWalks[] = {
     { 4, 369, 254, 2, 1, 0, SCENE_WALK_AWAY, 0, 966 },       /* Leon, until he speaks up */
+    { 66, 963, 357, 2, 1, 46, SCENE_WALK_FADE, 1490, 0 },   /* Namine, before the floor ends */
+    { 72, 723, 244, 1, 0, 0, SCENE_WALK_FIXED, 0, 0 },       /* Donald, across the border of the 4:3 view */
+    { 73, 135, 382, 1, 0, 0, SCENE_WALK_FIXED, 0, 0 },       /* Donald stands with the others as it opens */
+    { 90, 413, 305, 1, 0, 0, SCENE_WALK_FIXED, 0, 0 },       /* Sally looks on */
     { 96, 64, 370, -5, 4, 90, SCENE_WALK_ONWARD, 700, 0 },   /* Goofy and Donald stop there, still running after Sora */
     { 96, 77, 380, -2, 1, 90, SCENE_WALK_ONWARD, 700, 0 },
     { 96, 92, 330, 1, 0, 0, SCENE_WALK_FRONT, 740, 0 },      /* once through the arch */
@@ -63,6 +67,7 @@ static const PortSceneWalk kSceneWalks[] = {
     { 103, 507, 291, 2, 1, 0, SCENE_WALK_ARRIVE, 345, 391 },  /* Ursula comes as she speaks */
     { 121, 376, 234, 2, 1, 0, SCENE_WALK_AWAY, 0, 404 },     /* the one who comes from the right, until he does, */
     { 121, 23, 248, -2, 1, 0, SCENE_WALK_AWAY, 0, 1166 },    /* and Cloud */
+    { 117, -13, 23, 1, 0, 0, SCENE_WALK_FIXED, 0, 0 },       /* Goofy, beside Sora */
     { 124, 405, 338, 2, 1, 0, SCENE_WALK_AWAY, 0, 550 },     /* Hades, until his first words */
     { 124, 106, 300, -2, 1, 0, SCENE_WALK_AWAY, 1140, 1286 },   /* Sora, Donald and Goofy: by the road again once the light is back; */
     { 124, 129, 342, -2, 1, 0, SCENE_WALK_AWAY, 1140, 1286 },
@@ -105,5 +110,6 @@ static const PortSceneWalk kSceneWalks[] = {
     { 184, 104, 220, 2, 1, 40, SCENE_WALK_FADE, 1590, 0 },
     { 184, 264, 180, 2, 1, 40, SCENE_WALK_FADE, 1590, 0 },
     { 184, 338, 286, 2, 1, 0, SCENE_WALK_AWAY, 0, 326 },
+    { 142, 2545, 1314, 1, 0, 0, SCENE_WALK_FIXED, 0, 0 },    /* Rabbit, before he comes over */
 };
 #endif

@@ -39,12 +39,12 @@ static void Fill(uint32_t* pixels, int x, int y, int w, int h, uint32_t color) {
 }
 
 static void Line(uint32_t* pixels, int y, const char* text, uint32_t color) {
-    uint32_t line[256 * 14];
+    uint32_t line[256 * 17];
     int x, row, width = sWidth - 50;
-    PortUiRenderTextLine(line, width, 14, text, color);
-    for (row = 0; row < 14 && row + y < sHeight - 1; ++row)
+    PortUiRenderTextLine(line, width, 17, text, color); /* its first 3 rows: accents of capitals */
+    for (row = 0; row < 17 && row - 3 + y < sHeight - 1; ++row)
         for (x = 0; x < width; ++x) if (line[row * width + x] >> 24)
-            pixels[(row + y) * 256 + x + 44] = line[row * width + x];
+            pixels[(row - 3 + y) * 256 + x + 44] = line[row * width + x];
 }
 
 /* 32x32 box-filtered copy of the badge; returns 0 when the atlas or index is missing. */

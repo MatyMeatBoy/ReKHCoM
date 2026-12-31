@@ -3949,6 +3949,8 @@ typedef struct FadeTrack {
     uint16_t colours[FADE_PARTS][16];
     uint8_t vram[FADE_TILES * 32];
     int still, whole; /* frames in one place, the camera too; it has been wholly in the view */
+    int held;         /* the border cuts it where it stands, whatever its breathing does to its size */
+    int vx, vy, rest; /* its last move on the map, and the frames since */
 } FadeTrack;
 static FadeTrack sFade[FADE_TRACKS];
 static int sFadeGhosts, sFadeCamX, sFadeCamY;
@@ -4067,7 +4069,7 @@ static void RunOnward(const void* palette, int i, int ax, int ay, int camX, int 
    through it, along their own way, instead of standing there or being gone at once. Only what is drawn moves, and
    never while any part of the actor is in the GBA picture. */
 static void ApplySceneWalks(int camX, int camY) {
-    static struct { const void* palette; int seen; unsigned start; } state[SCENE_WALKS];
+    static struct { const void* palette; int seen; unsigned start; } state[SDL_max(SCENE_WALKS, sizeof(kSceneWalks) / sizeof(kSceneWalks[0]))];
     static int lastScene = -2;
     static unsigned lastFrames;
     static uint8_t done[PORT_OAM_CAPACITY];
@@ -4283,13 +4285,24 @@ static void FadeActors(int camX, int camY) {
             const int d = SDL_max(abs(sFade[k].x - ax), abs(sFade[k].y - ay));
             if (sFade[k].live && !sFade[k].matched && sFade[k].palette == key && d < closest) closest = d, best = k;
         }
+        /* one that darts on the way it was going (Ariel swims off so) is the same one, not another */
+        for (k = 0; k < FADE_TRACKS && best < 0 && !inside; k++) {
+            const FadeTrack* const f = &sFade[k];
+            const int dx = ax - f->x, dy = ay - f->y;
+            if (f->live && !f->matched && f->palette == key && f->level == ACTOR_FADE && f->rest < 12 &&
+                SDL_max(abs(dx), abs(dy)) < 48 && dx * f->vx + dy * f->vy > 0) best = k;
+        }
         if (best < 0) {
             for (k = 0; k < FADE_TRACKS && best < 0; k++) if (!sFade[k].live) best = k;
             if (best < 0) continue; /* a crowd: they are simply there */
             t = &sFade[best];
             t->live = 1;
             t->palette = key;
-            t->age = t->seen = t->echo = t->still = t->whole = 0;
+            t->age = t->seen = t->echo = t->still = t->whole = t->held = t->vx = t->vy = 0;
+            t->rest = 1000;
+            t->still = -1; /* this frame does not count */
+            t->x = ax;
+            t->y = ay;
             for (k = 0; k < FADE_TRACKS; k++)
                 t->echo |= k != best && sFade[k].live && sFade[k].palette == key && abs(sFade[k].x - ax) < 64 &&
                            abs(sFade[k].y - ay) < 64 && (sFade[k].matched || FadeStillThere(&sFade[k], camX, camY));
@@ -4308,13 +4321,16 @@ static void FadeActors(int camX, int camY) {
         t->matched = 1;
         if (t->x != ax || t->y != ay || panned) t->still = 0;
         else if (step && t->still < 1000) t->still++;
+        if (t->x != ax || t->y != ay) t->vx = ax - t->x, t->vy = ay - t->y, t->rest = 0;
+        else if (step && t->rest < 1000) t->rest++;
+        t->held = waits || (t->held && t->still);
         t->x = ax;
         t->y = ay;
         t->edge = edge;
         t->seen |= inside;
         if (!edge) t->whole = 1;
         /* one that waits there since the scene began, and has not come in yet: not until it moves. Never one that has been seen */
-        leave = sActorLeave[i] || (waits && !t->whole && t->level < ACTOR_FADE && (t->still > 3 || t->age < 5));
+        leave = sActorLeave[i] || ((waits || t->held) && !sActorStays[i] && !t->whole && t->level < ACTOR_FADE && (t->still > 3 || t->age < 5));
         if (log && step && (waits || edge) && t->still == 21)
             PortLog("actor edge %d: %d,%d size %dx%d %s level %d clock %d", SceneNumber(sActorSceneKey), ax, ay, x1 - x0,
                     y1 - y0, ActorHasShadow(i) ? "someone" : "scenery", t->level, PortEventFrame());

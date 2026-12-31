@@ -12,8 +12,11 @@
 - 100 Acre Wood: trunks, posts and other things no longer vanish inside the wider picture. What Pooh touches is where the cartridge has it.
 - 100 Acre Wood: on the first visit, on ARM devices, the game no longer closes when Piglet comes into view.
 - Going into the 100 Acre Wood, and between other screens of the wider picture, the view no longer drops to a small box for one frame.
-- Scenes and cinematics: the pause (back to the game, skip) has its white window with the light again; it had turned black, with the hand, in v3.1.0.
+- Options, achievements, scenes, controls, questions and the scene pause have their white sheet with the light in play too, as on the title; since v3.1.0 they were blue or black there. They open, close and change page with a smoother fade.
+- Reset controls and the cheats that act at once (level 99, map cards, journal, scenes) answer to the confirm button only: a push to the right set them off. No stray mark on "Quit the game?", long scene names end in dots, and the font sample reads the same in every language. Capitals keep their accents (they read "Andern", "Ultima").
 - START menu: level, CP and points use the HD letters when these are on.
+- Title: the line with the decompilation's author is no longer on the screen; the credit is in the README.
+- Story scenes, 4:3: Sally, Goofy, Donald and Rabbit no longer flicker or go missing where the edge of the view cuts them. Ariel is not seen twice as she swims off. Naminé fades before the floor ends.
 
 ## v3.1.7
 

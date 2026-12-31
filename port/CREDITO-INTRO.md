@@ -1,8 +1,8 @@
 # Crédito en la portada
 
-«R36S Port by MatyMeatBoy», igual en todos los idiomas, fijo en la franja blanca bajo PRESS START, con el granate de la barra del título. Debajo de «DEVELOPED BY SQUARE ENIX / Jupiter», en su mismo gris, el autor de la decompilación (Pheenoh). Forman parte de la portada: aparecen con el logo y se van con su mismo fundido, sin recuadro ni movimiento y sin alargar el arranque. El primero sigue en el menú de la portada; el segundo se va con el logo.
+«R36S Port by MatyMeatBoy», igual en todos los idiomas, fijo en la franja blanca bajo PRESS START, con el granate de la barra del título. Forma parte de la portada: aparece con el logo y se va con su mismo fundido, sin recuadro ni movimiento y sin alargar el arranque. Sigue en el menú de la portada. El autor de la decompilación no sale en la portada (usuario, 31-12): su crédito está en `README.md`.
 
-Sin letras HD (apagadas, o la versión japonesa sin fuente japonesa) esa franja puede quedar negra o cortada: entonces «R36S Port by MatyMeatBoy» ocupa la línea bajo «DEVELOPED BY», y el autor de la decompilación queda en `README.md`.
+Sin letras HD (apagadas, o la versión japonesa sin fuente japonesa) esa franja puede quedar negra o cortada: entonces «R36S Port by MatyMeatBoy» ocupa la línea bajo «DEVELOPED BY».
 
 Solo sale en la versión de la R36S (`KHCOM_FIXED_480P=1`, 640x480), la única con esa franja.
 
