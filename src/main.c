@@ -64,6 +64,7 @@ extern const char* GetModeName(void);
 #include "map_check_worlds.h"
 #include "btl4.h"
 #include "sprites_btl_hud.h"
+#include "btl_effect.h"
 #ifdef PLATFORM_PC
 #include "event_ids.h"
 #include "mode_mapchk.h"

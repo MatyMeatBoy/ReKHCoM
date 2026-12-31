@@ -4,6 +4,9 @@
  */
 
 #include "fade.h"
+#ifdef PLATFORM_PC
+#include "engine.h"
+#endif
 #include "obj_api.h"
 #include "pallet.h"
 #include "hum.h"

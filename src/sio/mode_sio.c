@@ -5,6 +5,9 @@
 
 #include "macros.h"
 #include "mode_sio_dbg.h"
+#ifdef PLATFORM_PC
+#include "engine.h"
+#endif
 #include "registration_data.h"
 #include "system_state.h"
 #include "chara_api.h"

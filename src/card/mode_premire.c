@@ -27,6 +27,9 @@
 #include "sprite_palettes.h"
 #include "gba/io_reg.h"
 #ifdef PLATFORM_PC
+#include "engine.h"
+#endif
+#ifdef PLATFORM_PC
 #include "port/port.h"
 #endif
 
