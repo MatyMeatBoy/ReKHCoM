@@ -92,6 +92,7 @@ static const PortSceneWalk kSceneWalks[] = {
     { 103, 289, 176, 2, -1, 0, SCENE_WALK_AWAY, 0, 132 },    /* Ariel, until Sora finds her */
     { 103, 507, 291, 1, 0, 0, SCENE_WALK_FIXED, 345, 0 },      /* before the next: it ends the search */
     { 103, 507, 291, 2, 1, 0, SCENE_WALK_ARRIVE, 345, 391 },  /* Ursula comes as she speaks */
+    { 110, 130, 476, 1, 0, 40, SCENE_WALK_APPEAR, 700, 715 },  /* Aladdin, with the others, not at once */
     { 111, 205, -14, 0, -1, 50, SCENE_WALK_FADE, 1160, 0 },  /* the Genie flies off with Jasmine */
     { 118, 352, 178, 2, -1, 176, SCENE_WALK_ENTER, 0, 0 },   /* Hook walks in */
     { 118, 351, 225, 1, 0, 14, SCENE_WALK_APPEAR, 1005, 1020 }, /* Peter comes down from above */

@@ -5759,9 +5759,10 @@ s32 MapMenuResume(MapMenuWork* work) {
 }
 
 #ifdef PLATFORM_PC
-int PortGa36FieldMenuBars(void) {
+int PortFieldMenuBars(void) {
     extern Mode* gCurrentMode;
-    return gCurrentMode == &gModeMapFld && gFieldState != NULL &&
+    /* the map's rooms and the fixed ones (the castle's halls) open the same menus */
+    return (gCurrentMode == &gModeMapFld || gCurrentMode == &gModeMapFix) && gFieldState != NULL &&
         ((gFieldState->flags & (FIELD_FLAG_MENU_OPEN | FIELD_FLAG_ROOM_CREATE)) != 0 ||
          /* the save crystal's screen carries the same bars */
          (gMapRoomState != NULL && (gMapRoomState->flags & ROOM_FLAG_SAVE_MENU_OPEN) != 0));

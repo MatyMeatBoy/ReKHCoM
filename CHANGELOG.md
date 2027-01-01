@@ -6,6 +6,7 @@
 - Story scenes: characters who wait outside the cartridge's picture are not in view before their moment; they come and go at the edge of the wider picture, or fade. Those who run off keep running until they are out of view, and what belongs to the place stays.
 - Story scenes: pillars, vases, trees and other things of the place are cut by the edge of the screen like the rest of the picture; they no longer dissolve there.
 - Story scenes, all 192 looked through again: Marluxia's large form is not seen in pieces before he comes, Monstro's throat has a background of its own, no black box around the picture in Riku's basement scenes nor during the wave at the island, the flowers keep their shape, and about twenty entrances and exits that were sudden, or went over a wall, are fixed.
+- START menu and world cards: on screens taller than 3:2 (4:3 handhelds, tablets) the colours of the title bar and of the bottom bar go on to the edges of the screen, instead of black rows or a blurred picture.
 - Boss arenas: the sides of the arenas and the parts of the large bosses that the cartridge leaves out of its picture are drawn whole.
 - Endings, rooms, link menus and card menus: the sides of the wider picture no longer keep pieces of the screen before.
 - Endings: the closing pictures of Sora's and Riku's stories go on to the edges of the screen, and fade with the picture.

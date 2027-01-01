@@ -1064,6 +1064,30 @@ static uint32_t MenuMarginColor(int sx, int sy, int inward) {
     return colors[best];
 }
 
+/* A menu on a screen taller than 3:2 leaves rows above and below it. They take the colours of its title bar and its
+   bottom bar on every platform, whatever aspect setting leaves them (user, 1/1). The classic mode and the fixed views
+   keep the cartridge's picture alone. */
+static int MenuBarsFill(void) {
+    return gPortConfig.viewMode == PORT_VIEW_AUTO && gPortConfig.graphicsMode != PORT_MODE_GBA_CLASSIC;
+}
+
+/* Above and below the picture, in the colour most of its first and last rows share. A row without one (the bar still
+   sliding in, a live background) leaves its band as it was. Returns the number of bands that nothing else shows in. */
+static int FillMenuBars(const SDL_FRect* src, const SDL_FRect* dst, int w, int h) {
+    const float top = SDL_clamp(SDL_ceilf(dst->y - 0.5f), 0.0f, (float)h);
+    const float bottom = SDL_clamp(SDL_floorf(dst->y + dst->h), 0.0f, (float)h);
+    const SDL_FRect bands[2] = { { 0, 0, (float)w, top }, { 0, bottom, (float)w, h - bottom } };
+    int covered = 0;
+    for (int i = 0; i < 2; i++) {
+        const uint32_t color = MenuMarginColor((int)src->x, (int)src->y + (i ? (int)src->h - 1 : 0), i ? -1 : 1);
+        covered += bands[i].h <= 0 || color;
+        if (bands[i].h <= 0 || !color) continue;
+        SDL_SetRenderDrawColor(sRenderer, (color >> 16) & 255, (color >> 8) & 255, color & 255, 255);
+        SDL_RenderFillRect(sRenderer, &bands[i]);
+    }
+    return covered;
+}
+
 /* Non-wide GBA menus own only their 240x160 artwork.  Carry each authored
    edge colour into 4:3's unused vertical rows without touching game pixels. */
 static void FillEnhancedVerticalColorMargins(void) {
@@ -1425,7 +1449,8 @@ static void DrawAllmapSides(const SDL_FRect* src, const SDL_FRect* dst, int w) {
 
 static void DrawEnhancedVerticalMargins(const SDL_FRect* src, const SDL_FRect* dst, int w, int h) {
     if ((!PortHdStartupScreen() &&
-         (gPortConfig.aspect != PORT_ASPECT_4_3 || gPortConfig.graphicsMode != PORT_MODE_GBA_ENHANCED)) ||
+         (gPortConfig.aspect != PORT_ASPECT_4_3 || gPortConfig.graphicsMode != PORT_MODE_GBA_ENHANCED) &&
+         !(MenuBarsFill() && (sSideStyle == 4 || sSideStyle == 5 || sSideStyle == 9))) ||
         sFitScale > 0 || (dst->y <= 0 && dst->y + dst->h >= h))
         return;
     if (sSideStyle != 0 && sSideStyle != 1 && sSideStyle != 2 && sSideStyle != 4 && sSideStyle != 5 && sSideStyle != 9 &&
@@ -3457,7 +3482,13 @@ static void Present(int paced) {
                 blurCover = &dst;
             }
 #endif
-            DrawBlurredReflection(&src, outW, outH, blurCover);
+            /* the world cards: their bars' colours above and below instead of the blurred reflection; it is only needed
+               beside the picture or while a bar is still sliding in */
+            const int bars = sSideStyle == 8 && sFitScale <= 0 && MenuBarsFill();
+            if (!(bars && dst.x <= 0 && dst.x + dst.w >= outW && FillMenuBars(&src, &dst, outW, outH) == 2)) {
+                DrawBlurredReflection(&src, outW, outH, blurCover);
+                if (bars) FillMenuBars(&src, &dst, outW, outH);
+            }
         }
         SDL_SetTextureScaleMode(sTexture, gPortConfig.filter == PORT_FILTER_LINEAR ? (SDL_ScaleMode)PortSmoothScaleMode()
                                                                                  : SDL_SCALEMODE_PIXELART);
@@ -4016,29 +4047,22 @@ titleStillDrawn:
         od.y = (float)(int)((outH - od.h) / 2);
         PIECE_CK(16);
         if (!ScreenOverlayEmpty(overlay, sOverlayTexW)) {
-#ifdef PORT_LINUX
-            const char* menuBands43;
-            extern int PortGa36FieldMenuBars(void);
-            PORT_ENV_ONCE(menuBands43, SDL_getenv, "KHCOM_GA36_MENU_43_BANDS");
-            if (menuBands43 && PortFixed480p() && PortFbActive() && PortGa36FieldMenuBars() &&
-                gPortConfig.aspect == PORT_ASPECT_4_3 && gPortConfig.graphicsMode == PORT_MODE_GBA_ENHANCED &&
-                outW == 640 && outH == 480 && sOverlayTexW == GBA_SCREEN_W &&
-                (int)od.x == 0 && (int)od.w == outW && od.y > 0) {
-                uint32_t color;
-                const int top = (int)od.y, bottom = top + (int)od.h;
-                if (PortOverlaySolidEdge(overlay, sOverlayTexW, &color)) {
-                    SDL_FRect band = {0, 0, (float)outW, (float)top};
-                    SDL_SetRenderDrawColor(sRenderer, (color >> 16) & 255, (color >> 8) & 255, color & 255, 255);
-                    SDL_RenderFillRect(sRenderer, &band);
+            /* The START menu and the save crystal's: the same above and below, as opaque as the bar itself is. */
+            extern int PortFieldMenuBars(void);
+            if (MenuBarsFill() && PortFieldMenuBars() && od.y > 0) {
+                const float end = SDL_floorf(od.y + od.h);
+                const SDL_FRect bands[2] = { { 0, 0, (float)outW, od.y }, { 0, end, (float)outW, outH - end } };
+                SDL_SetRenderDrawBlendMode(sRenderer, SDL_BLENDMODE_BLEND);
+                for (int i = 0; i < 2; i++) {
+                    uint32_t color;
+                    if (bands[i].h <= 0 || !PortOverlayBarColor(overlay + (i ? (GBA_SCREEN_H - 1) * sOverlayTexW : 0),
+                                                                sOverlayTexW, i ? -sOverlayTexW : sOverlayTexW,
+                                                                &color)) continue;
+                    SDL_SetRenderDrawColor(sRenderer, (color >> 16) & 255, (color >> 8) & 255, color & 255, color >> 24);
+                    SDL_RenderFillRect(sRenderer, &bands[i]);
                 }
-                if (bottom < outH && PortOverlaySolidEdge(overlay + (GBA_SCREEN_H - 1) * sOverlayTexW,
-                                                          sOverlayTexW, &color)) {
-                    SDL_FRect band = {0, (float)bottom, (float)outW, (float)(outH - bottom)};
-                    SDL_SetRenderDrawColor(sRenderer, (color >> 16) & 255, (color >> 8) & 255, color & 255, 255);
-                    SDL_RenderFillRect(sRenderer, &band);
-                }
+                SDL_SetRenderDrawBlendMode(sRenderer, SDL_BLENDMODE_NONE);
             }
-#endif
             if (!DrawLevelUpFlat(overlay, &od, sOverlayTexW, outW, outH)) {
                 SDL_UpdateTexture(sOverlayTex, NULL, overlay, sOverlayTexW * 4);
                 DrawScreenOverlay(sOverlayTex, overlay, &od, sOverlayTexW, outW, outH);
