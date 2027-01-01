@@ -7,6 +7,7 @@
  * bos_lst.c) is one 256x256 block of a 512x256 map that follows the boss; the game clears its rows off the screen
  * before loading it, so the wide view draws it from the map as built (PortMarluxiaBodyMap), one copy, whole.
  * Presentation only: the game's flow and VRAM are untouched. */
+#include <stdlib.h>
 #include <string.h>
 
 #include "port/port.h"
@@ -145,9 +146,12 @@ int PortMarluxiaBodyEntry(int gx, int gy, int hofs, int vofs) {
         left -= 512;
     if (top + 128 - GBA_SCREEN_H / 2 > 128)
         top -= 256;
-    if (((sBodyX ^ left) & 511) == 0 && ((sBodyY ^ top) & 255) == 0) {
-        left = sBodyX;
-        top = sBodyY - sBodyRise;
+    /* the copy at the body's own place: the scroll on screen may be a step behind it while he flies or hovers */
+    u = ((left - sBodyX + 256) & 511) - 256;
+    v = ((top - sBodyY + 128) & 255) - 128;
+    if (abs(u) <= 64 && abs(v) <= 64) {
+        left = sBodyX + u;
+        top = sBodyY + v - sBodyRise;
     }
     u = gx - left;
     v = gy - top;

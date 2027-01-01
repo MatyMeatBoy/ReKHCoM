@@ -1932,6 +1932,8 @@ static int ValidateBgLatch(int bg, uint16_t dispcnt) {
                 match++;
         }
     }
+    /* 056: a wave moves the picture's lines, and with them the place the nine tiles are looked for */
+    if (match < 7 && bg == 3 && l->valid && !sBattleView && sActorSceneKey >= 0 && SceneNumber(sActorSceneKey) == 56) return 1;
     if (match < 7 && FrameEnv("KHCOM_PPULOG"))
         PortLog("ppu: bg%d latch refused %d/9 at %d,%d of %dx%d blocks", bg, match, l->x, l->y, l->width, l->height);
     return match >= 7;
@@ -3758,6 +3760,12 @@ static int Preliminar130Shadow(int i) {
 /* PrepareParkedActors: this frame's sprites that wait out of sight (ACTOR_PARKED), or dissolving (1..15 of 16) */
 static uint8_t sActorParked[PORT_OAM_CAPACITY];
 static int sActorParkedAny;
+static uint8_t sActorCome[PORT_OAM_CAPACITY]; /* one a script puts there at once (SCENE_WALK_APPEAR) */
+static uint8_t sActorForms[PORT_OAM_CAPACITY]; /* and while it forms, the part in the GBA picture too */
+/* Flowers of 190 that stand past the GBA picture: the cards' graphics are loaded over theirs, which the cartridge no longer shows */
+static uint8_t sStillTiles[4][64 * 32];
+static const uint8_t* sObjStill[PORT_OAM_CAPACITY];
+static int sObjStillAny;
 /* ApplySceneWalks: how far each sprite is drawn from its place, past the picture (port_scene_voids.h, kSceneWalks) */
 static int16_t sActorPush[PORT_OAM_CAPACITY][2];
 static int sActorPushAny;
@@ -3948,6 +3956,7 @@ typedef struct FadeTrack {
     FadePart part[FADE_PARTS];
     uint16_t colours[FADE_PARTS][16];
     uint8_t vram[FADE_TILES * 32];
+    int come;         /* it forms where a script put it at once */
     int still, whole; /* frames in one place, the camera too; it has been wholly in the view */
     int held;         /* the border cuts it where it stands, whatever its breathing does to its size */
     int vx, vy, rest; /* its last move on the map, and the frames since */
@@ -4116,10 +4125,17 @@ static void ApplySceneWalks(int camX, int camY) {
             if (v->kind == SCENE_WALK_FIXED || v->kind == SCENE_WALK_FRONT) {
                 uint8_t* const flag = v->kind == SCENE_WALK_FIXED ? sActorStays : sActorFront;
                 if (clock < v->from || (v->to && clock >= v->to)) continue;
-                if (v->kind == SCENE_WALK_FIXED ? abs(rx) > 3 || abs(ry) > 3 : rx < 0 || ry > 0) continue;
+                if (v->kind == SCENE_WALK_FIXED ? abs(rx) > 3 || abs(ry) > 3 : rx < 0 || ry > 0 || (v->length && rx > v->length)) continue;
                 for (j = i; j < OamCount(); j++)
                     if (sOamTag[j].anchorValid && sOamTag[j].anchorX == sOamTag[i].anchorX && sOamTag[j].anchorY == sOamTag[i].anchorY)
                         flag[j] = 1;
+                continue;
+            }
+            if (v->kind == SCENE_WALK_APPEAR) {
+                if (abs(rx) > v->length || abs(ry) > v->length || clock < v->from || clock >= v->to) continue;
+                for (j = i; j < OamCount(); j++)
+                    if (sOamTag[j].anchorValid && sOamTag[j].anchorX == sOamTag[i].anchorX && sOamTag[j].anchorY == sOamTag[i].anchorY)
+                        sActorCome[j] = 1;
                 continue;
             }
             if (rim && v->kind != SCENE_WALK_FADE) continue; /* one that fades keeps what the picture shows of it */
@@ -4241,6 +4257,7 @@ static void FadeActors(int camX, int camY) {
     memset(done, 0, sizeof(done));
     for (i = 0; i < OamCount(); i++) {
         const void* key = NULL;
+        int idle = 0;
         int x0 = 9999, y0 = 9999, x1 = -9999, y1 = -9999, best = -1, closest, inside, ax, ay, edge, moved = 0, leave, waits;
         FadeTrack* t;
         if (done[i] || !WorldActor(i)) continue;
@@ -4252,6 +4269,8 @@ static void FadeActors(int camX, int camY) {
                 continue;
             done[j] = 1;
             if (shape == 3 || ((a0 >> 8) & 3) == 2) continue;
+            /* 081 puts both waves of Shadows down beforehand: each comes in when it starts to walk */
+            idle |= sActorSceneKey == EVENT_081_MONSTORO_E3 && sOamHd[j].palette == gEmy00Palette && sOamHd[j].tiles == gEmy00L00Tiles;
             if (!key || !ActorShadowTiles(j)) key = ActorShadowTiles(j) ? sOamHd[j].tiles : sOamHd[j].palette;
             if ((sOamExt[j].x & 0x1FF) == x && (sOamExt[j].y & 0xFF) == y) x = sOamExt[j].x, y = sOamExt[j].y;
             else {
@@ -4272,6 +4291,7 @@ static void FadeActors(int camX, int camY) {
             continue;
         }
         if (x1 - x0 <= 16 && y1 - y0 <= 16) continue;
+        if (idle) sActorLeave[i] = 1;
         inside = x0 < GBA_SCREEN_W - 6 && x1 > 6 && y0 < GBA_SCREEN_H - 6 && y1 > 6; /* not by a blank rim */
         edge = x0 <= sLeft || x1 >= sRight || y0 <= sTop || y1 >= sBottom;
         ax = camX + sOamTag[i].anchorX + (sActorPushAny ? sActorPush[i][0] : 0);
@@ -4307,12 +4327,14 @@ static void FadeActors(int camX, int camY) {
                 t->echo |= k != best && sFade[k].live && sFade[k].palette == key && abs(sFade[k].x - ax) < 64 &&
                            abs(sFade[k].y - ay) < 64 && (sFade[k].matched || FadeStillThere(&sFade[k], camX, camY));
             for (k = 0; k < FADE_TRACKS; k++) /* the script puts it elsewhere at once, as the cartridge shows: never two of it */
-                if (k != best && sFade[k].live && !sFade[k].matched && sFade[k].palette == key && sFade[k].level == ACTOR_FADE && inside &&
+                if (k != best && sFade[k].live && !sFade[k].matched && sFade[k].palette == key && sFade[k].level == ACTOR_FADE && inside && !sActorCome[i] &&
                     !FadeStillThere(&sFade[k], camX, camY)) sFade[k].live = 0, moved = 1;
             /* across the border of the view: walking in shows a little of it first, more than that is out of nowhere */
             t->level = (cut && (inside || !waits || sActorSceneFrames >= 8)) || inside || moved || t->echo ||
                        (edge && (PPU_MIN(x1, sRight) - SDL_max(x0, sLeft) <= 10 || PPU_MIN(y1, sBottom) - SDL_max(y0, sTop) <= 10))
                        ? ACTOR_FADE : 0;
+            t->come = sActorCome[i];
+            if (t->come || (sActorLeave[i] && !inside)) t->level = 0;
             if (log && !t->level)
                 PortLog("actor pop %d: %d,%d frame %u clock %d palette %04x", SceneNumber(sActorSceneKey), ax, ay,
                         sActorSceneFrames, PortEventFrame(), (unsigned)((uintptr_t)key & 0xFFFF));
@@ -4348,22 +4370,22 @@ static void FadeActors(int camX, int camY) {
             if (leave) t->level = SDL_max(t->level - 1, 0);
             else if (!wait) t->level = PPU_MIN(t->level + 1, ACTOR_FADE);
         }
-        if (inside) t->level = ACTOR_FADE, t->parts = 0;
+        const int forms = t->come && t->level < ACTOR_FADE;
+        if (!forms) t->come = 0;
+        if (inside && !forms) t->level = ACTOR_FADE, t->parts = 0;
         else KeepFadeParts(t, i, camX, camY);
         if (t->level < ACTOR_FADE) {
             if (!sActorParkedAny) memset(sActorParked, 0, sizeof(sActorParked)), sActorParkedAny = 1;
             for (j = i; j < OamCount(); j++)
                 if (sOamTag[j].anchorValid && sOamTag[j].anchorX == sOamTag[i].anchorX && sOamTag[j].anchorY == sOamTag[i].anchorY)
-                    sActorParked[j] = (uint8_t)SDL_max(sActorParked[j], !t->level && ActorInPicture(i) ? ACTOR_PARKED + 1 /* all but that rim */
+                    sActorForms[j] = (uint8_t)forms, sActorParked[j] = (uint8_t)SDL_max(sActorParked[j], !t->level && ActorInPicture(i) ? ACTOR_PARKED + 1 /* all but that rim */
                                                                             : ACTOR_PARKED - t->level * ACTOR_PARKED / ACTOR_FADE);
         }
     }
     for (k = 0; k < FADE_TRACKS; k++) {
         FadeTrack* t = &sFade[k];
         /* these scenes hold some actors back until they have been in the picture (DrawObjs) */
-        const int staged = sActorSceneKey == EVENT_081_MONSTORO_E3 || sActorSceneKey == EVENT_130_HOLLOWBASTION_E1 ||
-                           SceneNumber(sActorSceneKey) == 97 || SceneNumber(sActorSceneKey) == 112 ||
-                           SceneNumber(sActorSceneKey) == 118 || SceneNumber(sActorSceneKey) == 120;
+        const int staged = SceneNumber(sActorSceneKey) == 97 || SceneNumber(sActorSceneKey) == 112;
         if (!t->live || t->matched) continue;
         if (log && t->age && t->parts && !t->edge)
             PortLog("actor gone %d: %d,%d frame %u clock %d palette %04x age %d", SceneNumber(sActorSceneKey), t->x, t->y,
@@ -4441,8 +4463,14 @@ static void ParkActors(void) {
                 PortLog("actor %d: %d,%d camera %d,%d frame %u clock %d palette %04x%s", SceneNumber(sActorSceneKey),
                         x + sOamTag[i].anchorX, y + sOamTag[i].anchorY, x, y, sActorSceneFrames, PortEventFrame(),
                         (unsigned)((uintptr_t)sOamHd[i].palette & 0xFFFF), ActorShadowTiles(i) ? " shadow" : "");
-    if (!here || !SceneCamera(&x, &y)) return;
+    if (!SceneCamera(&x, &y)) return;
     memset(sActorParked, 0, sizeof(sActorParked));
+    /* the map's corner is where the scripts put those who have no place yet: never someone to show, nor the line of
+       a shadow that reaches the picture when the camera is at the corner too (120) */
+    for (i = 0; i < OamCount(); i++)
+        if (WorldActor(i) && abs(x + sOamTag[i].anchorX) < 8 && abs(y + sOamTag[i].anchorY) < 8)
+            sActorParked[i] = ACTOR_PARKED, sActorParkedAny = 1;
+    if (!here) return;
     for (i = 0; i < OamCount(); i++) {
         int ax, ay;
         if (!WorldActor(i)) continue;
@@ -4466,6 +4494,21 @@ static void ParkActors(void) {
     }
 }
 
+static void KeepStillObjects(int camX, int camY) {
+    int i, n = 0;
+    if (SceneNumber(sActorSceneKey) != 190 || !(IO16(0) & 0x40)) return;
+    for (i = 0; i < OamCount() && n < 4; i++) {
+        const uint16_t a0 = OamAttr(i, 0), a1 = OamAttr(i, 1), a2 = OamAttr(i, 2);
+        int bytes;
+        if (!WorldActor(i) || camX + sOamTag[i].anchorX != 528 || camY + sOamTag[i].anchorY != 319 || a0 >> 14 == 3 || (a0 & 0x2000)) continue;
+        bytes = sObjSize[a0 >> 14][a1 >> 14][0] * sObjSize[a0 >> 14][a1 >> 14][1] / 2;
+        if ((a2 & 1023) * 32 + bytes > 0x8000) continue;
+        if (PortEventFrame() < 1100) memcpy(sStillTiles[n], VRAM8 + 0x10000 + (a2 & 1023) * 32, (size_t)bytes);
+        else if (!ActorInPicture(i)) sObjStill[i] = sStillTiles[n], sObjStillAny = 1;
+        n++;
+    }
+}
+
 static void PrepareParkedActors(void) {
     int x, y;
     KeepFarActors();
@@ -4475,10 +4518,13 @@ static void PrepareParkedActors(void) {
     memset(sActorLeave, 0, sizeof(sActorLeave));
     memset(sActorStays, 0, sizeof(sActorStays));
     memset(sActorAway, 0, sizeof(sActorAway));
+    memset(sActorCome, 0, sizeof(sActorCome));
+    memset(sActorForms, 0, sizeof(sActorForms));
+    if (sObjStillAny) memset(sObjStill, 0, sizeof(sObjStill)), sObjStillAny = 0;
     sRunShown = 0;
     memset(sActorFront, 0, sizeof(sActorFront));
     if (!gPortScreen.wide || sEnvActorFrameOff || sActorSceneKey < 0) return;
-    if (SceneCamera(&x, &y)) ApplySceneWalks(x, y);
+    if (SceneCamera(&x, &y)) ApplySceneWalks(x, y), KeepStillObjects(x, y);
     ParkActors();
     if (SceneCamera(&x, &y)) FadeActors(x, y);
     else if (SceneNumber(sActorSceneKey) == 184 && PortEventFrame() >= 1590) { /* the room is gone from below: its vases too */
@@ -4712,17 +4758,9 @@ static void DrawObjs(int gy, uint16_t dispcnt) {
         if (bandOnly && !blendTarget && !(sTitleBarHd && gy >= 143))
             continue; /* drawn by port_hdsprites.c over the picture */
 
-        /* Event 081 preloads both Shadow waves in their idle pose. Keep only
-         * that waiting pose outside the native camera hidden; the walking
-         * bank enters independently, without releasing the second wave. */
-        if (gPortScreen.wide && !sEnvActorFrameOff && sActorSceneKey == EVENT_081_MONSTORO_E3 &&
-            !sOamTag[i].screen && !sOamTag[i].hud && !sOamTag[i].text &&
-            sOamHd[i].palette == gEmy00Palette && sOamHd[i].tiles == gEmy00L00Tiles &&
-            !(ox < GBA_SCREEN_W && ox + bw > 0 && oy < GBA_SCREEN_H && oy + bh > 0))
-            continue;
-
         if (sceneActorFrame && !sOamTag[i].screen && !sOamTag[i].hud && !sOamTag[i].text &&
-            (sceneActorId == 97 || sceneActorId == 112 || sceneActorId == 118 || sceneActorId == 120 || sceneActorId == 130 || prio > 0) &&
+            sceneActorId != 118 && sceneActorId != 120 && sceneActorId != 130 && /* FadeActors brings these in */
+            (sceneActorId == 97 || sceneActorId == 112 || prio > 0) &&
             /* Event shadows use the common palette, not the actor palette.
              * Their own OAM must wait at the authored camera edge too. */
             (sceneActorId != 97 || sOamHd[i].palette == gCheshirePalette ||
@@ -4796,7 +4834,7 @@ static void DrawObjs(int gy, uint16_t dispcnt) {
             ObjAffineClip(pa, pa * cx0 + pb * cy, -(ow / 2) * 256, (ow - ow / 2) * 256, &sxFirst, &sxEnd);
             ObjAffineClip(pc, pc * cx0 + pd * cy, -(oh / 2) * 256, (oh - oh / 2) * 256, &sxFirst, &sxEnd);
         }
-        if (sObjRowRuns && !dissolve && !front && !affine && !bpp8 && !(objMosaic && mosH > 1) && mode != 2 && !sMainHdPart[i] &&
+        if (sObjRowRuns && !dissolve && !front && !(sObjStillAny && sObjStill[i]) && !affine && !bpp8 && !(objMosaic && mosH > 1) && mode != 2 && !sMainHdPart[i] &&
             !sOamTag[i].header && !sWorldBlendActive && !sPanelSlash[i] && !sPanelDigit[i] && !(HdTextGlyph(i) && sOamTag[i].style == 2) &&
             !(gPortScreen.wide && sActorSceneKey == EVENT_081_MONSTORO_E3)) {
             const int row = (a1 & 0x2000) ? oh - 1 - line : line;
@@ -4845,7 +4883,7 @@ static void DrawObjs(int gy, uint16_t dispcnt) {
             if (dissolve) {
                 static const uint8_t kOrder[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
                 if (kOrder[(ty & 3) * 4 + (tx & 3)] < dissolve &&
-                    (gx < 0 || gx >= GBA_SCREEN_W || gy < 0 || gy >= GBA_SCREEN_H)) continue;
+                    (sActorForms[i] || gx < 0 || gx >= GBA_SCREEN_W || gy < 0 || gy >= GBA_SCREEN_H)) continue;
             }
             if (bpp8) {
                 if (mapping1d)
@@ -4862,12 +4900,16 @@ static void DrawObjs(int gy, uint16_t dispcnt) {
                     tile = tileBase + (ty >> 3) * 32 + (tx >> 3);
                 off = 0x10000 + (tile & 0x3FF) * 32 + (ty & 7) * 4 + ((tx & 7) >> 1);
                 ci = (tx & 1) ? (VRAM8[off] >> 4) : (VRAM8[off] & 15);
+                if (sObjStillAny && sObjStill[i]) {
+                    const int b = sObjStill[i][(tile - tileBase) * 32 + (ty & 7) * 4 + ((tx & 7) >> 1)];
+                    ci = (tx & 1) ? b >> 4 : b & 15;
+                }
                 col = ci ? (obPalette[256 + palBank * 16 + ci] & 0x7FFF) : -1;
             }
             if (col < 0) {
                 /* A transparent texel writes nothing: step over its whole run.
                    Affine and horizontal-mosaic sampling stay per pixel. */
-                if (sObjSkipClear && !affine && !(objMosaic && mosH > 1))
+                if (sObjSkipClear && !affine && !(sObjStillAny && sObjStill[i]) && !(objMosaic && mosH > 1))
                     sx += ObjClearRun(VRAM8 + off - (bpp8 ? tx & 7 : (tx & 7) >> 1), tx, bpp8,
                                       (a1 & 0x1000) != 0) - 1;
                 continue;
@@ -7089,6 +7131,11 @@ void PortPpuBeginFrame(void) {
     if (gPortScreen.wide && !sBattleView && sActorSceneKey >= 0 && SceneNumber(sActorSceneKey) == 184 && PortEventFrame() >= 1590)
         for (b = 2; b < 4; b++)
             if (sBgLatch[b].valid && sBgLatch[b].y >= 300) sBgLatch[b].valid = 0; /* found again each frame */
+    /* 178 ends and 179 begins over nothing, far below the quay and under the island: the wide view showed them around a black box */
+    if (gPortScreen.wide && !sBattleView && sActorSceneKey >= 0 &&
+        ((SceneNumber(sActorSceneKey) == 178 && PortEventFrame() >= 1600) ||
+         (SceneNumber(sActorSceneKey) == 179 && PortEventFrame() < 206)))
+        for (b = 2; b < 4; b++) sBgLatch[b].valid = 0;
     if (FrameEnv("KHCOM_PPULOG"))
         PortLog("ppu: dispcnt %04x latch %d%d%d%d world %d%d%d%d bgcnt %04x %04x %04x %04x wide %d narrow %d", dispcnt,
                 sBgLatch[0].valid, sBgLatch[1].valid, sBgLatch[2].valid, sBgLatch[3].valid, sBgWorldLatched[0].valid,
